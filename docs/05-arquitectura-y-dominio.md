@@ -1,0 +1,149 @@
+# 05. Arquitectura y modelo de dominio
+
+Estado: `PROPUESTA`. Las decisiones y sus alternativas están en [06](06-decisiones.md).
+
+## Forma general
+
+**Monolito modular Django, un proceso web y una base de datos.** Una sola autoridad de identidad, sesiones y tokens.
+
+```mermaid
+flowchart LR
+  P[Persona / navegador] -->|HTTPS| X[Proxy inverso opcional]
+  C[Aplicación cliente OIDC] -->|HTTPS| X
+  X --> K
+  subgraph K[Contenedor KronIAM]
+    UI[Consola, cuenta y asistente]
+    OP[Proveedor OIDC]
+    API[API de administración]
+    SV[Servicios de dominio]
+    UI --> SV
+    OP --> SV
+    API --> SV
+  end
+  SV --> DB[(SQLite o PostgreSQL)]
+  SV --> V[/Volumen: claves e identidad de instancia/]
+  SV -.opcional.-> M[SMTP]
+  SV -.opcional.-> G[Google y otros]
+```
+
+### Módulos
+
+Código nuevo en `src/kroniam/`, para no mezclarse con las referencias.
+
+| Módulo | Responsabilidad | Puede depender de |
+|---|---|---|
+| `core` | Configuración, reloj, cifrado, límites de intentos, errores | — |
+| `audit` | Eventos | core |
+| `accounts` | Usuario, correo, identidad externa, sesiones | core, audit |
+| `organizations` | Organización, membresía, invitación | core, accounts, audit |
+| `authorization` | Permisos, roles, asignaciones, decisión | core, accounts, organizations, audit |
+| `installation` | Estado de instalación, código de arranque, recuperación | todos los anteriores |
+| `applications` | Aplicación y cliente OAuth | core, organizations, authorization, audit |
+| `oidc` | Integración con DOT: claims, claves, consentimiento | accounts, applications, authorization |
+| `capabilities` | Centro de configuración | core, audit |
+| `machine` (E6) | Cuentas de servicio, agentes, claves de API | applications, authorization |
+| `delegation` (E7) | Delegación y aprobaciones | machine, authorization |
+| `console`, `account_portal`, `api` | Presentación | servicios de los anteriores |
+| `integrations/agnara` (E6, opcional) | Superficie administrativa MCP/A2A | servicios; **nadie depende de él** |
+
+Reglas:
+
+1. Las interfaces llaman a servicios; no escriben modelos.
+2. Cada servicio recibe un **actor** explícito y comprueba la autorización dentro.
+3. Las dependencias van en un solo sentido; lo verifica una prueba de imports (T1-01).
+4. Toda operación con efecto escribe su evento de auditoría en la misma transacción.
+
+### Tecnología de partida
+
+| Pieza | Elección | Evidencia | Se confirma en |
+|---|---|---|---|
+| Python | 3.14 | [Correcciones activas, soporte hasta 2030-10](https://devguide.python.org/versions/); Agnara exige ≥ 3.14 | T1-01 |
+| Django | 5.2 LTS (5.2.20 al consultar) | [Soporte hasta abril de 2028](https://www.djangoproject.com/download/); [Python 3.14 desde 5.2.8](https://docs.djangoproject.com/en/5.2/faq/install/) | T1-01 |
+| Proveedor OIDC | django-oauth-toolkit 3.4.2 | [Cambios 3.4](https://raw.githubusercontent.com/django-oauth/django-oauth-toolkit/3.4.2/CHANGELOG.md) | T3-01 |
+| Cuentas, MFA, social | django-allauth 65.23.2 | [MFA](https://docs.allauth.org/en/latest/mfa/introduction.html) | T2-02, T4-01 |
+| API | DRF 3.18.3 y drf-spectacular 0.30.0 con *sidecar* | Metadatos de PyPI | T2-10 |
+| Contraseñas | Argon2id (`argon2-cffi` 25.1.0) | OWASP | T1-04 |
+| Estáticos | WhiteNoise 6.12.0 | Metadatos de PyPI | T1-10 |
+| Servidor | Gunicorn 27.0.1; sus clasificadores llegan a Python 3.13 | Metadatos de PyPI | T1-12; alternativa Granian |
+| Interfaz | Plantillas Django y KronDesignSystem | [12](12-interfaces-y-documentacion.md) | T1-10 |
+
+Las versiones exactas se fijan con archivo de bloqueo y hashes en T1-01.
+
+## Modelo de dominio
+
+```mermaid
+erDiagram
+  User ||--o{ ExternalIdentity : tiene
+  User ||--o{ Membership : pertenece
+  Organization ||--o{ Membership : agrupa
+  Organization ||--o{ Group : contiene
+  Membership }o--o{ Group : integra
+  Organization ||--o{ Application : posee
+  Application ||--o{ OAuthClient : usa
+  Application ||--o{ Role : define
+  Role }o--o{ Permission : incluye
+  Role ||--o{ RoleAssignment : asigna
+  User ||--o{ UserSession : abre
+  Organization ||--o{ ServiceAccount : posee
+  Organization ||--o{ AgentIdentity : posee
+  User ||--o{ AgentIdentity : responde_por
+  ServiceAccount ||--o{ Credential : usa
+  AgentIdentity ||--o{ Credential : usa
+  User ||--o{ Consent : otorga
+  AgentIdentity ||--o{ Delegation : recibe
+  Delegation ||--o{ Approval : exige
+```
+
+| Entidad | Campos y reglas esenciales | Etapa |
+|---|---|---|
+| **InstallationState** | Fila única. `uninitialized` → `initialized`. `instance_id`, fecha, versión | E1 |
+| **User** | UUID propio desde la primera migración, que es el `sub`. Correo normalizado único; sin nombre de usuario. Estado: `invited`, `active`, `suspended`, `deleted` | E1 |
+| **AuditEvent** | Solo inserción: actor, sujeto, acción, objetivo, organización, resultado, correlación | E1 |
+| **Organization** | UUID, slug, estado. Existe siempre una **por defecto** | E1 (tabla), E2 (reglas) |
+| **Membership** | Única por (usuario, organización). `invited`, `active`, `suspended`, `revoked` | E1 (tabla), E2 (reglas) |
+| **Role**, **RoleAssignment** | Ámbito `platform`, `organization` o `application`. Asignación: sujeto, rol, ámbito, quién la concedió y caducidad opcional. Los roles del sistema no se editan | E1 (propietario), E2 (completo) |
+| **Permission** | Código estable `aplicación:recurso:acción`. Los de plataforma se declaran en código; los de aplicación los crea su administrador | E2 |
+| **UserSession** | Sesión de servidor, última actividad, método y hora de autenticación | E2 |
+| **Application** | Producto registrado; pertenece a una organización. Declara su identificador de recurso (audiencia) | E3 |
+| **OAuthClient** | Modelo intercambiable de DOT ligado a la aplicación. Una aplicación puede tener web, móvil y servicio | E3 |
+| **SigningKey** | `kid`, algoritmo, estado `next`, `active`, `retiring`, `retired`. La clave privada vive en el volumen | E3 |
+| **Consent** | Usuario, cliente, alcances, fecha y revocación | E3 |
+| **ExternalIdentity** | Única por (emisor, `sub` externo). El correo es informativo, nunca clave | E4 |
+| **CapabilityConfig** | Capacidad, ámbito, revisión, datos y secretos cifrados | E4 |
+| **Group** | Pertenece a una organización. No concede nada por sí mismo: recibe roles | E5 |
+| **ServiceAccount** | Identidad no humana con organización y responsable | E6 |
+| **AgentIdentity** | Como la anterior, más responsable humano obligatorio, propósito, caducidad y suspensión inmediata | E6 |
+| **Credential** | Secreto de cliente, clave de API o clave pública. Solo hash o parte pública | E6 |
+| **Delegation**, **Approval** | [11](11-agentes-mcp-a2a.md) | E7 |
+
+### Cómo se concilian los ejemplos
+
+| Concepto | Auth | auth-1 | kronlearn | KronIAM |
+|---|---|---|---|---|
+| Identificador | PK de Django como texto | PK de usuario | `user_id` | UUID `sub` |
+| Organización | `Tenant` y áreas | `Tenant` con plan | — | `Organization` sin datos comerciales; las áreas se modelan como grupos |
+| Pertenencia | `TenantMembership` | `TenantMembership` | — | `Membership` |
+| Permisos | Listas en código | `Permission`, `TenantRole` | `Group` de Django | `Permission`, `Role`, `RoleAssignment` |
+| Clientes | — | Cuentas de servicio | — | `Application` y `OAuthClient` |
+
+Es una equivalencia **conceptual**. No se fusionan tablas ni bases, y no hay migración automática desde los proyectos anteriores. Migrar uno sería un trabajo aparte con su propio análisis.
+
+### Autoridad y ámbitos
+
+| Nivel | Ejemplo | Quién lo concede | Límite |
+|---|---|---|---|
+| Plataforma | `platform.owner`, `platform.auditor` | Otro propietario | Al menos un propietario activo |
+| Organización | `org.owner`, `org.admin` | Propietario de la organización | Solo su organización |
+| Aplicación | `app.manager` o roles propios | Administrador de la organización dueña | Solo esa aplicación |
+| Recurso | "Editar el documento 42" | La propia aplicación | KronIAM no lo conoce hasta E8 |
+
+- Nadie concede un permiso que no tiene en ese ámbito.
+- `platform.owner` **no** obtiene acceso automático a los datos de las aplicaciones.
+- La consola usa roles, no `is_superuser`. Ese indicador solo abre Django Admin y se da al propietario inicial.
+- Denegación por defecto: sin asignación, membresía activa y organización activa, la respuesta es no.
+
+### Multitenencia sin migración destructiva
+
+Toda entidad propia de una organización lleva su clave **no nula** desde que se crea y apunta a la organización por defecto. Activar varias organizaciones en E5 solo muestra la interfaz y permite crear más: no reescribe filas.
+
+El aislamiento se aplica en tres sitios: consultas que exigen organización, comprobación en el servicio y pruebas que cruzan dos organizaciones en cada endpoint. La seguridad por filas de PostgreSQL queda para E8 como refuerzo; SQLite no la ofrece.

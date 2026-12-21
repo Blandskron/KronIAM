@@ -1,0 +1,133 @@
+# 06. Decisiones de arquitectura
+
+Todas están **aceptadas para planificar** y son reversibles hasta implementarse. "Revisar si" indica qué hecho obligaría a reabrirlas.
+
+## ADR-01
+
+**Monolito modular Django.** Un proyecto, un proceso web y una base de datos.
+
+- **Porque** el objetivo principal es instalar con un contenedor. Separar servicios añade red, despliegue y problemas de consistencia sin necesidad demostrada.
+- **Descartado:** servicios separados al estilo Ory; gateway obligatorio de Identity Bridge.
+- **Revisar si** una medición muestra que emitir tokens y administrar deben escalar por separado.
+
+## ADR-02
+
+**Python 3.14 y Django 5.2 LTS**, con salto planificado a 6.2 LTS (prevista para abril de 2027, soporte hasta abril de 2030).
+
+- **Porque** todas las dependencias elegidas declaran 5.2. DOT 3.4.2 declara hasta Django 6.0. Agnara exige Python 3.14.
+- **Descartado:** Django 6.1, que DOT aún no declara y cuyo soporte termina en diciembre de 2027; Python 3.13, incompatible con Agnara.
+- **Consecuencia:** la CI prueba 5.2 y, sin bloquear, la siguiente versión. El salto a 6.2 debe terminar antes de abril de 2028.
+
+## ADR-03
+
+**django-oauth-toolkit 3.4.x como proveedor OIDC**, con los controles de RFC 9700 activados explícitamente.
+
+| Criterio | DOT 3.4.2 | `allauth.idp` 65.23 |
+|---|---|---|
+| Código con PKCE, OIDC, JWKS | Sí | Sí |
+| Audiencia por recurso (RFC 8707) | **Sí** | No aparece en las páginas leídas |
+| Parámetro `iss` (RFC 9207) | **Sí**, con ajuste | No aparece |
+| Metadatos de recurso protegido (RFC 9728) | **Sí** | No aparece |
+| CIMD y registro dinámico | Sí | Sí |
+| Introspección | Sí | Sí, desactivada por defecto |
+| Rotación de claves | Lista de claves inactivas | Lista con fecha |
+| Access token JWT | No confirmado | Sí |
+| Integración con cuentas allauth | Manual | Directa |
+
+- **Porque** la especificación MCP obliga al cliente a enviar `resource` y al servidor a comprobar la audiencia. Añadirlo por cuenta propia sería escribir protocolo.
+- **Atención:** en 3.4 los ajustes `COMPLIANT_BCP_RFC9700_*` valen `False`. KronIAM los fija a `True` y una prueba lo comprueba.
+- **Revisar si** T3-01 encuentra un fallo que exija bifurcar DOT, o si `allauth.idp` documenta RFC 8707. El módulo `oidc` aísla la biblioteca para poder cambiarla.
+
+Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth-toolkit/3.4.2/CHANGELOG.md), [allauth.idp](https://docs.allauth.org/en/latest/idp/openid-connect/configuration.html).
+
+## ADR-04
+
+**Una sola autoridad de tokens.** Solo DOT los emite; SimpleJWT no se instala.
+
+- **Porque** `oauth2-jwt-django-main` muestra el problema: dos emisores con revocación independiente.
+- **Consecuencia:** la API administrativa acepta sesión con CSRF o access token con audiencia de KronIAM.
+
+## ADR-05
+
+**Access token opaco e ID Token firmado (RS256).**
+
+- **Porque** la revocación surte efecto en la siguiente introspección, no se filtran datos del usuario y se evitan claims pesados como los de `Auth`.
+- **Coste:** cada API consulta a KronIAM o guarda el resultado poco tiempo. El retraso de revocación es ese tiempo de caché.
+- **Descartado para v1:** access token JWT (RFC 9068). Se valida sin conexión, pero sigue valiendo tras revocarlo hasta caducar.
+- **Revisar si** un consumidor real no puede usar introspección o la latencia medida es un problema.
+
+## ADR-06
+
+**allauth para cuentas, MFA y proveedores sociales.** `account` en E2; `mfa` y `socialaccount` en E4.
+
+- **Porque** cubre los flujos con mantenimiento activo y trae desactivada la autenticación social por correo (`SOCIALACCOUNT_EMAIL_AUTHENTICATION`).
+- **Descartado:** Authlib con vínculo propio, como en `auth-google-django`; MFA propio, como en `auth-1`.
+- **Por confirmar en T4-01:** que el secreto TOTP pueda guardarse cifrado con nuestra clave.
+
+## ADR-07
+
+**Usuario propio con UUID desde la primera migración.** El UUID es la clave y el `sub`; el correo solo sirve para entrar.
+
+- **Porque** cambiar el modelo de usuario después es de las migraciones más costosas de Django, y un correo puede cambiar de dueño.
+
+## ADR-08
+
+**Organización por defecto siempre presente**, con clave no nula.
+
+- **Descartado:** añadir la columna en E5, que reescribe datos; un esquema o una base por cliente, que complica la operación y SQLite.
+
+## ADR-09
+
+**SQLite local y PostgreSQL en producción.** PostgreSQL es obligatorio con más de una réplica.
+
+- **Porque** elimina el segundo contenedor en la primera prueba.
+- **Coste:** toda la suite corre en ambos motores; ninguna regla de seguridad depende de funciones de PostgreSQL.
+- **Límites:** una escritura a la vez y volumen local, no sistemas de archivos de red. El paso de SQLite a PostgreSQL llega con T4-09; hasta entonces la documentación dirá que **no hay camino soportado**.
+
+## ADR-10
+
+**Código de instalación bajo demanda.** Se genera con `docker exec … kroniam setup-code`, se muestra una vez en esa terminal y solo se guarda su hash.
+
+- **Descartado:** escribirlo en los registros, que suelen reenviarse a terceros; que gane la primera visita (`Auth`); credenciales con valor por defecto (Identity Bridge).
+- **Coste:** un segundo comando. Alternativa para plataformas sin `exec`: secreto montado.
+
+## ADR-11
+
+**Sin Redis, Celery ni SPA.** Límites de intentos y caché compartida en la base; tareas periódicas con un comando; plantillas en servidor.
+
+- **Porque** no hay carga medida que lo exija. `Auth` demuestra un límite atómico sin Redis.
+- **Revisar si** la prueba de carga de E8 muestra contención. Los webhooks necesitarán un segundo proceso, no necesariamente un intermediario de mensajes.
+
+## ADR-12
+
+**URL pública explícita.** Issuer, enlaces y retornos salen de la configuración, nunca de `Host` ni `X-Forwarded-*`.
+
+- **Porque** `auth-google-django` construye el retorno desde la petición, y un `Host` manipulado lo contamina.
+
+## ADR-13
+
+**Agnara solo como integración opcional.** El núcleo no la importa. Entra en E6 como extra `kroniam[agnara]`, con versión fijada.
+
+- **Porque** la identidad debe seguir funcionando si falla una biblioteca de agentes, y la API A2A de Agnara es provisional. [Contrato](10-contrato-agnara.md).
+
+## ADR-14
+
+**OIDC antes de la primera integración.** El primer cliente integrado pasa de la etapa 2 a la 3.
+
+- **Porque** integrarlo antes obligaría a inventar un contrato propio y retirarlo enseguida.
+- **Consecuencia:** E2 se demuestra dentro de KronIAM, con dos usuarios y roles distintos.
+
+## ADR-15
+
+**Copia, restauración y cadena de suministro desde E1.** No esperan a la etapa 8.
+
+- **Porque** desde el primer usuario existe algo irrecuperable: la clave maestra y las cuentas.
+
+## Pendientes del propietario
+
+| ID | Decisión | Recomendación | Bloquea |
+|---|---|---|---|
+| P-01 | Licencia del repositorio | Apache-2.0: concesión expresa de patentes, y es la de Agnara | Publicar; copiar código de referencias sin licencia |
+| P-02 | Registro y nombre de la imagen | `ghcr.io/blandskron/kroniam` | Publicar la imagen, no construirla |
+| P-03 | ¿Se usó alguna vez la clave de Identity Bridge? | Tratarla como comprometida | Nada del producto |
+| P-04 | Uso de logotipos de KronDesignSystem | Empezar solo con texto | La marca, no E1 |

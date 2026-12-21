@@ -1,0 +1,79 @@
+# 12. Interfaces y documentación
+
+Estado: `PROPUESTA`.
+
+## Tres superficies
+
+| | Consola | Cuenta personal | Django Admin |
+|---|---|---|---|
+| Ruta | `/console/` | `/account/` | `/django-admin/` |
+| Para | Administradores según rol | Cualquier usuario activo | Propietario, como herramienta técnica |
+| Contiene | Aplicaciones, usuarios, roles, capacidades, auditoría | Datos, contraseña, sesiones, consentimientos, MFA, cuentas vinculadas | Diagnóstico |
+| Escritura | Por servicios de dominio | Por servicios de dominio | **Solo lectura** en modelos de seguridad, para no saltarse reglas ni auditoría |
+| No es | — | Una versión reducida de la consola | La interfaz del producto |
+
+Un usuario normal que abre `/console/` recibe 404.
+
+### Mapa inicial de la consola
+
+- **Inicio:** estado real de la instancia y siguiente paso recomendado.
+- **Aplicaciones** (E3): registrar, credenciales, retornos, roles, guía con valores ya rellenados.
+- **Personas** (E2): alta, suspensión, roles, sesiones.
+- **Capacidades** (E4): activas arriba; el resto tras "Añadir capacidad".
+- **Auditoría** (E2) y **Sistema** (E1): versión, base, URL pública, copia y mantenimiento.
+- **Organizaciones** (E5): aparece solo si hay más de una o se activa.
+
+## Tecnología
+
+Plantillas Django con componentes reutilizables y poco JavaScript, servido localmente. Todo formulario funciona sin JavaScript. No hay SPA: ninguna pantalla prevista la necesita.
+
+## KronDesignSystem
+
+Consultado el 2026-12-20, `HEAD` `980c1229320e7b8849ce16c708780378ea0d41a2`, licencia MIT.
+
+| Hecho verificado | Consecuencia |
+|---|---|
+| Única versión útil en npm: `@blandskron/design-system` **0.1.0-alpha.1** | Estado `EXPERIMENTAL`; se fija exacta y puede cambiar |
+| Hay ZIP estático que no necesita Node | Se incorpora a la imagen con su hash |
+| Identidad `kroniam` registrada con acento **`#0891B2`**, provisional | Se usa sin inventar otros colores; el texto sobre el acento lo calcula el sistema |
+| Activación: `.kron`, `data-brand="kroniam"`, `data-theme`, `data-density` | Plantilla base |
+| Tipografías OFL e iconos ISC/MIT | Se incluyen con sus avisos |
+| WCAG 2.2 AA es su objetivo, no una certificación | KronIAM hace sus propias pruebas |
+| Los logotipos requieren autorización aparte | Se empieza con el nombre en texto (P-04) |
+
+No se abrió su sitio web; los datos salen del repositorio y de npm. Una capa propia de plantillas aísla sus clases, para absorber cambios de la versión alfa en un solo lugar.
+
+### Accesibilidad
+
+Teclado completo, foco visible, errores asociados a su campo, contraste AA, respeto a movimiento reducido, claro y oscuro según el sistema con selección manual. Se comprueba con una herramienta automática y un recorrido manual solo con teclado en cada etapa.
+
+## API
+
+- OpenAPI 3 con `drf-spectacular`, versión en ruta: `/api/v1/`.
+- Swagger UI y ReDoc con activos locales, tras iniciar sesión con rol.
+- La CI genera el esquema, lo valida y falla si cambia sin actualizar la copia versionada.
+- Cada endpoint declara su acceso; uno sin clasificar rompe la suite, idea tomada de `auth-1`.
+- **OAuth/OIDC se documenta aparte**: son protocolos estándar, no parte del CRUD, y Swagger no los explica bien.
+
+## Documentación del producto
+
+| Documento | Público | Etapa |
+|---|---|---|
+| Instalar en local | Todos | E1 |
+| Copia, restauración y actualización | Operadores | E1 |
+| Recuperar el acceso de administrador | Operadores | E1 |
+| Instalar en producción | Operadores | E3 |
+| Conceptos OIDC de KronIAM: endpoints, claims, revocación | Integradores | E3 |
+| Quickstart Django | Integradores | E3 |
+| Quickstart FastAPI (API que valida tokens) | Integradores | E3 |
+| Quickstart frontend con PKCE | Integradores | E3 |
+| Otras tecnologías: valores genéricos y un ejemplo que no sea Python | Integradores | E3 |
+| Guías de proveedores | Administradores | E4 |
+| Proteger un servidor MCP | Integradores | E6 |
+| Limitaciones y matriz de capacidades | Todos | Cada etapa |
+
+Cada quickstart es un proyecto ejecutable que la CI prueba contra la imagen. Una guía cuya prueba falla no se publica.
+
+## Documentación para agentes de código
+
+`AGENTS.md` en la raíz es la única fuente de reglas. Si se añade `llms.txt`, será un índice generado que enlaza a los mismos documentos, sin reglas propias. Los archivos equivalentes dentro de las referencias son históricos.

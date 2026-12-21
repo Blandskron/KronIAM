@@ -1,0 +1,94 @@
+# 15. Pruebas y compatibilidad
+
+Estado: `PROPUESTA`. No existe ninguna prueba de KronIAM todavía.
+
+## Tipos de evidencia
+
+| Tipo | Qué demuestra | Qué no demuestra |
+|---|---|---|
+| **Simulada** | Lógica propia con el exterior sustituido | Que el proveedor real responda así |
+| **Integración** | Base real, imagen real, cliente independiente | Cumplimiento completo de un estándar |
+| **Conformidad** | Resultado de una suite oficial | Certificación, ni seguridad general |
+| **Manual** | Lo que hizo una persona, con fecha y registro | Que siga funcionando mañana |
+
+Todo informe indica tipo, versión, motor y entorno.
+
+## Escenarios obligatorios
+
+| # | Escenario | Tipo | Se cumple en |
+|---|---|---|---|
+| 1 | Instalación vacía hasta la consola | Integración, imagen | T1-16 |
+| 2 | Inicialización con 20 intentos simultáneos | Integración, dos motores | T1-07 |
+| 3 | Recrear el contenedor conserva usuarios, configuración y claves | Integración, imagen | T1-16 |
+| 4 | Puertos 8000, 8080 y otro | Integración, imagen | T1-15 |
+| 5 | Entrar, salir y revocar sesión | Integración | T1-09, T2-05 |
+| 6 | Permisos aplicados en servidor, no solo ocultos | Integración | T2-04, T2-09 |
+| 7 | Usuario suspendido pierde sesión y tokens | Integración | T2-05, T3-06 |
+| 8 | Aislamiento entre organizaciones | Integración | T2-07, T5-06 |
+| 9 | Proveedor incompleto o caído no rompe el acceso | Simulada e integración | T4-02, T4-06 |
+| 10 | Login OIDC con cliente independiente | Integración | T3-08, T3-09 |
+| 11 | Suite de la OpenID Foundation | Conformidad | T3-11 |
+| 12 | MFA, recuperación y códigos | Integración | T4-04, T4-05 |
+| 13 | Cuentas de servicio y claves de API | Integración | T6-01, T6-03 |
+| 14 | Cliente MCP oficial sin Agnara | Integración | T6-08 |
+| 15 | Cliente A2A oficial | Integración | T7-04 |
+| 16 | OpenAPI coincide con la API real | Integración | T2-10 |
+| 17 | Actualizar con datos de la versión anterior | Integración, imagen | Desde 0.2, en cada versión |
+| 18 | Restaurar en una instalación vacía | Integración, imagen | T1-14 |
+| 19 | Google, GitHub y Microsoft reales | **Manual**, cuentas de prueba | T4-06, T4-07 |
+
+### Pruebas transversales de seguridad
+
+- Cada endpoint clasificado y probado sin sesión, con usuario normal y con otra organización.
+- Cada capacidad apagada responde como inexistente en vista, API y protocolo.
+- Un secreto centinela, creado en la prueba, no aparece en respuestas, errores, registros, auditoría ni exportaciones.
+- Reglas que dependen de concurrencia: con procesos distintos, no solo hilos.
+
+## Ejecución
+
+- Partes independientes en paralelo: SQLite, PostgreSQL, navegador, imagen.
+- Rápidas en cada cambio; imagen y navegador antes de integrar; conformidad y proveedores reales antes de publicar.
+- Una prueba inestable se corrige o se aparta con tarea y motivo; no se repite hasta que pase.
+
+## Medición de tiempos
+
+| Medida | Método |
+|---|---|
+| M1 | Solo tamaño comprimido por arquitectura. No se publica tiempo |
+| M2 y M3 | Guion que lanza el contenedor y consulta `/health/ready` cada 100 ms. 20 repeticiones, p50 y p95, CPU, memoria y disco descritos. M2 con volumen nuevo cada vez |
+| M4 | Persona que no participó en el desarrollo, con la guía. Cronómetro desde que carga `/setup/`. Se anota dónde duda |
+| M5 | Igual, desde la consola hasta ver su nombre en la aplicación de ejemplo |
+| M6 | Se registran por separado los minutos en KronIAM y en el proveedor |
+
+## Matriz de compatibilidad
+
+Solo pasa a "Probado" con enlace a su ejecución.
+
+| Componente | Objetivo | Estado |
+|---|---|---|
+| Python | 3.14 | Declarado por dependencias, sin probar |
+| Django | 5.2 LTS | Declarado, sin probar |
+| Django | 6.2 LTS | Futuro (T8-12) |
+| SQLite | La incluida en la imagen | Sin probar |
+| PostgreSQL | La última estable y la anterior al empezar T1-01 | Sin probar |
+| Arquitectura | `linux/amd64` | Sin probar |
+| Arquitectura | `linux/arm64` | Sin compromiso |
+| DOT | 3.4.2 | Declara Django 4.2-6.0 y Python 3.10-3.14 |
+| allauth | 65.23.2 | Declara Django 4.2-6.1 y Python 3.11-3.15 |
+| Agnara | 1.0.4 | Metadatos compatibles; sin integrar |
+| MCP | 2026-07-28 | Especificación leída |
+| A2A | 1.0 | Especificación leída, subconjunto definido |
+| Navegadores | Dos últimas versiones de Chrome, Firefox, Safari y Edge | Sin probar |
+
+## Afirmaciones públicas
+
+| Para decir… | Hace falta |
+|---|---|
+| "Proveedor OpenID Connect" | T3-08 y T3-09 verdes |
+| "Pasa la suite de conformidad OIDC, perfil X" | T3-11, con informe y versión |
+| "OpenID Certified" | Certificación formal de la OpenID Foundation; no planificada |
+| "Listo para producción" | Requisitos de 1.0 |
+| "Compatible con MCP" | T6-08, indicando la versión |
+| "Compatible con A2A" | T7-04, indicando el subconjunto |
+| "Seguro", "enterprise-ready", "soporte completo" | No se usan; se describe el control concreto |
+| "En segundos" | M2 publicado, aclarando que excluye la descarga |

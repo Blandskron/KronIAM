@@ -1,0 +1,55 @@
+# Estado de KronIAM
+
+**Última actualización:** 2026-12-20 · **Commit de partida:** `9443bb166670fa20db97075c52f9b5e13b50a419`
+
+## Dónde estamos
+
+- E0 (inventario y diseño): **hecha**, pendiente de que el propietario la revise.
+- Producto: **no existe código**. Ninguna capacidad está implementada ni validada.
+- Siguiente tarea: **T1-01**, en el [backlog del primer hito](14-backlog-hito-1.md).
+
+## Tablero
+
+| Ciclo | Tareas | Estado |
+|---|---|---|
+| C1 | T1-01, T1-02, T1-04, T1-03 | Pendiente · siguiente |
+| C2 | T1-05, T1-06, T1-07, T1-08 | Pendiente |
+| C3 | T1-09, T1-10, T1-11, T1-17 | Pendiente |
+| C4 | T1-12, T1-13, T1-14 | Pendiente |
+| C5 | T1-15, T1-16 | Pendiente |
+
+## Cómo retomar
+
+1. Leer [AGENTS.md](../AGENTS.md) y este archivo.
+2. Tomar la primera tarea pendiente cuyas dependencias estén hechas. **Una sola.**
+3. Leer su ficha y los documentos que enlaza.
+4. Confirmar versiones de dependencias: los datos de este plan son del 2026-12-20.
+5. Implementar con pruebas, en ambos motores cuando afecte a datos.
+6. Añadir una fila al registro con la evidencia y actualizar el tablero.
+7. Si un hecho contradice el plan, cambiar el documento y la decisión afectada, no solo el código.
+
+## Hechos, hipótesis y decisiones
+
+| Tipo | Contenido |
+|---|---|
+| **Hechos** | Siete referencias inspeccionadas; 117 de 118 pruebas pasan en las tres que se pudieron ejecutar; licencias, versiones y especificaciones con fuente y fecha |
+| **Hipótesis** | Objetivos de tiempo; Gunicorn en Python 3.14; DOT con issuer en la raíz; TOTP cifrado en allauth; compatibilidad real con Agnara |
+| **Decisiones** | [ADR-01 a ADR-15](06-decisiones.md) |
+
+## No verificado
+
+- Pruebas de `Auth`, `auth-google-django-main` y `oauth2-jwt-django-main`: faltan esquemas o dependencias.
+- Pruebas con las versiones que fija cada referencia: se usó Django 5.2.15 y Python 3.13.14.
+- Construcción de cualquier imagen.
+- Productos comparados: solo documentación, sin instalarlos.
+- Uso real de la clave de Identity Bridge.
+
+## Decisiones del propietario
+
+P-01 a P-04, en [decisiones](06-decisiones.md#pendientes-del-propietario). Ninguna impide empezar C1. Sin P-01 no se puede publicar como código abierto.
+
+## Registro
+
+| Fecha | Tarea | Resultado | Evidencia |
+|---|---|---|---|
+| 2026-12-20 | E0 | Planificación escrita | Este directorio; referencias sin modificar |

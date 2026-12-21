@@ -1,0 +1,88 @@
+# 08. Seguridad y límites de confianza
+
+Estado: `PROPUESTA`. Las pruebas de cada control están en [15](15-pruebas-y-compatibilidad.md).
+
+## Límites de confianza
+
+| Quién | Se confía en | No se confía en |
+|---|---|---|
+| Navegador | Nada sin sesión y CSRF | Cabeceras, campos ocultos, `next` |
+| Proxy inverso | `X-Forwarded-*` **solo** si su IP está en `KRONIAM_TRUSTED_PROXIES` | Cualquier otro origen |
+| Proveedor externo | Su `sub` firmado | Su correo como prueba de identidad local |
+| Aplicación cliente | Sus credenciales, dentro de sus alcances | Que aplique bien los permisos: KronIAM no puede obligarla |
+| Agente | Su credencial y delegación vigente | Lo que diga el modelo o el prompt |
+| Operador del servidor | Control total | — |
+
+La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege frente a una **copia filtrada de la base**, no frente a quien controla la máquina o el volumen.
+
+## Amenazas principales
+
+| Amenaza | Control | Etapa |
+|---|---|---|
+| Un visitante toma la instalación | Código de instalación y estado atómico | E1 |
+| Fuerza bruta y relleno de credenciales | Límite por cuenta y por IP, retraso creciente, sin bloqueo permanente | E1, E2 |
+| Enumeración de cuentas | Mensajes y tiempos equivalentes | E1, E4 |
+| Fijación o robo de sesión | Rotar al entrar y al elevar privilegio; cookie `HttpOnly`, `SameSite=Lax`, y en HTTPS `Secure` con prefijo `__Host-` | E1 |
+| CSRF | Protección de Django en todo formulario y en la API con sesión | E1 |
+| Clickjacking y scripts | `frame-ancestors 'none'`, CSP sin scripts en línea, activos locales | E1 |
+| Dependencia comprometida | Hashes, SBOM, análisis en CI | E1 |
+| Escalada | Regla de delegación y denegación por defecto | E2 |
+| Cruce entre organizaciones | Consultas acotadas y pruebas cruzadas; responder 404, no 403 | E2, E5 |
+| Robo de código OAuth | PKCE S256, retorno exacto, un solo uso | E3 |
+| Confusión de emisor | `iss` en la respuesta | E3 |
+| Robo de token de renovación | Rotación; reutilizar revoca la familia | E3 |
+| Token usado en otra API | Audiencia obligatoria | E3 |
+| Toma de cuenta por correo social | Regla de vinculación | E4 |
+| SSRF por URL configurables | Solo HTTPS, bloqueo de redes privadas, límites de tamaño y tiempo, redirecciones no seguidas | E4 |
+
+## Decisiones
+
+**Contraseñas.** Argon2id con al menos 19 MiB, 2 iteraciones y paralelismo 1 ([OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)). Mínimo de 15 caracteres mientras la contraseña sea el único factor, al menos 64 admitidos, sin reglas de composición ni caducidad periódica ([NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html)), y lista local de contraseñas comunes. Consultar un servicio externo de filtraciones será opcional.
+
+**Sesiones.** En base de datos. Inactividad: 30 minutos en la consola y 14 días en la cuenta. Las operaciones sensibles piden autenticarse de nuevo pasados 10 minutos. Suspender un usuario cierra sesiones y revoca renovaciones en la misma transacción.
+
+**Duraciones iniciales.** Son valores de diseño, por revisar con uso real.
+
+| Elemento | Duración |
+|---|---|
+| Código de autorización | 60 s |
+| Access token de usuario o servicio | 10 min |
+| ID Token | 5 min |
+| Renovación | 30 días de inactividad, con rotación |
+
+**Validación local y revocación.** Un ID Token no puede retirarse: solo demuestra un inicio de sesión. Un access token revocado deja de valer en la siguiente introspección. Si la API guarda la respuesta 60 s, ese es el retraso, y la guía de integración debe decirlo.
+
+**Claims mínimos.** Por defecto `sub`. Correo y nombre solo con su alcance. Los roles van en un claim propio y **solo los de la aplicación que pide el token**. Nunca `is_superuser`, otras organizaciones ni la lista completa de permisos.
+
+**Claves de firma.** RS256, 3072 bits. La nueva se publica antes de firmar y la antigua se conserva hasta que caduque lo firmado. En v1 rotar es `kroniam keys rotate` y reiniciar. Ante una fuga, un modo de emergencia retira la anterior de inmediato.
+
+**Secretos.** Clave maestra en `/data/keys` o montada. Cifrado autenticado de una biblioteca establecida, con identificador de clave en cada valor. De los secretos de cliente y claves de API solo se guardan el hash y un prefijo visible. Las claves de API son aleatorias de 256 bits, así que basta un hash rápido; las contraseñas no.
+
+**MFA.** Alta con reautenticación. Diez códigos de recuperación de un uso, mostrados una vez. Un administrador puede retirar el MFA de otro: cierra sus sesiones, le avisa y queda auditado. Un TOTP no se acepta dos veces; el registro está en la base, no en la memoria del proceso.
+
+**Recuperación y verificación.** Enlace aleatorio de un uso, 30 minutos, guardado como hash. Respuesta idéntica exista o no la cuenta. Recuperar no inicia sesión, no salta el MFA y cierra las demás sesiones.
+
+**Auditoría.** Solo inserción desde la aplicación; no protege frente al administrador de la base. Conservación por defecto de 365 días, configurable. Al borrar un usuario, su identidad se sustituye por un seudónimo y se conservan los hechos. Nunca contiene contraseñas, tokens, códigos ni secretos.
+
+## Vinculación de cuentas externas
+
+1. Se identifica por (emisor, `sub`).
+2. Si existe ese vínculo, entra.
+3. Si no existe y el correo **coincide** con una cuenta local, no se vincula sola: se pide iniciar sesión en la cuenta local y confirmar.
+4. Si no hay cuenta y el registro está abierto, se crea. El correo cuenta como verificado solo si el proveedor lo afirma **y** es autoritativo para ese dominio.
+5. Desvincular exige que quede otro método de acceso.
+
+Permitir vinculación automática con un proveedor concreto es una decisión explícita del propietario, con advertencia.
+
+## Interfaces y datos públicos
+
+| Público | Requiere autorización |
+|---|---|
+| Descubrimiento, JWKS, metadatos OAuth | API administrativa |
+| Guías y documentación de protocolo | Swagger UI, ReDoc y el esquema de la instancia |
+| `/health/live`, `/health/ready` sin detalle | Detalle de estado y versión |
+| Página de acceso | Auditoría, configuración, métricas |
+
+## Antes de publicar una versión
+
+Modelo de amenazas revisado, pruebas de aislamiento verdes, análisis de dependencias sin hallazgos críticos sin tratar y `SECURITY.md` con canal privado. Conviene una revisión externa antes de 1.0; hasta tenerla se dirá que **no la ha habido**.

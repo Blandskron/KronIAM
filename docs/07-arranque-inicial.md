@@ -1,0 +1,96 @@
+# 07. Arranque inicial y recuperación
+
+Estado: `PROPUESTA`. Comandos y nombres son el contrato que implementará E1; **todavía no funcionan**.
+
+## Recorrido de la persona
+
+```bash
+docker run -d --name kroniam -p 8080:8000 -v kroniam-data:/data ghcr.io/blandskron/kroniam:0.1.0
+docker exec kroniam kroniam setup-code
+```
+
+1. `http://localhost:8080` redirige a `/setup/`. La página muestra el segundo comando.
+2. Se escribe el código.
+3. Se crea el administrador: nombre, correo y contraseña dos veces.
+4. Se confirma la URL pública. Se sugiere la del navegador y se advierte de que cambiarla después afecta a las integraciones.
+5. Todo se crea en una transacción, se inicia sesión y se abre la consola.
+
+La consola muestra el estado real: "Sin correo configurado", "Conexión HTTP local", "Base SQLite de un solo nodo".
+
+## Máquina de estados
+
+```mermaid
+stateDiagram-v2
+  [*] --> SinInicializar
+  SinInicializar --> SinInicializar: setup-code sustituye al código anterior
+  SinInicializar --> Inicializada: asistente o CLI, una sola vez
+  Inicializada --> Inicializada: reinicio, actualización, restauración
+  [*] --> Bloqueada: el volumen dice inicializada y la base está vacía
+  Bloqueada --> Inicializada: restaurar la base correcta
+  Bloqueada --> SinInicializar: recover reset-installation con confirmación escrita
+```
+
+Mientras no está inicializada solo responden `/setup/`, los estáticos y `/health/*`. Lo demás, incluido OIDC, devuelve 503. En estado bloqueado tampoco responde `/setup/`.
+
+## El código
+
+| Propiedad | Valor |
+|---|---|
+| Origen | Generador criptográfico del sistema, 128 bits o más, en grupos legibles |
+| Emisión | Solo por CLI o secreto montado (`KRONIAM_SETUP_CODE_FILE`) |
+| Almacenamiento | Hash; nunca en claro ni en registros |
+| Vida | 30 minutos desde su emisión. Un código montado cuenta desde el primer arranque que lo lee |
+| Uso | Se consume en la misma transacción que crea al administrador |
+| Reemisión | Invalida el anterior |
+| Límite | 10 fallos por 15 minutos para **toda** la instancia, no por IP; contador atómico en la base |
+
+Tras inicializar, un código montado se ignora y se avisa de que puede retirarse. Si se agotan los intentos, `setup-code` emite uno nuevo y reinicia el contador: quien lo ejecuta ya controla el servidor.
+
+## Creación atómica
+
+Dentro de una transacción:
+
+1. `UPDATE … SET state='initialized' WHERE state='uninitialized'`. Si no cambia exactamente una fila, se aborta con "ya inicializada".
+2. Comprobar y consumir el código.
+3. Crear usuario, organización por defecto, membresía, rol `platform.owner` y evento de auditoría.
+
+Después de confirmar se escribe el marcador en el volumen.
+
+La condición del paso 1 funciona igual en SQLite y PostgreSQL y con varios procesos, sin bloqueos propios de un motor. Si falla cualquier paso, no queda usuario ni estado cambiado. Si el proceso cae antes de escribir el marcador, el siguiente arranque lo reconstruye desde la base.
+
+El fallo de código se cuenta en una transacción aparte, para que el aborto no borre el intento.
+
+## Qué ocurre después
+
+| Situación | Comportamiento |
+|---|---|
+| Reinicio | Sigue inicializada; `/setup/` devuelve 404 |
+| Actualización | Igual; las migraciones no tocan el estado |
+| Restauración completa | Vuelve inicializada, con sus usuarios y claves |
+| Base vacía con volumen antiguo | **Bloqueada**: no reabre el asistente |
+| Base antigua sin claves | No arranca. No genera otras en silencio |
+| Base inaccesible | 503; nunca se interpreta como "sin inicializar" |
+| Base y volumen nuevos | Es una instalación nueva: pide código |
+
+Crear usuarios por registro, invitación o proveedor social **nunca** concede roles de plataforma, tampoco al primero. Lo comprueba una prueba específica.
+
+## Alternativa por línea de comandos
+
+```bash
+docker exec -it kroniam kroniam create-owner --email ana@example.org
+```
+
+Pide la contraseña sin mostrarla, o la lee de `--password-file`. No existe `--password`, porque quedaría en el historial. Usa el mismo servicio y la misma condición atómica. Si ya está inicializada, falla y no modifica nada.
+
+## Recuperar al administrador
+
+Quien accede al servidor controla la instancia; los comandos parten de ese hecho.
+
+| Comando | Efecto |
+|---|---|
+| `kroniam recover owner --email …` | Enlace de un uso, 15 minutos, para que un propietario **existente** fije contraseña. Cierra sus sesiones |
+| `kroniam recover grant-owner --email …` | Da el rol a un usuario existente, solo si no queda ningún propietario activo |
+| `kroniam auth restore-local` (E4) | Reactiva el acceso con contraseña si se dejó solo SSO |
+| `kroniam config rollback` (E4) | Vuelve a la revisión anterior de una capacidad |
+
+Ninguno reabre `/setup/`, crea cuentas ni quita MFA en silencio: retirar MFA es una opción explícita. Todos quedan auditados con `actor=cli`.
