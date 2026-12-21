@@ -7,7 +7,7 @@ from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.test import Client, override_settings
 from django.urls import path
 
-from kroniam.core.config import load
+from core.config import load
 
 PROXIED = load({"KRONIAM_TRUSTED_PROXIES": "10.0.0.0/8"})
 
@@ -103,7 +103,7 @@ def test_health_is_ok_for_any_host() -> None:
 
 @pytest.mark.django_db
 def test_ready_fails_with_pending_migrations() -> None:
-    with patch("kroniam.core.health.MigrationExecutor.migration_plan", return_value=[("x", False)]):
+    with patch("core.health.MigrationExecutor.migration_plan", return_value=[("x", False)]):
         assert Client().get("/health/ready").status_code == 503
 
 
@@ -113,7 +113,7 @@ def test_ready_fails_without_keys() -> None:
 
 
 def test_ready_does_not_explain_the_failure() -> None:
-    with patch("kroniam.core.health.MigrationExecutor", side_effect=OperationalError("db.interna")):
+    with patch("core.health.MigrationExecutor", side_effect=OperationalError("db.interna")):
         response = Client().get("/health/ready")
 
     assert response.status_code == 503

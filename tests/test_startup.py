@@ -10,6 +10,7 @@ from django.db import connection
 from kroniam_test_settings import TEST_DB
 
 KRONIAM = str(Path(sysconfig.get_path("scripts")) / "kroniam")
+MANAGE = str(Path(__file__).parent.parent / "manage.py")
 
 
 def run(*command: str) -> subprocess.CompletedProcess[str]:
@@ -21,7 +22,7 @@ def run(*command: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(command, env=env, capture_output=True, text=True, timeout=60)
 
 
-@pytest.mark.parametrize("command", [[KRONIAM], [sys.executable, "-m", "kroniam"]])
+@pytest.mark.parametrize("command", [[KRONIAM], [sys.executable, MANAGE]])
 def test_check_succeeds_without_configuration(command: list[str]) -> None:
     result = run(*command, "check", "--fail-level", "WARNING")
 
@@ -29,7 +30,7 @@ def test_check_succeeds_without_configuration(command: list[str]) -> None:
 
 
 def test_there_is_no_default_secret_key() -> None:
-    code = "from kroniam import settings; print(hasattr(settings, 'SECRET_KEY'))"
+    code = "from config import settings; print(hasattr(settings, 'SECRET_KEY'))"
 
     assert run(sys.executable, "-c", code).stdout.strip() == "False"
 

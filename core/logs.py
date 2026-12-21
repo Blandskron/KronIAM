@@ -9,8 +9,9 @@ import logging
 import re
 from collections.abc import Mapping
 from contextvars import ContextVar
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
+from uuid import UUID
 
 HIDDEN = "[oculto]"
 
@@ -93,6 +94,10 @@ def redact(value: Any) -> Any:
         return {str(k): HIDDEN if is_sensitive(str(k)) else redact(v) for k, v in value.items()}
     if isinstance(value, list | tuple | set | frozenset):
         return [redact(item) for item in value]
+    if isinstance(value, UUID):
+        return str(value)
+    if isinstance(value, date):
+        return value.isoformat()
     return f"<{type(value).__name__}>"
 
 

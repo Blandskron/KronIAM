@@ -21,7 +21,7 @@ dependencies = [
 ]
 
 [project.scripts]
-kroniam = "kroniam.cli:main"
+kroniam = "config.cli:main"
 
 [dependency-groups]
 dev = [
@@ -33,20 +33,38 @@ dev = [
 
 # Listas de permitidos: nada ajeno al producto entra en los paquetes.
 [tool.hatch.build.targets.wheel]
-packages = ["src/kroniam"]
+packages = [
+    "accounts",
+    "audit",
+    "authorization",
+    "config",
+    "console",
+    "core",
+    "installation",
+    "organizations",
+]
 
 [tool.hatch.build.targets.sdist]
-only-include = ["src/kroniam"]
+only-include = [
+    "accounts",
+    "audit",
+    "authorization",
+    "config",
+    "console",
+    "core",
+    "installation",
+    "organizations",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["tests"]
+pythonpath = [".", "tests"]
 addopts = ["--strict-markers", "--strict-config"]
 DJANGO_SETTINGS_MODULE = "kroniam_test_settings"
 filterwarnings = ["error"]
 
 [tool.ruff]
-include = ["src/**/*.py", "tests/**/*.py"]
+include = ["*.py"]
 line-length = 100
 target-version = "py314"
 
@@ -54,14 +72,15 @@ target-version = "py314"
 select = ["B", "DJ", "E", "F", "I", "PT", "RUF", "S", "SIM", "UP", "W"]
 
 [tool.ruff.lint.per-file-ignores]
-"src/kroniam/*/migrations/*" = ["E501", "I001", "RUF012"]
+"*/migrations/*" = ["E501", "I001", "RUF012"]
 "tests/**" = ["S101", "S105", "S603"]
 
 [tool.mypy]
-files = ["src", "tests"]
-mypy_path = ["src", "tests"]
+files = ["."]
+exclude = ["^dist/", "^build/"]
+mypy_path = ["tests"]
 plugins = ["mypy_django_plugin.main"]
 strict = true
 
 [tool.django-stubs]
-django_settings_module = "kroniam.settings"
+django_settings_module = "config.settings"

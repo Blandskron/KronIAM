@@ -40,10 +40,10 @@ flowchart LR
 
 ### T1-01 · Esqueleto del proyecto
 - **Problema:** no hay producto; las referencias no deben mezclarse con él.
-- **Resultado:** paquete instalable en `src/kroniam/` con la orden `kroniam`.
+- **Resultado:** paquete instalable con la orden `kroniam`. Desde T1-05, los módulos están en la raíz.
 - **Alcance:** `pyproject.toml`, bloqueo con hashes, módulos vacíos de E1, formato, tipos, CI. No incluye modelos.
 - **Depende de:** nada.
-- **Componentes:** raíz, `src/kroniam`, `tests`, `.github/workflows`.
+- **Componentes:** raíz, módulos, `tests`, `.github/workflows`.
 - **Criterios de aceptación:**
   - `kroniam check` termina bien con Python 3.14 y Django 5.2.
   - La CI ejecuta la suite en SQLite y PostgreSQL.

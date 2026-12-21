@@ -6,8 +6,8 @@ from django.core.management.commands import migrate
 from django.db import Error, connection
 from django.db.migrations.recorder import MigrationRecorder
 
-from kroniam.core import keys
-from kroniam.core.config import ConfigurationError
+from core import keys
+from core.config import ConfigurationError
 
 
 def database_in_use() -> bool:

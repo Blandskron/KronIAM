@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from kroniam.core.config import Config, ConfigurationError, Profile, is_trusted, load
+from core.config import Config, ConfigurationError, Profile, is_trusted, load
 
 POSTGRES = "postgresql://kroniam:clave-centinela@db.example.org/kroniam"
 PRODUCTION = {

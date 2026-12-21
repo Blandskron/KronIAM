@@ -62,7 +62,7 @@ El arranque informa de todos los problemas juntos y no repite los valores.
 
 ### Contexto de construcción
 
-`.dockerignore` empieza por `*` y solo readmite `src/`, `pyproject.toml`, el archivo de bloqueo, `LICENSE` y los activos necesarios. Así **no entran** claves, bases locales ni `.env`. T1-13 inspecciona la imagen final y falla si encuentra alguno.
+`.dockerignore` empieza por `*` y solo readmite los módulos del producto, `manage.py`, `pyproject.toml`, el archivo de bloqueo, `LICENSE` y los activos necesarios. Así **no entran** claves, bases locales ni `.env`. T1-13 inspecciona la imagen final y falla si encuentra alguno.
 
 ### Cadena de suministro
 

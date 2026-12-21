@@ -3,10 +3,10 @@ import os
 from django.conf import settings
 from django.core.wsgi import get_wsgi_application
 
-from kroniam.core.config import ConfigurationError
-from kroniam.core.keys import MISSING
+from core.config import ConfigurationError
+from core.keys import MISSING
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "kroniam.settings")
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 
 if settings.KRONIAM_KEYS is None:
     raise ConfigurationError([MISSING])

@@ -14,8 +14,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
-from kroniam.core.config import Config, ConfigurationError
-from kroniam.core.crypto import Key, Keyring
+from core.config import Config, ConfigurationError
+from core.crypto import Key, Keyring
 
 MASTER_FILE = "master.key"
 SECRET_FILE = "secret.key"  # noqa: S105 - nombre de archivo

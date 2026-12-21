@@ -4,7 +4,7 @@ KronIAM está en diseño. Empieza por [docs/ESTADO.md](docs/ESTADO.md); el índi
 
 ## Qué es producto y qué no
 
-- **Producto:** `src/kroniam/`, `tests/`, `docs/` y los archivos de la raíz.
+- **Producto:** los módulos de la raíz (`core/`, `audit/`, `accounts/`, `organizations/`, `authorization/`, `installation/`, `console/`), `config/`, `tests/` y `docs/`.
 - **Referencias:** se retiraron del árbol el 2026-12-20. Lo aprendido está en [docs/02-inventario-referencias.md](docs/02-inventario-referencias.md) y el código, en el commit `9443bb1`. No se reincorporan ni se importan.
 
 ## Trabajo
@@ -27,7 +27,7 @@ KRONIAM_TEST_DB=postgresql uv run pytest   # usa PGHOST, PGPORT, PGUSER y PGPASS
 uv run ruff format && uv run ruff check && uv run mypy
 ```
 
-- La dirección de las dependencias entre módulos está en `tests/architecture.py`. Un módulo o paquete externo nuevo se añade allí y en `docs/05-arquitectura-y-dominio.md`.
+- La dirección de las dependencias entre módulos está en `tests/architecture.py`. `config/` compone la aplicación y ningún módulo lo importa. Un módulo nuevo se añade allí, en `pyproject.toml` y en `tests/check_dist.py`; un paquete externo, allí y en `docs/05-arquitectura-y-dominio.md`.
 - El servidor exige claves: `KRONIAM_DATA_DIR=<carpeta existente> uv run kroniam migrate` las crea junto con la base. Las pruebas usan un directorio temporal.
 - `django.contrib.admin` no está instalado. No existe `create_superuser`: el propietario solo nace en la inicialización (T1-07).
 

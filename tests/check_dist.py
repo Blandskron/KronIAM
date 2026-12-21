@@ -8,17 +8,31 @@ import tarfile
 import zipfile
 from pathlib import Path
 
+PACKAGES = {
+    "accounts",
+    "audit",
+    "authorization",
+    "config",
+    "console",
+    "core",
+    "installation",
+    "organizations",
+}
 SDIST_METADATA = {"PKG-INFO", "pyproject.toml", ".gitignore", "README.md"}
+
+
+def _is_product(name: str) -> bool:
+    return name.partition("/")[0] in PACKAGES and name.endswith(".py")
 
 
 def unexpected(archive: Path) -> list[str]:
     if archive.suffix == ".whl":
         with zipfile.ZipFile(archive) as wheel:
             names = wheel.namelist()
-        return [n for n in names if not n.startswith("kroniam/") and ".dist-info/" not in n]
+        return [n for n in names if not _is_product(n) and ".dist-info/" not in n]
     with tarfile.open(archive) as sdist:
         names = [m.name.partition("/")[2] for m in sdist.getmembers() if not m.isdir()]
-    return [n for n in names if not n.startswith("src/kroniam/") and n not in SDIST_METADATA]
+    return [n for n in names if not _is_product(n) and n not in SDIST_METADATA]
 
 
 def main(folder: Path) -> int:

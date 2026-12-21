@@ -4,7 +4,7 @@ from typing import Any, ClassVar
 from django.conf import settings
 from django.db import models
 
-from kroniam.organizations.models import Organization
+from organizations.models import Organization
 
 
 class Scope(models.TextChoices):

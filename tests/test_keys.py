@@ -11,9 +11,9 @@ from threading import Barrier
 
 import pytest
 
-from kroniam.core import keys
-from kroniam.core.config import Config, ConfigurationError, load
-from kroniam.core.crypto import DecryptionError, Key, Keyring
+from core import keys
+from core.config import Config, ConfigurationError, load
+from core.crypto import DecryptionError, Key, Keyring
 
 SECRET = "s" * 60
 
@@ -94,7 +94,7 @@ def test_concurrent_threads_get_the_same_keys(tmp_path: Path) -> None:
 
 def test_concurrent_processes_get_the_same_keys(tmp_path: Path) -> None:
     code = (
-        "import os, sys; from kroniam.core import keys; from kroniam.core.config import load;"
+        "import os, sys; from core import keys; from core.config import load;"
         "sys.stdin.read(1);"
         "k = keys.ensure(load(os.environ), lambda: False);"
         "print(k.master.keys[0].id, hash(k.secret))"

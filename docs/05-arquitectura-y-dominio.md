@@ -28,7 +28,7 @@ flowchart LR
 
 ### Módulos
 
-Código en `src/kroniam/`.
+Cada módulo es una carpeta en la raíz del repositorio. `config/` los compone: ajustes, rutas y la orden `kroniam`; ningún módulo lo importa.
 
 | Módulo | Responsabilidad | Puede depender de |
 |---|---|---|
@@ -51,7 +51,7 @@ Reglas:
 1. Las interfaces llaman a servicios; no escriben modelos.
 2. Cada servicio recibe un **actor** explícito y comprueba la autorización dentro.
 3. Las dependencias van en un solo sentido; lo verifica una prueba de imports (T1-01).
-4. Toda operación con efecto escribe su evento de auditoría en la misma transacción.
+4. Toda operación con efecto escribe su evento de auditoría en la misma transacción, con `audit.services.record`, que falla fuera de una.
 
 ### Tecnología de partida
 
@@ -99,7 +99,7 @@ erDiagram
 |---|---|---|
 | **InstallationState** | Fila única. `uninitialized` → `initialized`. `instance_id`, fecha, versión | E1 |
 | **User** | UUID propio desde la primera migración, que es el `sub`. Correo normalizado único, en minúsculas y solo ASCII; sin nombre de usuario. Estado: `invited`, `active`, `suspended`, `deleted` | E1 |
-| **AuditEvent** | Solo inserción: actor, sujeto, acción, objetivo, organización, resultado, correlación | E1 |
+| **AuditEvent** | Solo inserción: actor, sujeto, acción, objetivo, organización, resultado, correlación. Guarda identificadores, no claves foráneas ni correos | E1 |
 | **Organization** | UUID, slug, estado. Existe siempre una **por defecto** | E1 (tabla), E2 (reglas) |
 | **Membership** | Única por (usuario, organización). `invited`, `active`, `suspended`, `revoked` | E1 (tabla), E2 (reglas) |
 | **Role**, **RoleAssignment** | Ámbito `platform`, `organization` o `application`. Asignación: sujeto, rol, ámbito, quién la concedió y caducidad opcional. Los roles del sistema no se editan | E1 (propietario), E2 (completo) |

@@ -8,7 +8,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.functions import Lower
 
-from kroniam.accounts.emails import normalize_email
+from accounts.emails import normalize_email
 
 
 class UserManager(BaseUserManager["User"]):

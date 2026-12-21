@@ -7,8 +7,8 @@ from ipaddress import ip_address
 from django.conf import settings
 from django.http import HttpRequest, HttpResponse
 
-from kroniam.core.config import Network, is_trusted
-from kroniam.core.logs import request_id
+from core.config import Network, is_trusted
+from core.logs import request_id
 
 type GetResponse = Callable[[HttpRequest], HttpResponse]
 

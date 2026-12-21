@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 from django.http import HttpRequest
 
-from kroniam.core.logs import HIDDEN, JsonFormatter, is_sensitive
+from core.logs import HIDDEN, JsonFormatter, is_sensitive
 
 SENTINEL = "centinela-7f3a"
 

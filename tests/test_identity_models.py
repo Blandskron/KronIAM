@@ -8,9 +8,9 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, models, transaction
 
-from kroniam.accounts.models import User
-from kroniam.authorization.models import Role, RoleAssignment, Scope
-from kroniam.organizations.models import Membership, Organization
+from accounts.models import User
+from authorization.models import Role, RoleAssignment, Scope
+from organizations.models import Membership, Organization
 
 pytestmark = pytest.mark.django_db
 

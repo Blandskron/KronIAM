@@ -2,9 +2,9 @@
 
 import os
 
-from kroniam.core import keys
-from kroniam.core.config import load
-from kroniam.core.logs import logging_config
+from core import keys
+from core.config import load
+from core.logs import logging_config
 
 KRONIAM = load(os.environ)
 
@@ -24,23 +24,23 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.auth",
-    "kroniam.core",
-    "kroniam.audit",
-    "kroniam.accounts",
-    "kroniam.organizations",
-    "kroniam.authorization",
-    "kroniam.installation",
-    "kroniam.console",
+    "core",
+    "audit",
+    "accounts",
+    "organizations",
+    "authorization",
+    "installation",
+    "console",
 ]
 
 MIDDLEWARE = [
-    "kroniam.core.middleware.ProxyHeadersMiddleware",
-    "kroniam.core.middleware.RequestLogMiddleware",
-    "kroniam.core.middleware.HostMiddleware",
+    "core.middleware.ProxyHeadersMiddleware",
+    "core.middleware.RequestLogMiddleware",
+    "core.middleware.HostMiddleware",
 ]
 
-ROOT_URLCONF = "kroniam.urls"
-WSGI_APPLICATION = "kroniam.wsgi.application"
+ROOT_URLCONF = "config.urls"
+WSGI_APPLICATION = "config.wsgi.application"
 
 DATABASES = {"default": KRONIAM.database}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

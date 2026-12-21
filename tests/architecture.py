@@ -5,8 +5,6 @@ import sys
 from collections.abc import Iterator
 from pathlib import Path
 
-PACKAGE = "kroniam"
-
 # Módulo -> módulos de KronIAM que puede importar, además de sí mismo.
 ALLOWED: dict[str, set[str]] = {
     "core": set(),
@@ -15,18 +13,18 @@ ALLOWED: dict[str, set[str]] = {
     "organizations": {"core", "accounts", "audit"},
     "authorization": {"core", "accounts", "organizations", "audit"},
     "installation": {"core", "audit", "accounts", "organizations", "authorization"},
-    "console": {
-        "core",
-        "audit",
-        "accounts",
-        "organizations",
-        "authorization",
-        "installation",
-    },
+    "console": {"core", "audit", "accounts", "organizations", "authorization", "installation"},
 }
+# Compone la aplicación: puede importar todo y ningún módulo puede importarlo.
+ALLOWED["config"] = set(ALLOWED)
 
 # Paquetes externos admitidos. Todo lo demás se rechaza.
 THIRD_PARTY = {"cryptography", "django", "psycopg"}
+
+
+def packages(root: Path) -> set[str]:
+    """Paquetes de Python situados directamente en ``root``."""
+    return {path.parent.name for path in root.glob("[!.]*/__init__.py")}
 
 
 def _dynamic_import(node: ast.Call) -> str | None:
@@ -49,36 +47,27 @@ def _imports(tree: ast.AST, package: list[str]) -> Iterator[tuple[int, str]]:
             if node.level:
                 parent = package[: len(package) - node.level + 1]
                 base = ".".join([*parent, *([node.module] if node.module else [])])
-            if base == PACKAGE:
-                # ``from kroniam import accounts`` depende de accounts.
-                for alias in node.names:
-                    yield node.lineno, f"{base}.{alias.name}"
-            else:
-                yield node.lineno, base
+            yield node.lineno, base
         elif isinstance(node, ast.Call) and (target := _dynamic_import(node)):
             yield node.lineno, target
 
 
 def violations(root: Path) -> list[str]:
-    """Infracciones del paquete situado en ``root`` (la carpeta ``kroniam``)."""
+    """Infracciones de los módulos situados en ``root``, la raíz del repositorio."""
     found: list[str] = []
-    for path in sorted(root.rglob("*.py")):
-        relative = path.relative_to(root)
-        # Los archivos de la raíz (settings, urls, cli) componen la aplicación.
-        module = relative.parts[0] if len(relative.parts) > 1 else None
-        if module is not None and module not in ALLOWED:
-            found.append(f"{relative.as_posix()}: módulo sin reglas {module!r}")
+    for module in sorted(packages(root)):
+        if module not in ALLOWED:
+            found.append(f"{module}: módulo sin reglas")
             continue
-
-        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-        for line, target in _imports(tree, [PACKAGE, *relative.parts[:-1]]):
-            where = f"{relative.as_posix()}:{line}"
-            top, _, rest = target.partition(".")
-            if top != PACKAGE:
-                if top not in sys.stdlib_module_names | THIRD_PARTY:
+        for path in sorted((root / module).rglob("*.py")):
+            relative = path.relative_to(root)
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+            for line, target in _imports(tree, [*relative.parts[:-1]]):
+                where = f"{relative.as_posix()}:{line}"
+                top = target.partition(".")[0]
+                if top in ALLOWED:
+                    if top != module and top not in ALLOWED[module]:
+                        found.append(f"{where}: {module} no puede importar {target!r}")
+                elif top not in sys.stdlib_module_names | THIRD_PARTY:
                     found.append(f"{where}: paquete no admitido {target!r}")
-            elif module is not None and rest:
-                other = rest.split(".")[0]
-                if other != module and other not in ALLOWED[module]:
-                    found.append(f"{where}: {module} no puede importar {target!r}")
     return found

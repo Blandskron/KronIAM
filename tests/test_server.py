@@ -15,14 +15,15 @@ from pathlib import Path
 
 import pytest
 
-from kroniam.core import keys
-from kroniam.core.config import load
+from core import keys
+from core.config import load
 
+MANAGE = str(Path(__file__).parent.parent / "manage.py")
 SENTINEL = "centinela-91bc"
 SERVE = """
 import sys
 from wsgiref.simple_server import make_server
-from kroniam.wsgi import application
+from config.wsgi import application
 make_server("127.0.0.1", int(sys.argv[1]), application).serve_forever()
 """
 
@@ -78,7 +79,7 @@ def create_keys(folder: Path) -> None:
 
 def migrate(*arguments: str, **extra: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-m", "kroniam", "migrate", "--verbosity", "0", *arguments],
+        [sys.executable, MANAGE, "migrate", "--verbosity", "0", *arguments],
         env=environment(**extra),
         capture_output=True,
         encoding="utf-8",
@@ -88,7 +89,7 @@ def migrate(*arguments: str, **extra: str) -> subprocess.CompletedProcess[str]:
 
 def test_server_does_not_start_without_keys(tmp_path: Path) -> None:
     result = subprocess.run(
-        [sys.executable, "-c", "import kroniam.wsgi"],
+        [sys.executable, "-c", "import config.wsgi"],
         env=environment(KRONIAM_DATA_DIR=str(tmp_path)),
         capture_output=True,
         encoding="utf-8",
@@ -177,7 +178,7 @@ def test_logs_are_json_without_secrets(tmp_path: Path) -> None:
 
 def test_command_stops_with_a_readable_error() -> None:
     result = subprocess.run(
-        [sys.executable, "-m", "kroniam", "check"],
+        [sys.executable, MANAGE, "check"],
         env=environment(KRONIAM_PROFILE="production"),
         capture_output=True,
         encoding="utf-8",
