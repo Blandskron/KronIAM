@@ -1,0 +1,16 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>API · KronIAM</title>
+  <link rel="stylesheet" href="{% static 'drf_spectacular_sidecar/swagger-ui-dist/swagger-ui.css' %}">
+</head>
+<body>
+  <p><a href="{% url 'console-system' %}">Volver a la consola</a></p>
+  <main id="docs" data-schema="{% url 'api-schema' %}"></main>
+  <script src="{% static 'drf_spectacular_sidecar/swagger-ui-dist/swagger-ui-bundle.js' %}"></script>
+  <script src="{% static 'api/swagger.js' %}"></script>
+</body>
+</html>

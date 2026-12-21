@@ -118,6 +118,12 @@ def test_milestone_following_the_guides(
     page.goto(f"{ORIGIN}/console/system/")
     expect(page.get_by_role("row", name="Base de datos")).to_contain_text(engine)
 
+    # Mantenimiento
+    assert "Borrado: 0 sesiones" in reader.follow("auditoria.md", "Programar el mantenimiento")
+    page.reload()
+    row = page.get_by_role("row", name="Último mantenimiento")
+    expect(row).not_to_contain_text("No consta")
+
     # Recrear el contenedor conserva hasta la sesión
     if engine == "SQLite":
         reader.follow("instalar.md", "Parar, borrar y recrear")

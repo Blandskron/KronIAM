@@ -47,6 +47,7 @@ class Config:
     log_level: str
     port: int
     auto_migrate: bool
+    audit_retention_days: int
     database: dict[str, Any] = field(repr=False)
     master_key: str | None = field(repr=False)
     secret_key: str | None = field(repr=False)
@@ -95,6 +96,14 @@ def _auto_migrate(value: str | None) -> bool:
     if value not in {None, "true", "false"}:
         raise ValueError("KRONIAM_AUTO_MIGRATE debe ser 'true' o 'false'.")
     return value != "false"
+
+
+def _retention(value: str | None) -> int:
+    if value is None:
+        return 365
+    if not (value.isascii() and value.isdigit() and 30 <= int(value) <= 36500):
+        raise ValueError("KRONIAM_AUDIT_RETENTION_DAYS debe ser un número entre 30 y 36500.")
+    return int(value)
 
 
 def _host(hostname: str) -> str:
@@ -204,6 +213,7 @@ def load(env: Mapping[str, str]) -> Config:
     log_level = get("KRONIAM_LOG_LEVEL", _log_level, "INFO")
     port = get("KRONIAM_PORT", _port, 8000)
     auto_migrate = get("KRONIAM_AUTO_MIGRATE", _auto_migrate, True)
+    retention = get("KRONIAM_AUDIT_RETENTION_DAYS", _retention, 365)
     found = len(problems)
     database = get("KRONIAM_DATABASE_URL", lambda v: _database(v, data_dir), dict[str, Any]())
     database_is_valid = len(problems) == found
@@ -229,6 +239,7 @@ def load(env: Mapping[str, str]) -> Config:
         log_level=log_level,
         port=port,
         auto_migrate=auto_migrate,
+        audit_retention_days=retention,
         database=database,
         master_key=master_key,
         secret_key=secret_key,

@@ -22,7 +22,7 @@ flowchart LR
 |---|---|---|---|
 | E0 | Leer y ejecutar este plan | — | hecho |
 | E1 | Instalar, crear el administrador, entrar, reiniciar y restaurar | 0.1 | 1 pendiente de 77 |
-| E2 | Gestionar personas y roles que se aplican en el servidor | 0.2 | 8 pendientes de 47 |
+| E2 | Gestionar personas y roles que se aplican en el servidor | 0.2 | hecho |
 | E3 | Usar KronIAM como inicio de sesión de otra aplicación | 0.3 | 59 |
 | E4 | Activar correo, MFA y Google desde la consola | 0.4 → 1.0 | 58 |
 | E5 | Separar organizaciones y delegar su administración | 1.1 | 31 |
@@ -43,12 +43,11 @@ flowchart LR
 
 ## Bloques hasta la versión 1.0
 
-Se trabaja por bloques desde el 2026-12-20. Las 26 tareas pendientes (126 puntos) caben en 11 bloques, en este orden y sin romper dependencias. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
+Se trabaja por bloques desde el 2026-12-20. Las 24 tareas pendientes (118 puntos) caben en 10 bloques, en este orden y sin romper dependencias. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
 
 | Bloque | Etapa | Entrega | Tareas | Puntos |
 |---|---|---|---|---|
 | 5 | E1 | Prueba con personas; la organiza el propietario y no bloquea lo demás | T1-16 | 1 |
-| 9 | E2 | API y consulta de auditoría | T2-08, T2-10 | 8 |
 | 10 | E3 | Prueba de DOT | T3-01 | 5 |
 | 11 | E3 | Aplicaciones y autorización | T3-02, T3-03, T3-04 | 18 |
 | 12 | E3 | Ciclo de los tokens | T3-05, T3-06, T3-10 | 13 |
@@ -76,10 +75,7 @@ E5 a E8 se agruparán al llegar: dependen de lo que se aprenda antes, y E8 se el
 - **Depende de:** E1.
 - **Documentación:** conceptos de roles, API v1.
 
-| ID | Tarea y resultado | Depende | Componentes | Criterios de aceptación | Est. |
-|---|---|---|---|---|---|
-| T2-08 | Consulta y retención de auditoría; `maintenance run`, que también llama a `core.limits.purge` y borra las sesiones caducadas | — | audit | Filtros por actor y fecha; retención aplicada; acceso solo con rol | 3 |
-| T2-10 | API v1, OpenAPI, Swagger UI y ReDoc | — | api | Esquema válido y versionado; activos locales; exige sesión con rol | 5 |
+Todas sus tareas están hechas; la evidencia, en [ESTADO](ESTADO.md#hecho). La API v1 es de solo lectura hasta que haya tokens ([12](12-interfaces-y-documentacion.md#api)).
 
 ## E3. Proveedor OIDC y primera integración
 
@@ -91,7 +87,7 @@ E5 a E8 se agruparán al llegar: dependen de lo que se aprenda antes, y E8 se el
 
 | ID | Tarea y resultado | Depende | Componentes | Criterios de aceptación | Est. |
 |---|---|---|---|---|---|
-| T3-01 | Prueba de concepto de DOT con usuario propio, Python 3.14 y los dos motores | T2-10 | oidc | Informe sobre `resource`, `aud`, `iss`, rotación, secretos con hash e issuer en la raíz; ADR-03 confirmado o reabierto | 5 |
+| T3-01 | Prueba de concepto de DOT con usuario propio, Python 3.14 y los dos motores | — | oidc | Informe sobre `resource`, `aud`, `iss`, rotación, secretos con hash e issuer en la raíz; ADR-03 confirmado o reabierto | 5 |
 | T3-02 | Modelos de aplicación y cliente | T3-01 | applications | Cliente con organización; retornos exactos; secreto con hash, visible una vez | 5 |
 | T3-03 | Código de autorización, PKCE, acceso y consentimiento | T3-02 | oidc | Rechaza `plain`, implícito, contraseña, código repetido y retorno no exacto | 8 |
 | T3-04 | Descubrimiento, JWKS y claves | T3-01 | oidc, core | `kid` presente; rotar mantiene válidos los ID Token vigentes; ajustes RFC 9700 comprobados | 5 |

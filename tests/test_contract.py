@@ -9,6 +9,7 @@ from django.test import Client
 from django.urls import URLPattern, URLResolver, get_resolver, path
 
 from accounts.models import User
+from audit.models import AuditEvent
 from authorization.catalog import SYSTEM_ROLES, Permission
 from authorization.models import RoleAssignment, Scope
 from authorization.services import system_role
@@ -24,6 +25,7 @@ SAMPLES = {
     "uuid:person_id": PERSON,
     "uuid:assignment_id": PERSON,
     "uuid:session_id": PERSON,
+    "uuid:event_id": PERSON,
 }
 
 
@@ -54,6 +56,8 @@ def address(route: str) -> str:
 
 ENDPOINTS = [(route, access(p)) for route, p in endpoints(get_resolver().url_patterns)]
 OWN = [(address(route), kind) for route, kind in ENDPOINTS if kind != OWNER]
+# La API responde con códigos y no con páginas.
+API = "/api/v1/"
 
 
 def test_every_endpoint_is_classified() -> None:
@@ -83,6 +87,9 @@ def test_public_endpoints_are_the_expected_ones() -> None:
 def test_endpoint_without_session(client: Client, owner: User, url: str, kind: str) -> None:
     response = client.get(url)
 
+    if url.startswith(API):
+        assert (response.status_code, client.post(url).status_code) == (401, 401)
+        return
     # La de Django Admin es pública y lleva a la página de acceso con su propio destino.
     asked_to_log_in = response.headers.get("Location") == f"/login/?next={url}"
     assert asked_to_log_in is (kind != PUBLIC)
@@ -98,6 +105,7 @@ def test_endpoints_with_each_role(client: Client, person: User, role: str | None
         permissions = SYSTEM_ROLES[role].permissions
         RoleAssignment.objects.create(user=person, role=system_role(role))
     User.objects.create_user("ficha@x.org", id=PERSON)
+    AuditEvent.objects.create(id=PERSON, action="x.y", outcome="success", actor_type="cli")
     client.force_login(person)
 
     restricted = [(url, kind) for url, kind in OWN if kind not in {PUBLIC, SESSION}]
@@ -107,8 +115,9 @@ def test_endpoints_with_each_role(client: Client, person: User, role: str | None
             # 405: solo admite envíos, que se prueban con cada operación.
             assert client.get(url).status_code in {200, 405}, url
         else:
-            assert client.get(url).status_code == 404, url
-            assert client.post(url).status_code == 404, url
+            denied = 403 if url.startswith(API) else 404
+            assert client.get(url).status_code == denied, url
+            assert client.post(url).status_code == denied, url
 
 
 def test_django_admin_is_closed_to_everyone_else(client: Client, person: User) -> None:

@@ -12,6 +12,7 @@
     <tr><th scope="row">Identificador</th><td>{{ person.pk }}</td></tr>
   </tbody>
 </table>
+<p><a href="{% url 'audit' %}?subject_id={{ person.pk }}">Ver qué ha pasado con su cuenta</a></p>
 <section class="k-card k-stack" aria-labelledby="roles-title">
   <h2 id="roles-title">Roles</h2>
   {% for assignment, can_revoke in roles %}

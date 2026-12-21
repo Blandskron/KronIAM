@@ -1,11 +1,13 @@
 from django.urls import path
 
-from console import people, views
+from console import audit, people, views
 
 urlpatterns = [
     path("", views.root, name="root"),
     path("console/", views.home, name="console"),
     path("console/system/", views.system_page, name="console-system"),
+    path("console/audit/", audit.index, name="audit"),
+    path("console/audit/<uuid:event_id>/", audit.detail, name="audit-event"),
     path("console/people/", people.index, name="people"),
     path("console/people/new/", people.new, name="people-new"),
     path("console/people/<uuid:person_id>/", people.detail, name="person"),

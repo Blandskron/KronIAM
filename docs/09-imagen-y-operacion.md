@@ -39,6 +39,7 @@ Cada una admite también la forma `*_FILE`, con la ruta de un archivo montado. D
 | `KRONIAM_SETUP_CODE` | Sin definir | Código de instalación aportado por el operador, para plataformas sin `exec`. Mejor montado con `_FILE` |
 | `KRONIAM_PORT` | `8000` | Puerto interno. Sin `_FILE` en la imagen: la sonda de salud lee la variable |
 | `KRONIAM_AUTO_MIGRATE` | `true` | `false` para migrar aparte con `kroniam migrate` |
+| `KRONIAM_AUDIT_RETENTION_DAYS` | `365` | Días que se conserva la auditoría, entre 30 y 36500 |
 | `KRONIAM_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` o `ERROR` |
 
 El arranque informa de todos los problemas juntos y no repite los valores.
@@ -150,4 +151,4 @@ Las órdenes, para SQLite y PostgreSQL, están en la guía [Copiar, restaurar y 
 
 ## Mantenimiento
 
-`kroniam maintenance run` limpia sesiones, códigos y tokens caducados y aplica la retención. En v1 lo programa el operador (cron del servidor o equivalente); la guía incluye el ejemplo y la consola muestra la última ejecución.
+`kroniam maintenance run` borra sesiones, enlaces y contadores de intentos caducados y aplica la conservación de la auditoría, que queda anotada en ella ([maintenance.py](../installation/maintenance.py)). Los códigos y tokens de OAuth se añadirán con E3. En v1 lo programa el operador (cron del servidor o equivalente); la [guía](guias/auditoria.md) incluye el ejemplo y la consola muestra la última ejecución.

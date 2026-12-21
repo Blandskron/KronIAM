@@ -61,7 +61,7 @@ Reglas:
 | Django | 5.2 LTS (5.2.20 al consultar) | [Soporte hasta abril de 2028](https://www.djangoproject.com/download/); [Python 3.14 desde 5.2.8](https://docs.djangoproject.com/en/5.2/faq/install/) | En uso |
 | Proveedor OIDC | django-oauth-toolkit 3.4.2 | [Cambios 3.4](https://raw.githubusercontent.com/django-oauth/django-oauth-toolkit/3.4.2/CHANGELOG.md) | T3-01 |
 | Cuentas, MFA, social | django-allauth 65.23.2 | [MFA](https://docs.allauth.org/en/latest/mfa/introduction.html) | T4-01 |
-| API | DRF 3.18.3 y drf-spectacular 0.30.0 con *sidecar* | Metadatos de PyPI | T2-10 |
+| API | DRF 3.18.3 y drf-spectacular 0.30.0 con *sidecar* | Sin su explorador: sus estáticos no se publican | En uso |
 | Contraseñas | Argon2id (`argon2-cffi` 25.1.0) | OWASP | En uso |
 | Cifrado | `cryptography` 51 (AES-256-GCM) | Biblioteca establecida | En uso |
 | Estáticos | WhiteNoise 6.12, sin paso de recopilación | Metadatos de PyPI | En uso |

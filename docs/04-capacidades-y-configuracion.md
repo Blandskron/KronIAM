@@ -22,7 +22,7 @@ Una capacidad puede ser estructural y estar oculta: las organizaciones existen e
 | Consola | Interfaz | No | Activa | No | I | Roles | No | Exposición pública | E1 |
 | Panel personal | Interfaz | No | Activa | No | I | Sesiones | No | — | E2 |
 | Django Admin | Técnica | No | Activa, solo propietarios | Sí | I | Consola | Reinicio | Saltarse servicios | E1 |
-| OpenAPI, Swagger UI y ReDoc | API | No | Activa, con sesión | Sí | I | API | Reinicio | Revelar superficie | E2 |
+| OpenAPI, Swagger UI y ReDoc | API | No | Activa, con sesión | Con T4-02 | I | API | Reinicio | Revelar superficie | E2 |
 | Configuración inicial y persistencia | Operación | Sí | Activa | No | I | Volumen o PostgreSQL | — | Pérdida de claves | E1 |
 | Auditoría esencial | Seguridad | Sí | Activa | No | I, O | — | No | Datos personales | E1, E2 |
 | Controles mínimos (CSRF, límites, cookies, cabeceras) | Seguridad | Sí | Activa | **No, tampoco en modo simple** | I | — | — | Bloqueo legítimo | E1 |

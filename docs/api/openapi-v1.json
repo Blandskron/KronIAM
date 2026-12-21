@@ -1,0 +1,858 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "API de KronIAM",
+    "version": "1.0.0",
+    "description": "Consulta de personas, roles y auditoría. Usa la sesión de la consola y sus mismos permisos. OAuth 2.0 y OpenID Connect no forman parte de esta API."
+  },
+  "paths": {
+    "/api/v1/audit-events/": {
+      "get": {
+        "operationId": "listAuditEvents",
+        "description": "Las personas aparecen por identificador: el hecho sobrevive a su baja.",
+        "summary": "Auditoría, del hecho más reciente al más antiguo",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "action",
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "minLength": 1
+            },
+            "description": "Acción exacta, como `role.granted`."
+          },
+          {
+            "in": "query",
+            "name": "actor_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Quién lo hizo."
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "El valor del cursor de paginación.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "outcome",
+            "schema": {
+              "enum": [
+                "success",
+                "failure",
+                "denied"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `success` - Correcto\n* `failure` - Fallido\n* `denied` - Denegado"
+          },
+          {
+            "name": "page_size",
+            "required": false,
+            "in": "query",
+            "description": "Resultados por página, 200 como máximo.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Desde este instante, incluido."
+          },
+          {
+            "in": "query",
+            "name": "subject_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "A quién afecta."
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Hasta este instante, incluido."
+          }
+        ],
+        "tags": [
+          "Auditoría"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedAuditEventList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/audit-events/{event_id}/": {
+      "get": {
+        "operationId": "getAuditEvent",
+        "description": "Con todos sus detalles.",
+        "summary": "Un hecho de la auditoría",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Auditoría"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditEvent"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/me/": {
+      "get": {
+        "operationId": "getMe",
+        "description": "Basta con haber entrado. Los permisos son los que cuentan ahora mismo.",
+        "summary": "Tu cuenta y tus permisos",
+        "tags": [
+          "Cuenta"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/people/": {
+      "get": {
+        "operationId": "listPeople",
+        "description": "Sin las dadas de baja.",
+        "summary": "Personas, por orden de alta",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "El valor del cursor de paginación.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page_size",
+            "required": false,
+            "in": "query",
+            "description": "Resultados por página, 200 como máximo.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string",
+              "maxLength": 254,
+              "minLength": 1
+            },
+            "description": "Parte del correo o del nombre."
+          }
+        ],
+        "tags": [
+          "Personas"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedPersonList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/people/{person_id}/": {
+      "get": {
+        "operationId": "getPerson",
+        "description": "Incluye sus roles en la plataforma y en todas las organizaciones.",
+        "summary": "Una persona y sus roles",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "person_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Personas"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonDetail"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ActorTypeEnum": {
+        "enum": [
+          "user",
+          "cli",
+          "system",
+          "anonymous"
+        ],
+        "type": "string",
+        "description": "* `user` - Usuario\n* `cli` - Línea de comandos\n* `system` - Sistema\n* `anonymous` - Anónimo"
+      },
+      "AuditEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Fecha"
+          },
+          "action": {
+            "type": "string",
+            "readOnly": true,
+            "title": "Acción"
+          },
+          "outcome": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OutcomeEnum"
+              }
+            ],
+            "readOnly": true,
+            "title": "Resultado"
+          },
+          "actor_type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActorTypeEnum"
+              }
+            ],
+            "readOnly": true,
+            "title": "Tipo de actor"
+          },
+          "actor_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "readOnly": true,
+            "title": "Actor"
+          },
+          "subject_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "readOnly": true,
+            "title": "Persona afectada"
+          },
+          "target_type": {
+            "type": "string",
+            "readOnly": true,
+            "title": "Tipo de objetivo"
+          },
+          "target_id": {
+            "type": "string",
+            "readOnly": true,
+            "title": "Objetivo"
+          },
+          "organization_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "readOnly": true,
+            "title": "Organización"
+          },
+          "correlation_id": {
+            "type": "string",
+            "readOnly": true,
+            "title": "Correlación"
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Detalles, según el hecho."
+          }
+        },
+        "required": [
+          "action",
+          "actor_id",
+          "actor_type",
+          "correlation_id",
+          "created_at",
+          "id",
+          "metadata",
+          "organization_id",
+          "outcome",
+          "subject_id",
+          "target_id",
+          "target_type"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Código estable, para programas."
+          },
+          "detail": {
+            "type": "string",
+            "description": "Explicación, para personas."
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Problemas de cada parámetro."
+          }
+        },
+        "required": [
+          "code",
+          "detail"
+        ]
+      },
+      "Me": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "display_name": {
+            "type": "string",
+            "description": "Vacío si no se ha indicado."
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionsEnum"
+            },
+            "description": "Permisos sobre toda la instancia."
+          }
+        },
+        "required": [
+          "display_name",
+          "email",
+          "id",
+          "permissions"
+        ]
+      },
+      "OutcomeEnum": {
+        "enum": [
+          "success",
+          "failure",
+          "denied"
+        ],
+        "type": "string",
+        "description": "* `success` - Correcto\n* `failure` - Fallido\n* `denied` - Denegado"
+      },
+      "PaginatedAuditEventList": {
+        "type": "object",
+        "required": [
+          "next",
+          "previous",
+          "results"
+        ],
+        "properties": {
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri-reference",
+            "description": "Ruta de la página, con los mismos filtros."
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri-reference",
+            "description": "Ruta de la página, con los mismos filtros."
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEvent"
+            }
+          }
+        }
+      },
+      "PaginatedPersonList": {
+        "type": "object",
+        "required": [
+          "next",
+          "previous",
+          "results"
+        ],
+        "properties": {
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri-reference",
+            "description": "Ruta de la página, con los mismos filtros."
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri-reference",
+            "description": "Ruta de la página, con los mismos filtros."
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            }
+          }
+        }
+      },
+      "PermissionsEnum": {
+        "enum": [
+          "kroniam:system:read",
+          "kroniam:audit:read",
+          "kroniam:users:read",
+          "kroniam:users:manage",
+          "kroniam:members:read",
+          "kroniam:members:manage",
+          "kroniam:roles:assign"
+        ],
+        "type": "string",
+        "description": "* `kroniam:system:read` - kroniam:system:read\n* `kroniam:audit:read` - kroniam:audit:read\n* `kroniam:users:read` - kroniam:users:read\n* `kroniam:users:manage` - kroniam:users:manage\n* `kroniam:members:read` - kroniam:members:read\n* `kroniam:members:manage` - kroniam:members:manage\n* `kroniam:roles:assign` - kroniam:roles:assign"
+      },
+      "Person": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "readOnly": true,
+            "title": "Correo"
+          },
+          "display_name": {
+            "type": "string",
+            "readOnly": true,
+            "title": "Nombre"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StatusEnum"
+              }
+            ],
+            "readOnly": true,
+            "title": "Estado"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Creado"
+          },
+          "last_login": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Último inicio de sesión"
+          }
+        },
+        "required": [
+          "created_at",
+          "display_name",
+          "email",
+          "id",
+          "last_login",
+          "status"
+        ]
+      },
+      "PersonDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "readOnly": true,
+            "title": "Correo"
+          },
+          "display_name": {
+            "type": "string",
+            "readOnly": true,
+            "title": "Nombre"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StatusEnum"
+              }
+            ],
+            "readOnly": true,
+            "title": "Estado"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Creado"
+          },
+          "last_login": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Último inicio de sesión"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            }
+          }
+        },
+        "required": [
+          "created_at",
+          "display_name",
+          "email",
+          "id",
+          "last_login",
+          "roles",
+          "status"
+        ]
+      },
+      "Role": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeEnum"
+          },
+          "organization_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "code",
+          "expires_at",
+          "name",
+          "organization_id",
+          "scope"
+        ]
+      },
+      "ScopeEnum": {
+        "enum": [
+          "platform",
+          "organization"
+        ],
+        "type": "string",
+        "description": "* `platform` - Plataforma\n* `organization` - Organización"
+      },
+      "StatusEnum": {
+        "enum": [
+          "invited",
+          "active",
+          "suspended",
+          "deleted"
+        ],
+        "type": "string",
+        "description": "* `invited` - Invitado\n* `active` - Activo\n* `suspended` - Suspendido\n* `deleted` - Eliminado"
+      }
+    },
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "kroniam_session",
+        "description": "La sesión que se abre en la página de acceso."
+      }
+    }
+  }
+}

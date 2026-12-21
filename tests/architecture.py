@@ -13,6 +13,7 @@ ALLOWED: dict[str, set[str]] = {
     "organizations": {"core", "accounts", "audit"},
     "authorization": {"core", "accounts", "organizations", "audit"},
     "account_portal": {"core", "accounts", "authorization"},
+    "api": {"core", "accounts", "audit", "authorization"},
     "installation": {"core", "audit", "accounts", "organizations", "authorization"},
     "console": {"core", "audit", "accounts", "organizations", "authorization", "installation"},
 }
@@ -20,7 +21,7 @@ ALLOWED: dict[str, set[str]] = {
 ALLOWED["config"] = set(ALLOWED)
 
 # Paquetes externos admitidos. Todo lo demás se rechaza.
-THIRD_PARTY = {"cryptography", "django", "psycopg"}
+THIRD_PARTY = {"cryptography", "django", "drf_spectacular", "psycopg", "rest_framework"}
 
 
 def packages(root: Path) -> set[str]:

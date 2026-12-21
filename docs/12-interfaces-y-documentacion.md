@@ -49,9 +49,12 @@ Teclado completo, foco visible, errores asociados a su campo, contraste AA, resp
 
 ## API
 
-- OpenAPI 3 con `drf-spectacular`, versión en ruta: `/api/v1/`.
-- Swagger UI y ReDoc con activos locales, tras iniciar sesión con rol.
-- La CI genera el esquema, lo valida y falla si cambia sin actualizar la copia versionada.
+- OpenAPI 3.1 con `drf-spectacular`, versión en ruta: `/api/v1/`. Ofrece la cuenta propia, las personas con sus roles y la auditoría.
+- **Solo lectura.** Suposición: hasta E3 no hay tokens, y con la sola sesión un cambio sensible se saltaría la confirmación de la contraseña. Consecuencia: los cambios se hacen en la consola, y añadirlos después no rompe v1.
+- Usa la sesión de la consola. Sin ella responde 401 y sin permiso, 403, a diferencia de las páginas, que dan 404: el contrato es público y un programa necesita distinguirlos.
+- Todo error lleva `code`, estable, y `detail`, para personas. Un parámetro desconocido se rechaza. Las listas se paginan por cursor.
+- Swagger UI (`/api/docs/`) y ReDoc (`/api/redoc/`) con activos locales, tras iniciar sesión con rol. ReDoc inserta estilos: solo en su página, la política los admite con un valor de un solo uso.
+- La suite valida el esquema, compara cada respuesta con él y falla si cambia sin actualizar [la copia versionada](api/openapi-v1.json): `uv run python tests/openapi.py`.
 - Cada endpoint declara su acceso; uno sin clasificar rompe la suite, idea tomada de `auth-1`.
 - **OAuth/OIDC se documenta aparte**: son protocolos estándar, no parte del CRUD, y Swagger no los explica bien.
 
@@ -63,6 +66,7 @@ Teclado completo, foco visible, errores asociados a su campo, contraste AA, resp
 | [Copia, restauración y actualización](guias/copia.md) | Operadores | E1, hecha |
 | [Recuperar el acceso de administrador](guias/recuperar.md) | Operadores | E1, hecha |
 | [Personas y roles](guias/personas.md) | Propietarios | E2 |
+| [Auditoría, mantenimiento y API](guias/auditoria.md) | Propietarios y operadores | E2, hecha |
 | Instalar en producción | Operadores | E3 |
 | Conceptos OIDC de KronIAM: endpoints, claims, revocación | Integradores | E3 |
 | Quickstart Django | Integradores | E3 |

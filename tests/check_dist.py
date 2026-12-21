@@ -11,6 +11,7 @@ from pathlib import Path
 PACKAGES = {
     "account_portal",
     "accounts",
+    "api",
     "audit",
     "authorization",
     "config",

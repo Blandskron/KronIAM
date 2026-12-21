@@ -30,6 +30,8 @@ def facts() -> list[tuple[str, str]]:
         ("Base de datos", _database()),
         ("Dirección", f"{url} ({origin})" if url else "Sin confirmar"),
         ("Última copia", _last_backup()),
+        ("Último mantenimiento", _last("maintenance.completed")),
+        ("Auditoría", f"Se conserva {config.audit_retention_days} días"),
         ("Correo", "Sin configurar"),
         ("Django", django.get_version()),
         ("Inicializada", f"{state.initialized_at:%Y-%m-%d %H:%M} UTC"),
@@ -72,8 +74,12 @@ def notices() -> list[Notice]:
 def _last_backup() -> str:
     if connection.vendor != "sqlite":
         return "La hace el operador con pg_dump"
-    event = AuditEvent.objects.filter(action="backup.created").order_by("-id").first()
-    return f"{event.created_at:%Y-%m-%d %H:%M} UTC" if event else "Ninguna"
+    return _last("backup.created")
+
+
+def _last(action: str) -> str:
+    event = AuditEvent.objects.filter(action=action).order_by("-id").first()
+    return f"{event.created_at:%Y-%m-%d %H:%M} UTC" if event else "No consta"
 
 
 def _database() -> str:

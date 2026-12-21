@@ -1,6 +1,8 @@
 """Ajustes de Django derivados de la configuración validada."""
 
 import os
+from importlib.util import find_spec
+from pathlib import Path
 
 from core import keys
 from core.config import load
@@ -33,6 +35,9 @@ INSTALLED_APPS = [
     "organizations",
     "authorization",
     "account_portal",
+    "api",
+    # Solo los estáticos de Swagger UI y ReDoc.
+    "drf_spectacular_sidecar",
     "installation",
     "console",
     # Detrás de console, que sustituye alguna plantilla. Sin autodescubrimiento.
@@ -122,5 +127,34 @@ AUTH_PASSWORD_VALIDATORS = [
 LOGGING = logging_config(KRONIAM.log_level)
 
 LANGUAGE_CODE = "es"
+# Los mensajes de DRF, sin instalar su aplicación: publicaría los estáticos de su explorador.
+# Los de Django van delante: si ambos traducen lo mismo, vale el suyo.
+LOCALE_PATHS = [
+    Path(folder, "locale")
+    for package in ("django.conf", "rest_framework")
+    if (spec := find_spec(package))
+    for folder in spec.submodule_search_locations or ()
+]
 TIME_ZONE = "UTC"
 USE_TZ = True
+
+# Lo que no se diga aquí, se niega: sin permiso declarado no responde ninguna vista.
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["api.access.SessionAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": ["api.access.HasDeclaredAccess"],
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "EXCEPTION_HANDLER": "api.errors.handle",
+}
+SPECTACULAR_SETTINGS = {
+    "TITLE": "API de KronIAM",
+    "DESCRIPTION": (
+        "Consulta de personas, roles y auditoría. Usa la sesión de la consola y sus mismos "
+        "permisos. OAuth 2.0 y OpenID Connect no forman parte de esta API."
+    ),
+    # La del contrato, no la de KronIAM.
+    "VERSION": "1.0.0",
+    "OAS_VERSION": "3.1.0",
+    "SCHEMA_PATH_PREFIX": "/api/v1",
+}

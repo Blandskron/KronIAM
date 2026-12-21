@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 from typing import Any, ClassVar, NoReturn
 
 from django.db import models
@@ -7,7 +8,7 @@ from core.logs import redact
 
 
 class AppendOnlyError(RuntimeError):
-    """Los eventos de auditoría solo se insertan."""
+    """Los eventos de auditoría solo se insertan, y se olvidan al vencer su plazo."""
 
     def __init__(self) -> None:
         super().__init__("Un evento de auditoría no se puede modificar ni borrar.")
@@ -20,6 +21,14 @@ class AuditEventQuerySet(models.QuerySet["AuditEvent"]):
     # ``bulk_create`` también: evita ``save``, que limpia los metadatos, y puede actualizar.
     update = delete = bulk_create = bulk_update = update_or_create = _refuse
     aupdate = adelete = abulk_create = abulk_update = aupdate_or_create = _refuse
+
+    def purge(self, before: datetime) -> int:
+        """Única salida: olvida lo anterior a ``before`` al vencer su conservación.
+
+        Quien llama lo audita en la misma transacción.
+        """
+        everything: models.QuerySet[AuditEvent] = models.QuerySet(self.model, using=self.db)
+        return everything.filter(created_at__lt=before).delete()[0]
 
 
 class AuditEvent(models.Model):

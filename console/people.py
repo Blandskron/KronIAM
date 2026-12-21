@@ -60,7 +60,7 @@ class DeleteForm(KronForm):
 @permission_required(Permission.USERS_READ)
 @require_safe
 def index(request: HttpRequest) -> HttpResponse:
-    search = request.GET.get("q", "").strip()
+    search = request.GET.get("q", "").replace("\0", "").strip()
     found = people.people(_actor(request), search)
     context = {
         "page": Paginator(found, PAGE_SIZE).get_page(request.GET.get("page")),

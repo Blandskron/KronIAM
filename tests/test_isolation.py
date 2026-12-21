@@ -29,7 +29,7 @@ CROSSING = {
     "organizations/models.py": "lo define",
 }
 # Modelos con organización que no usan el gestor.
-UNSCOPED = {AuditEvent: "guarda un identificador, no una clave; su consulta llega con T2-08"}
+UNSCOPED = {AuditEvent: "guarda un identificador, no una clave; solo lo lee quien ve la plataforma"}
 
 
 @pytest.fixture

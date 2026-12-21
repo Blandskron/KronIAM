@@ -20,7 +20,7 @@ from accounts.sessions import close_sessions
 from audit.services import Actor, record
 from authorization.catalog import PLATFORM_OWNER, SYSTEM_ROLES, Permission, SystemRole
 from authorization.models import Role, RoleAssignment, Scope
-from authorization.services import has_active_owner, is_allowed, system_role
+from authorization.services import has_active_owner, is_allowed, require, system_role
 from organizations.models import Membership, Organization
 
 # Lo entrega una persona a otra, así que dura más que el de «kroniam recover».
@@ -67,7 +67,7 @@ class NotMemberError(PeopleError):
 
 def people(actor: User, search: str = "") -> QuerySet[User]:
     """Personas de la instancia, sin las dadas de baja."""
-    _require(actor, Permission.USERS_READ)
+    require(actor, Permission.USERS_READ)
     found = User.objects.exclude(status=Status.DELETED).order_by("email")
     if search:
         found = found.filter(Q(email__icontains=search) | Q(display_name__icontains=search))
@@ -76,7 +76,7 @@ def people(actor: User, search: str = "") -> QuerySet[User]:
 
 def assignments(actor: User, person: User) -> QuerySet[RoleAssignment]:
     """Roles concedidos a la persona en la plataforma y en todas sus organizaciones."""
-    _require(actor, Permission.USERS_READ)
+    require(actor, Permission.USERS_READ)
     return (
         RoleAssignment.objects.across_organizations()
         .filter(user=person)
@@ -236,15 +236,10 @@ def _changing(
     """
     with transaction.atomic():
         Role.objects.select_for_update().get(code=PLATFORM_OWNER)
-        _require(actor, permission, organization)
+        require(actor, permission, organization)
         yield
         if not has_active_owner():
             raise LastOwnerError
-
-
-def _require(actor: User, permission: Permission, organization: Organization | None = None) -> None:
-    if not is_allowed(actor, permission, organization):
-        raise PermissionDenied
 
 
 def _can_delegate(actor: User, role: SystemRole, organization: Organization | None) -> bool:

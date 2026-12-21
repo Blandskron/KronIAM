@@ -267,3 +267,56 @@ def test_people_and_roles_with_the_keyboard(chrome: Browser, tmp_path: Path) -> 
         assert problems + other_problems == []
         page.close()
         other.close()
+
+
+def test_audit_and_api_documentation(chrome: Browser, tmp_path: Path) -> None:
+    data = {"KRONIAM_DATA_DIR": str(tmp_path)}
+    assert migrate(**data).returncode == 0
+    secret = tmp_path / "password"
+    secret.write_text(PASSWORD, encoding="utf-8")
+    created = kroniam(
+        *("create-owner", "--email", "ana@x.org", "--password-file", str(secret)), **data
+    )
+    assert created.returncode == 0, created.stderr
+    assert kroniam("maintenance", "run", **data).returncode == 0
+
+    with server(tmp_path / "log", **data) as port:
+        origin = f"http://127.0.0.1:{port}"
+        page = chrome.new_page(reduced_motion="reduce")
+        problems = watch(page, origin)
+        page.goto(f"{origin}/console/audit/")
+        fill(page, email="ana@x.org", password=PASSWORD)
+        page.keyboard.press("Enter")
+
+        expect(page.get_by_role("link", name="Mantenimiento realizado")).to_be_visible()
+        assert_accessible(page, tmp_path)
+        tab_to(page, "Filtrar")
+        page.keyboard.press("Enter")
+        fill(page, actor_id="ana@x.org")
+        page.keyboard.press("Enter")
+        expect(page.get_by_role("link", name="Entrada")).to_be_visible()
+        expect(page.get_by_role("link", name="Mantenimiento realizado")).to_have_count(0)
+        assert_accessible(page, tmp_path)
+        page.get_by_role("link", name="Entrada").click()
+        expect(page.get_by_role("row", name="Código")).to_contain_text("session.started")
+        assert_accessible(page, tmp_path)
+
+        # Swagger UI llama a la API con la sesión
+        page.set_viewport_size({"width": 1280, "height": 900})
+        page.goto(f"{origin}/console/system/")
+        page.get_by_role("link", name="Documentación de la API").click()
+        page.get_by_text("Tu cuenta y tus permisos").click()
+        page.get_by_role("button", name="Try it out").click()
+        page.get_by_role("button", name="Execute").click()
+        expect(page.locator(".live-responses-table")).to_contain_text("kroniam:audit:read")
+        page.screenshot(path=tmp_path / "swagger.png")
+
+        page.goto(f"{origin}/api/redoc/")
+        expect(page.get_by_role("heading", name="Un hecho de la auditoría")).to_be_visible()
+        page.screenshot(path=tmp_path / "redoc.png")
+
+        # El logotipo externo de ReDoc: la política lo bloquea.
+        logo = "https://cdn.redoc.ly/"
+        unexpected = [problem for problem in problems if logo not in problem]
+        assert not unexpected, "\n".join(unexpected)
+        page.close()

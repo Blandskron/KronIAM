@@ -2,7 +2,7 @@
 
 Índice único. KronIAM está **en desarrollo**: hay una imagen para probar.
 
-**Para usarlo:** [instalar](guias/instalar.md) · [copiar, restaurar y actualizar](guias/copia.md) · [recuperar el acceso](guias/recuperar.md) · [personas y roles](guias/personas.md), todavía no en la imagen publicada.
+**Para usarlo:** [instalar](guias/instalar.md) · [copiar, restaurar y actualizar](guias/copia.md) · [recuperar el acceso](guias/recuperar.md) · [personas y roles](guias/personas.md) y [auditoría, mantenimiento y API](guias/auditoria.md), todavía no en la imagen publicada.
 
 **Para continuar el trabajo:** [ESTADO](ESTADO.md) → [backlog del primer hito](14-backlog-hito-1.md).
 

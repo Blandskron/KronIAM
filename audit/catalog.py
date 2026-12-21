@@ -1,0 +1,25 @@
+"""Nombre de cada acción para las personas. Una prueba exige que estén todas."""
+
+ACTIONS = {
+    "backup.created": "Copia creada",
+    "backup.restored": "Copia restaurada",
+    "installation.code_issued": "Código de instalación creado",
+    "installation.initialized": "Instancia inicializada",
+    "installation.reset": "Instalación reiniciada",
+    "maintenance.completed": "Mantenimiento realizado",
+    "password.changed": "Contraseña cambiada",
+    "password.link_issued": "Enlace de contraseña creado",
+    "platform_owner.granted": "Propietario recuperado desde el servidor",
+    "role.granted": "Rol concedido",
+    "role.revoked": "Rol retirado",
+    "session.confirmed": "Contraseña confirmada",
+    "session.ended": "Salida",
+    "session.revoked": "Sesiones cerradas",
+    "session.started": "Entrada",
+    "user.activated": "Cuenta activada",
+    "user.created": "Persona añadida",
+    "user.deleted": "Persona dada de baja",
+    "user.reactivated": "Persona reactivada",
+    "user.suspended": "Persona suspendida",
+    "user.updated": "Datos cambiados",
+}

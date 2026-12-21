@@ -11,5 +11,6 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("django-admin/", site.urls),
     path("", include("accounts.urls")),
     path("account/", include("account_portal.urls")),
+    path("api/", include("api.urls")),
     path("", include("console.urls")),
 ]

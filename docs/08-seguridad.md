@@ -68,7 +68,7 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 
 **Recuperación y verificación.** Enlace aleatorio de un uso, guardado como hash: 15 minutos desde el servidor, 48 horas el que un propietario entrega en mano y 30 minutos por correo (E4). Respuesta idéntica exista o no la cuenta. Recuperar no inicia sesión, no salta el MFA y cierra las demás sesiones.
 
-**Auditoría.** Solo inserción desde la aplicación; no protege frente al administrador de la base ni frente a SQL directo. Conservación por defecto de 365 días, configurable. Al dar de baja a un usuario se borran su correo, nombre y contraseña, y se conservan los hechos con su identificador. Nunca contiene contraseñas, tokens, códigos ni secretos.
+**Auditoría.** Solo inserción desde la aplicación, y la única salida es vencer su plazo; no protege frente al administrador de la base ni frente a SQL directo. Conservación por defecto de 365 días, configurable con un mínimo de 30, que aplica `kroniam maintenance run`. La leen el propietario y el auditor, también por la API. Al dar de baja a un usuario se borran su correo, nombre y contraseña, y se conservan los hechos con su identificador. Nunca contiene contraseñas, tokens, códigos ni secretos.
 
 ## Vinculación de cuentas externas
 
@@ -84,7 +84,7 @@ Permitir vinculación automática con un proveedor concreto es una decisión exp
 
 | Público | Requiere autorización |
 |---|---|
-| Descubrimiento, JWKS, metadatos OAuth | API administrativa |
+| Descubrimiento, JWKS, metadatos OAuth | API administrativa, con la misma decisión y los mismos 30 minutos que la consola |
 | Guías y documentación de protocolo | Swagger UI, ReDoc y el esquema de la instancia |
 | `/health/live`, `/health/ready` sin detalle | Detalle de estado y versión |
 | Página de acceso | Auditoría, configuración, métricas |

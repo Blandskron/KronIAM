@@ -4,7 +4,7 @@ KronIAM está en desarrollo. Empieza por [docs/ESTADO.md](docs/ESTADO.md); el í
 
 ## Qué es producto y qué no
 
-- **Producto:** los módulos de la raíz (`core/`, `audit/`, `accounts/`, `account_portal/`, `organizations/`, `authorization/`, `installation/`, `console/`), `config/`, `deploy/`, `Dockerfile`, `tests/` y `docs/`.
+- **Producto:** los módulos de la raíz (`core/`, `audit/`, `accounts/`, `account_portal/`, `api/`, `organizations/`, `authorization/`, `installation/`, `console/`), `config/`, `deploy/`, `Dockerfile`, `tests/` y `docs/`.
 - **Referencias:** se retiraron del árbol el 2026-12-20. Lo aprendido está en [docs/02-inventario-referencias.md](docs/02-inventario-referencias.md) y el código, en el commit `9443bb1`. No se reincorporan ni se importan.
 
 ## Trabajo
@@ -38,6 +38,7 @@ KRONIAM_TEST_IMAGE=kroniam:<versión> uv run pytest tests/test_image.py tests/te
 - Toda vista lleva `public`, `session_required` o `permission_required(...)`, y una ruta pública nueva se añade a `tests/test_contract.py`. Se decide con `authorization.services.is_allowed`, nunca con `has_perm` ni `is_superuser`. Una operación sensible añade `recent_password_required`.
 - Todo modelo con `organization` usa `OrganizationManager` y se consulta con `in_organization(...)`.
 - Para verlo: `kroniam migrate` y `kroniam runserver`, con la misma `KRONIAM_DATA_DIR`. `runserver` es solo para desarrollo.
+- API: una vista hereda de `api.base.ApiView` y declara `access`. Si cambia el esquema, `uv run python tests/openapi.py` actualiza su copia. Una acción de auditoría nueva se nombra en `audit/catalog.py`.
 - Interfaz: colores y componentes de `core/static/kds`, que no se edita. Las plantillas no llevan estilos, guiones ni URL externas: la CSP los bloquea.
 
 ## Seguridad

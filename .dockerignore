@@ -2,6 +2,7 @@
 *
 !account_portal
 !accounts
+!api
 !audit
 !authorization
 !config

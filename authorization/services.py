@@ -1,3 +1,4 @@
+from django.core.exceptions import PermissionDenied
 from django.db.models import Exists, OuterRef, Q, QuerySet
 from django.utils import timezone
 
@@ -33,6 +34,11 @@ def is_allowed(
             organization__status=Organization.Status.ACTIVE,
         )
     return _in_force().filter(granted, user_id=user.pk).exists()
+
+
+def require(actor: User, permission: Permission, organization: Organization | None = None) -> None:
+    if not is_allowed(actor, permission, organization):
+        raise PermissionDenied
 
 
 def is_platform_owner(user: object) -> bool:
