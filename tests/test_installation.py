@@ -59,7 +59,7 @@ def marked(volume: Path) -> bool:
 
 def assert_nothing_created() -> None:
     for model in (User, Organization, Membership, Role, RoleAssignment):
-        assert not model._default_manager.exists(), model
+        assert not model._base_manager.exists(), model
     assert not AuditEvent.objects.filter(outcome="success", action__endswith="ized").exists()
     assert status() is Status.UNINITIALIZED
 
@@ -81,8 +81,8 @@ def test_initialization_creates_the_owner(volume: Path, settings: Settings, path
     assert authenticate(username="ana@x.org", password=PASSPHRASE) == user
     organization = Organization.objects.get()
     assert organization.is_default
-    assert Membership.objects.get(user=user, organization=organization).status == "active"
-    assignment = RoleAssignment.objects.get(user=user)
+    assert Membership.objects.in_organization(organization).get(user=user).status == "active"
+    assignment = RoleAssignment.objects.across_organizations().get(user=user)
     assert (assignment.role.code, assignment.scope) == ("platform.owner", "platform")
     event = AuditEvent.objects.get(action="installation.initialized")
     assert (event.outcome, event.subject_id) == ("success", user.pk)
@@ -119,7 +119,7 @@ with ThreadPoolExecutor(5) as pool:
     assert results.count("creado") == 1
     assert set(results) <= {"creado", "InvalidCodeError", "TooManyAttemptsError"}
     assert User.objects.count() == Organization.objects.count() == 1
-    assert RoleAssignment.objects.count() == 1
+    assert RoleAssignment.objects.across_organizations().count() == 1
 
 
 @pytest.mark.django_db(transaction=True)
@@ -129,7 +129,7 @@ with ThreadPoolExecutor(5) as pool:
         "installation.services.User.objects.create_user",
         "installation.services.Organization.objects.create",
         "installation.services.Membership.objects.create",
-        "installation.services.Role.objects.create",
+        "authorization.services.Role.objects.get_or_create",
         "installation.services.grant_platform_owner",
         "installation.services.limits.reset",
         "installation.services.record",
@@ -310,7 +310,7 @@ def test_creating_users_never_initializes_nor_grants_roles() -> None:
     User.objects.create_user("ana@x.org", PASSPHRASE, status=User.Status.ACTIVE)
     User.objects.create(email="eva@x.org")
 
-    assert not RoleAssignment.objects.exists()
+    assert not RoleAssignment.objects.across_organizations().exists()
     assert status() is Status.UNINITIALIZED
 
 
@@ -472,7 +472,7 @@ def test_commands_fail_when_already_initialized(password_file: str) -> None:
 
     def snapshot() -> list[Any]:
         models = (User, RoleAssignment, AuditEvent, InstallationState)
-        return [list(m._default_manager.values()) for m in models]
+        return [list(m._base_manager.values()) for m in models]
 
     before = snapshot()
     with pytest.raises(CommandError, match="ya está inicializada"):

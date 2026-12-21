@@ -6,11 +6,13 @@ from django.views.decorators.http import require_http_methods, require_POST
 from accounts import services
 from accounts.forms import LoginForm, NewPasswordForm
 from accounts.services import InvalidCredentialsError, InvalidLinkError, TooManyLoginsError
+from core.access import public
 from core.http import local_path
 
 form_view = require_http_methods(["GET", "HEAD", "POST"])
 
 
+@public
 @form_view
 def login(request: HttpRequest) -> HttpResponse:
     target = local_path(request.POST.get("next") or request.GET.get("next"), "/")
@@ -34,12 +36,14 @@ def login(request: HttpRequest) -> HttpResponse:
     return response
 
 
+@public
 @require_POST
 def logout(request: HttpRequest) -> HttpResponse:
     services.log_out(request)
     return redirect("login")
 
 
+@public
 @form_view
 def set_password(request: HttpRequest, token: str) -> HttpResponse:
     try:

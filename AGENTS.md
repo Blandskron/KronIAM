@@ -35,6 +35,8 @@ KRONIAM_TEST_IMAGE=kroniam:<versión> uv run pytest tests/test_image.py tests/te
 - El servidor exige claves: `KRONIAM_DATA_DIR=<carpeta existente> uv run kroniam migrate` las crea junto con la base. Las pruebas usan un directorio temporal.
 - Django Admin es de solo lectura: cada modelo y campo visible se decide en `console/admin.py`. No existe `create_superuser`: el propietario solo nace en `installation.services`, con `kroniam create-owner` o el código de `kroniam setup-code`.
 
+- Toda vista lleva `public`, `session_required` o `permission_required(...)`, y una ruta pública nueva se añade a `tests/test_contract.py`. Se decide con `authorization.services.is_allowed`, nunca con `has_perm` ni `is_superuser`.
+- Todo modelo con `organization` usa `OrganizationManager` y se consulta con `in_organization(...)`.
 - Para verlo: `kroniam migrate` y `kroniam runserver`, con la misma `KRONIAM_DATA_DIR`. `runserver` es solo para desarrollo.
 - Interfaz: colores y componentes de `core/static/kds`, que no se edita. Las plantillas no llevan estilos, guiones ni URL externas: la CSP los bloquea.
 

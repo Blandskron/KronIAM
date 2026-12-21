@@ -12,7 +12,7 @@ Estado: funcionan el inicio de la consola, Sistema, Django Admin y la base visua
 | Escritura | Por servicios de dominio | Por servicios de dominio | **Ninguna**, para no saltarse reglas ni auditoría |
 | No es | — | Una versión reducida de la consola | La interfaz del producto |
 
-Un usuario normal que abre `/console/` recibe 404.
+Un usuario normal que abre `/console/` recibe 404. Cada vista declara su acceso con el mismo decorador que lo comprueba: `public`, `session_required` ([core/access.py](../core/access.py)) o `permission_required` ([authorization/access.py](../authorization/access.py)).
 
 ### Mapa inicial de la consola
 

@@ -7,5 +7,5 @@
     {% for name, value in facts %}<tr><th scope="row">{{ name }}</th><td>{{ value }}</td></tr>{% endfor %}
   </tbody>
 </table>
-<p><a href="{% url 'admin:index' %}">Abrir Django Admin</a>, una herramienta de diagnóstico de solo lectura.</p>
+{% if django_admin %}<p><a href="{% url 'admin:index' %}">Abrir Django Admin</a>, una herramienta de diagnóstico de solo lectura.</p>{% endif %}
 {% endblock %}

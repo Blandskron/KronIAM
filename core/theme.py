@@ -4,6 +4,7 @@ from django.conf import settings
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.views.decorators.http import require_POST
 
+from core.access import public
 from core.http import local_path
 
 THEMES = ("light", "dark")
@@ -15,6 +16,7 @@ def context(request: HttpRequest) -> dict[str, str]:
     return {"theme": theme if theme in THEMES else ""}
 
 
+@public
 @require_POST
 def choose(request: HttpRequest) -> HttpResponse:
     response = HttpResponseRedirect(local_path(request.POST.get("next"), "/"))

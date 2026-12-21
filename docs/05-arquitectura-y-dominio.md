@@ -102,8 +102,8 @@ erDiagram
 | **AuditEvent** | Solo inserción: actor, sujeto, acción, objetivo, organización, resultado, correlación. Guarda identificadores, no claves foráneas ni correos | E1 |
 | **Organization** | UUID, slug, estado. Existe siempre una **por defecto** | E1 (tabla), E2 (reglas) |
 | **Membership** | Única por (usuario, organización). `invited`, `active`, `suspended`, `revoked` | E1 (tabla), E2 (reglas) |
-| **Role**, **RoleAssignment** | Ámbito `platform`, `organization` o `application`. Asignación: sujeto, rol, ámbito, quién la concedió y caducidad opcional. Los roles del sistema no se editan | E1 (propietario), E2 (completo) |
-| **Permission** | Código estable `aplicación:recurso:acción`. Los de plataforma se declaran en código; los de aplicación los crea su administrador | E2 |
+| **Role**, **RoleAssignment** | Ámbito `platform`, `organization` o `application`. Asignación: sujeto, rol, ámbito, quién la concedió y caducidad opcional. Los roles del sistema no se editan | E1 (tablas), E2 (roles del sistema), E3 (de aplicación) |
+| **Permission** | Código estable `aplicación:recurso:acción`. Los de KronIAM se declaran en código ([catalog.py](../authorization/catalog.py)), sin tabla; los de aplicación los crea su administrador | E2 y E3 |
 | **UserSession** | Sesión de servidor, última actividad, método y hora de autenticación | E2 |
 | **Application** | Producto registrado; pertenece a una organización. Declara su identificador de recurso (audiencia) | E3 |
 | **OAuthClient** | Modelo intercambiable de DOT ligado a la aplicación. Una aplicación puede tener web, móvil y servicio | E3 |
@@ -141,10 +141,34 @@ Es una equivalencia **conceptual**. No se fusionan tablas ni bases, y no hay mig
 - Nadie concede un permiso que no tiene en ese ámbito.
 - `platform.owner` **no** obtiene acceso automático a los datos de las aplicaciones.
 - La consola usa roles, no `is_superuser`. Ese indicador solo abre Django Admin y se da al propietario inicial.
-- Denegación por defecto: sin asignación, membresía activa y organización activa, la respuesta es no.
+- Denegación por defecto. La única decisión es `is_allowed` ([services.py](../authorization/services.py)): exige persona activa y asignación sin caducar. Un rol de organización exige además membresía activa y organización activa.
+
+### Roles del sistema
+
+| Permiso | `platform.owner` | `platform.auditor` | `org.owner` | `org.admin` |
+|---|---|---|---|---|
+| `kroniam:system:read` | Sí | Sí | — | — |
+| `kroniam:audit:read` | Sí | Sí | — | — |
+| `kroniam:users:read` | Sí | Sí | — | — |
+| `kroniam:users:manage` | Sí | — | — | — |
+| `kroniam:members:read` | Sí | Sí | Sí | Sí |
+| `kroniam:members:manage` | Sí | — | Sí | Sí |
+| `kroniam:roles:assign` | Sí | — | Sí | — |
+
+- *Users* son las cuentas de la instancia; *members*, la pertenencia a una organización. Suspender una cuenta afecta a todas sus organizaciones, así que no lo puede hacer quien administra una.
+- **Suposición:** un rol de plataforma vale también dentro de cada organización, aunque esté suspendida. Consecuencia: el propietario puede reactivarla, y el auditor ve los miembros de todas.
+- Los roles del sistema no se editan: su contenido sale del código y la fila de la base solo sirve para asignarlos. Un rol que no está en el catálogo no concede nada.
 
 ### Multitenencia sin migración destructiva
 
 Toda entidad propia de una organización lleva su clave **no nula** desde que se crea y apunta a la organización por defecto. Activar varias organizaciones en E5 solo muestra la interfaz y permite crear más: no reescribe filas.
 
-El aislamiento se aplica en tres sitios: consultas que exigen organización, comprobación en el servicio y pruebas que cruzan dos organizaciones en cada endpoint. La seguridad por filas de PostgreSQL queda para E8 como refuerzo; SQLite no la ofrece.
+El aislamiento se aplica en tres sitios:
+
+1. **Consultas.** Todo modelo con organización usa `OrganizationManager` ([models.py](../organizations/models.py)): `in_organization(…)` es la forma normal, y consultar sin decir el alcance falla siempre, también en producción. Los archivos que cruzan organizaciones se declaran, con su motivo, en [test_isolation.py](../tests/test_isolation.py).
+2. **Servicio.** `is_allowed` recibe la organización.
+3. **Pruebas.** Cada endpoint que reciba una organización se prueba con otra; el primero llega con E5.
+
+**Límite:** una consulta que parte de otro modelo, como `User.objects.filter(memberships__…)`, no pasa por ese gestor y depende de la revisión.
+
+La seguridad por filas de PostgreSQL queda para E8 como refuerzo; SQLite no la ofrece.

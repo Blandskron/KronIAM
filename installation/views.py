@@ -3,11 +3,13 @@ from django.shortcuts import redirect, render
 
 from accounts.services import start_session
 from accounts.views import form_view
+from core.access import public
 from installation import services
 from installation.forms import SetupForm
 from installation.services import InvalidCodeError, Status, TooManyAttemptsError
 
 
+@public
 @form_view
 def setup(request: HttpRequest) -> HttpResponse:
     if services.status() is not Status.UNINITIALIZED:

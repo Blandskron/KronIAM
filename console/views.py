@@ -1,28 +1,31 @@
-from django.contrib.auth.decorators import login_required
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_safe
 
-from authorization.services import is_platform_owner
+from authorization.access import permission_required
+from authorization.catalog import Permission
+from authorization.services import is_allowed
 from console import system
-from console.access import owner_required
+from console.admin import site
+from core.access import session_required
 
 
 @require_safe
-@login_required
+@session_required
 def root(request: HttpRequest) -> HttpResponse:
-    if is_platform_owner(request.user):
+    if is_allowed(request.user, Permission.SYSTEM_READ):
         return redirect("console")
     return render(request, "console/welcome.html")
 
 
 @require_safe
-@owner_required
+@permission_required(Permission.SYSTEM_READ)
 def home(request: HttpRequest) -> HttpResponse:
     return render(request, "console/home.html", {"notices": system.notices()})
 
 
 @require_safe
-@owner_required
+@permission_required(Permission.SYSTEM_READ)
 def system_page(request: HttpRequest) -> HttpResponse:
-    return render(request, "console/system.html", {"facts": system.facts()})
+    context = {"facts": system.facts(), "django_admin": site.has_permission(request)}
+    return render(request, "console/system.html", context)

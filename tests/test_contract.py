@@ -1,0 +1,109 @@
+"""Contrato de acceso: cada ruta está clasificada y se comporta como declara."""
+
+from collections.abc import Iterator
+from typing import Any
+
+import pytest
+from django.http import HttpRequest, HttpResponse
+from django.test import Client
+from django.urls import URLPattern, URLResolver, get_resolver, path
+
+from accounts.models import User
+from authorization.catalog import SYSTEM_ROLES, Permission
+from authorization.models import RoleAssignment, Scope
+from authorization.services import system_role
+from console.admin import site
+from core.access import PUBLIC, SESSION
+
+# Django Admin: solo propietarios. Sus vistas las protege ``DiagnosticSite``.
+OWNER = "owner"
+# Valor de ejemplo de cada parámetro de ruta.
+SAMPLES = {"token": "x"}
+
+
+def endpoints(patterns: list[Any], prefix: str = "/") -> Iterator[tuple[str, Any]]:
+    for pattern in patterns:
+        route = prefix + str(pattern.pattern)
+        if isinstance(pattern, URLResolver):
+            yield from endpoints(pattern.url_patterns, route)
+        else:
+            yield route, pattern
+
+
+def access(pattern: URLPattern) -> str | None:
+    declared: str | None = getattr(pattern.callback, "access", None)
+    # Las vistas de un modelo guardan su ``ModelAdmin``; las demás, el sitio.
+    owner = getattr(pattern.callback, "model_admin", pattern.callback)
+    if declared is None and getattr(owner, "admin_site", None) is site:
+        return OWNER
+    return declared
+
+
+def address(route: str) -> str:
+    for name, value in SAMPLES.items():
+        route = route.replace(f"<str:{name}>", value)
+    assert "<" not in route, f"Falta un valor de ejemplo en SAMPLES para {route}"
+    return route
+
+
+ENDPOINTS = [(route, access(p)) for route, p in endpoints(get_resolver().url_patterns)]
+OWN = [(address(route), kind) for route, kind in ENDPOINTS if kind != OWNER]
+
+
+def test_every_endpoint_is_classified() -> None:
+    known = {PUBLIC, SESSION, OWNER, *Permission}
+
+    assert [route for route, kind in ENDPOINTS if kind not in known] == []
+    assert len(OWN) > 10
+
+
+def test_an_unclassified_endpoint_is_detected() -> None:
+    def view(request: HttpRequest) -> HttpResponse:
+        return HttpResponse()
+
+    ((_, pattern),) = endpoints([path("x/", view)])
+    assert access(pattern) is None
+
+
+def test_public_endpoints_are_the_expected_ones() -> None:
+    """Abrir una ruta al público se decide aquí."""
+    assert {url for url, kind in OWN if kind == PUBLIC} == {
+        *("/health/live", "/health/ready", "/theme/", "/setup/"),
+        *("/login/", "/logout/", "/recover/x/", "/django-admin/login/"),
+    }
+
+
+@pytest.mark.parametrize(("url", "kind"), OWN)
+def test_endpoint_without_session(client: Client, owner: User, url: str, kind: str) -> None:
+    response = client.get(url)
+
+    # La de Django Admin es pública y lleva a la página de acceso con su propio destino.
+    asked_to_log_in = response.headers.get("Location") == f"/login/?next={url}"
+    assert asked_to_log_in is (kind != PUBLIC)
+
+
+@pytest.mark.parametrize("role", [None, *SYSTEM_ROLES])
+def test_endpoints_with_each_role(client: Client, person: User, role: str | None) -> None:
+    permissions: frozenset[Permission] = frozenset()
+    # Un rol de organización no abre ninguna ruta de plataforma.
+    if role and SYSTEM_ROLES[role].scope == Scope.PLATFORM:
+        permissions = SYSTEM_ROLES[role].permissions
+        RoleAssignment.objects.create(user=person, role=system_role(role))
+    client.force_login(person)
+
+    restricted = [(url, kind) for url, kind in OWN if kind not in {PUBLIC, SESSION}]
+    assert restricted
+    for url, kind in restricted:
+        assert client.get(url).status_code == (200 if kind in permissions else 404), url
+        assert client.post(url).status_code in {404, 405}, url
+
+
+def test_django_admin_is_closed_to_everyone_else(client: Client, person: User) -> None:
+    RoleAssignment.objects.create(user=person, role=system_role("platform.auditor"))
+    routes = [route for route, kind in ENDPOINTS if kind == OWNER and not set(route) & set("<(")]
+    assert len(routes) > 10
+    for route in routes:
+        assert client.get(route, follow=True).redirect_chain[-1][0].startswith("/login/"), route
+    client.force_login(person)
+    for route in routes:
+        assert client.get(route, follow=True).status_code == 404, route

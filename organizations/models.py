@@ -1,5 +1,5 @@
 import uuid
-from typing import ClassVar
+from typing import Any, ClassVar, Self
 
 from django.conf import settings
 from django.db import models
@@ -41,6 +41,38 @@ class Organization(models.Model):
         return self.name
 
 
+class UnscopedQueryError(RuntimeError):
+    """Consulta de datos de una organización sin decir de cuál."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Usa in_organization(...) o, si cruzarlas es correcto, across_organizations()."
+        )
+
+
+class OrganizationManager[M: models.Model](models.Manager[M]):
+    """Gestor de todo modelo con ``organization``: ninguna consulta sin declarar su alcance.
+
+    ``all``, ``filter`` y los accesos inversos como ``user.memberships`` fallan siempre, no
+    solo en pruebas. La suite enumera los archivos que usan ``across_organizations``.
+    """
+
+    def get_queryset(self) -> models.QuerySet[M]:
+        raise UnscopedQueryError
+
+    def in_organization(self, organization: Organization) -> models.QuerySet[M]:
+        # ``None`` seleccionaría las filas sin organización, que son de la plataforma.
+        if not isinstance(organization, Organization):
+            raise UnscopedQueryError
+        return super().get_queryset().filter(organization=organization)
+
+    def across_organizations(self) -> models.QuerySet[M]:
+        return super().get_queryset()
+
+    def create(self, **fields: Any) -> M:
+        return super().get_queryset().create(**fields)
+
+
 class Membership(models.Model):
     class Status(models.TextChoices):
         INVITED = "invited", "Invitada"
@@ -57,6 +89,8 @@ class Membership(models.Model):
     )
     status = models.CharField("estado", max_length=16, choices=Status, default=Status.INVITED)
     created_at = models.DateTimeField("creada", auto_now_add=True)
+
+    objects: ClassVar[OrganizationManager[Self]] = OrganizationManager()
 
     class Meta:
         verbose_name = "membresía"

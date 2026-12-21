@@ -1,10 +1,10 @@
 import uuid
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Self
 
 from django.conf import settings
 from django.db import models
 
-from organizations.models import Organization
+from organizations.models import Organization, OrganizationManager
 
 
 class Scope(models.TextChoices):
@@ -62,6 +62,8 @@ class RoleAssignment(models.Model):
     )
     expires_at = models.DateTimeField("caduca", null=True, blank=True)
     created_at = models.DateTimeField("creada", auto_now_add=True)
+
+    objects: ClassVar[OrganizationManager[Self]] = OrganizationManager()
 
     class Meta:
         verbose_name = "asignación de rol"

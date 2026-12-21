@@ -16,8 +16,7 @@ from django.utils.crypto import salted_hmac
 
 from accounts.models import User
 from audit.services import ANONYMOUS, CLI, SYSTEM, Actor, Outcome, record
-from authorization.models import Role, Scope
-from authorization.services import PLATFORM_OWNER, grant_platform_owner
+from authorization.services import grant_platform_owner
 from core import instance, limits
 from core.config import ConfigurationError
 from installation.models import InstallationState
@@ -253,9 +252,6 @@ def _create_owner(owner: Owner) -> User:
         name="Organización principal", slug="principal", is_default=True
     )
     Membership.objects.create(user=user, organization=organization, status=Membership.Status.ACTIVE)
-    Role.objects.create(
-        code=PLATFORM_OWNER, name="Propietario", scope=Scope.PLATFORM, is_system=True
-    )
     grant_platform_owner(user)
     return user
 

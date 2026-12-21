@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, Any, NoReturn
 
 from django.contrib import admin
 from django.contrib.auth.views import redirect_to_login
-from django.db.models import Model
+from django.db.models import Model, QuerySet
 from django.http import Http404, HttpRequest, HttpResponse
 
 from accounts.models import User
@@ -12,9 +12,10 @@ from accounts.views import logout
 from audit.models import AuditEvent
 from authorization.models import Role, RoleAssignment
 from authorization.services import is_platform_owner
+from core.access import public
 from core.http import local_path
 from installation.models import InstallationState
-from organizations.models import Membership, Organization
+from organizations.models import Membership, Organization, OrganizationManager
 
 if TYPE_CHECKING:
     ModelAdmin = admin.ModelAdmin[Any]
@@ -30,6 +31,7 @@ class DiagnosticSite(admin.AdminSite):
     def has_permission(self, request: HttpRequest) -> bool:
         return is_platform_owner(request.user) and bool(request.user.is_superuser)
 
+    @public
     def login(self, request: HttpRequest, extra_context: Any = None) -> HttpResponse:
         """Se entra por la página de KronIAM, con sus límites y su auditoría."""
         if request.user.is_authenticated:
@@ -48,6 +50,13 @@ class DiagnosticSite(admin.AdminSite):
 
 class ReadOnlyAdmin(ModelAdmin):
     actions = None
+
+    def get_queryset(self, request: HttpRequest) -> QuerySet[Any]:
+        """Diagnóstico de toda la instancia: aquí sí se ven todas las organizaciones."""
+        manager = self.model._default_manager
+        if not isinstance(manager, OrganizationManager):
+            return super().get_queryset(request)
+        return manager.across_organizations().order_by(*self.get_ordering(request))
 
     def has_add_permission(self, request: HttpRequest, obj: Any = None) -> bool:
         return False

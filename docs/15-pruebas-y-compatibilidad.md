@@ -22,9 +22,9 @@ Todo informe indica tipo, versión, motor y entorno.
 | 3 | Recrear el contenedor conserva usuarios, configuración y claves | Integración, imagen | Hecho |
 | 4 | Puertos 8000, 8080 y otro | Integración, imagen | Hecho |
 | 5 | Entrar, salir y revocar sesión | Integración | Entrar y salir, hecho; revocar, T2-05 |
-| 6 | Permisos aplicados en servidor, no solo ocultos | Integración | T2-04, T2-09 |
+| 6 | Permisos aplicados en servidor, no solo ocultos | Integración | Rutas y decisión, hecho; asignar roles, T2-04 |
 | 7 | Usuario suspendido pierde sesión y tokens | Integración | T2-05, T3-06 |
-| 8 | Aislamiento entre organizaciones | Integración | T2-07, T5-06 |
+| 8 | Aislamiento entre organizaciones | Integración | Consultas y decisión, hecho; cada endpoint, T5-06 |
 | 9 | Proveedor incompleto o caído no rompe el acceso | Simulada e integración | T4-02, T4-06 |
 | 10 | Login OIDC con cliente independiente | Integración | T3-08, T3-09 |
 | 11 | Suite de la OpenID Foundation | Conformidad | T3-11 |
@@ -39,7 +39,7 @@ Todo informe indica tipo, versión, motor y entorno.
 
 ### Pruebas transversales de seguridad
 
-- Cada endpoint clasificado y probado sin sesión, con usuario normal y con otra organización.
+- Cada endpoint clasificado y probado sin sesión y con cada rol ([test_contract.py](../tests/test_contract.py)); con otra organización, cuando reciba una.
 - Cada capacidad apagada responde como inexistente en vista, API y protocolo.
 - Un secreto centinela, creado en la prueba, no aparece en respuestas, errores, registros, auditoría ni exportaciones.
 - Reglas que dependen de concurrencia: con procesos distintos, no solo hilos.

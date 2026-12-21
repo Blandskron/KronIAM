@@ -90,7 +90,7 @@ def test_user_is_closed_by_default() -> None:
     assert not user.has_usable_password()
     assert not user.is_superuser
     assert not user.is_staff
-    assert not user.role_assignments.exists()
+    assert not RoleAssignment.objects.across_organizations().filter(user=user).exists()
 
 
 def test_login_with_an_invalid_email_fails_cleanly() -> None:
@@ -193,4 +193,4 @@ def test_migrations_create_no_data() -> None:
     assert set(found) == models
     for name in names:
         for model in apps.get_app_config(name).get_models():
-            assert not model._default_manager.exists()
+            assert not model._base_manager.exists()

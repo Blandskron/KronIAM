@@ -5,9 +5,9 @@
 ## Dónde estamos
 
 - E0 (inventario y diseño): **hecha**, pendiente de que el propietario la revise.
-- Producto: se instala desde el navegador o la terminal, se entra con contraseña y se ve el estado de la instancia en la consola. El acceso de administrador se recupera con `kroniam recover`. Hay una imagen de desarrollo en Docker Hub, `blandskron/kroniam:0.1.0.dev0`. Se copia y se restaura cifrada en SQLite, y con una guía en PostgreSQL. Todavía no hay gestión de personas ni aplicaciones.
+- Producto: se instala desde el navegador o la terminal, se entra con contraseña y se ve el estado de la instancia en la consola. El acceso de administrador se recupera con `kroniam recover`. Hay una imagen de desarrollo en Docker Hub, `blandskron/kroniam:0.1.0.dev0`. Se copia y se restaura cifrada en SQLite, y con una guía en PostgreSQL. Los permisos y el aislamiento entre organizaciones se deciden en el servidor. Todavía no hay gestión de personas ni aplicaciones, así que solo se asigna el rol de propietario.
 - Referencias: retiradas del árbol; siguen en el commit `9443bb1`.
-- Siguiente: **bloque 6** (T2-01, T2-07 y T2-09, permisos y aislamiento) del [roadmap](13-roadmap.md#bloques-hasta-la-versión-10). Del primer hito solo falta la [prueba con personas](14-backlog-hito-1.md).
+- Siguiente: **bloque 7** (T2-02, T2-03 y T2-04, personas y roles) del [roadmap](13-roadmap.md#bloques-hasta-la-versión-10). Del primer hito solo falta la [prueba con personas](14-backlog-hito-1.md).
 - El código va en `0.1.0.dev1`, sin publicar: corrige el aviso que se perdía al cambiar la contraseña con la sesión abierta.
 
 ## Tablero
@@ -37,7 +37,7 @@
 ## No verificado
 
 - M4: que otra persona instale con la guía, y cuánto tarda.
-- T1-16 en la CI.
+- El bloque 6 en la CI.
 - La interfaz con un lector de pantalla y en Firefox o Safari.
 - Productos comparados: solo documentación, sin instalarlos.
 - Uso real de la clave de Identity Bridge.
@@ -63,4 +63,5 @@ Las pruebas se ejecutan en Windows con SQLite y PostgreSQL 18.3. La CI añade Li
 | T1-09, T1-10, T1-11, T1-17 | Acceso, asistente, consola, Django Admin de solo lectura y recuperación; recorrido en Chrome solo con teclado y sin errores de axe | `e050aae` | [Verde](https://github.com/Blandskron/KronIAM/actions/runs/50719457687) |
 | T1-12, T1-13, T1-15 | Imagen sin privilegios y de solo lectura; control de capas, SBOM y vulnerabilidades; los puertos 8000, 8080 y 9123 con el mismo artefacto | `e1b2872` | [Imagen verde](https://github.com/Blandskron/KronIAM/actions/runs/50723407116) en `amd64` y `arm64` |
 | T1-14 | Copia cifrada con el servidor en marcha, comprobación y restauración en vacío; guía de PostgreSQL seguida de principio a fin por una prueba | `3840035` | [Roja](https://github.com/Blandskron/KronIAM/actions/runs/50723407116): una prueba creaba en Linux una clave con permisos abiertos. Corregida en T1-16 |
-| T1-16, sin las personas | Guías de E1 seguidas en Chrome con sus órdenes literales, en SQLite y PostgreSQL; M2 p95 3,4 s y M3 p95 2,8 s | `git log --grep=T1-16` | Pendiente |
+| T1-16, sin las personas | Guías de E1 seguidas en Chrome con sus órdenes literales, en SQLite y PostgreSQL; M2 p95 3,4 s y M3 p95 2,8 s | `26452fe` | [Verde](https://github.com/Blandskron/KronIAM/actions/runs/50727769003), con las guías y la corrección de T1-14 |
+| T2-01, T2-07, T2-09 | Catálogo de permisos y una sola decisión, que deniega por defecto; toda consulta de datos de una organización exige decir cuál; las rutas sin clasificar rompen la suite | `git log --grep=T2-01` | Pendiente |

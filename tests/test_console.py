@@ -37,7 +37,7 @@ def test_ordinary_user_gets_404(client: Client, person: User) -> None:
 
 def test_expired_role_closes_the_console(owner_client: Client) -> None:
     assert owner_client.get("/")["Location"] == "/console/"
-    RoleAssignment.objects.update(expires_at="2000-01-01T00:00:00Z")
+    RoleAssignment.objects.across_organizations().update(expires_at="2000-01-01T00:00:00Z")
 
     for path in CONSOLE:
         assert owner_client.get(path, follow=True).status_code == 404
@@ -58,7 +58,7 @@ def test_django_admin_is_read_only(owner_client: Client) -> None:
     events = AuditEvent.objects.count()
     for model in site._registry:
         base = f"/django-admin/{model._meta.app_label}/{model._meta.model_name}/"
-        row = model._default_manager.first()
+        row = model._base_manager.first()
         assert row, model
         page = owner_client.get(f"{base}{row.pk}/change/")
         assert page.status_code == 200
@@ -66,7 +66,7 @@ def test_django_admin_is_read_only(owner_client: Client) -> None:
         for path in ("add/", f"{row.pk}/change/", f"{row.pk}/delete/"):
             assert owner_client.post(f"{base}{path}", {"post": "yes"}).status_code == 403
         owner_client.post(base, {"action": "delete_selected", "_selected_action": str(row.pk)})
-        assert model._default_manager.filter(pk=row.pk).exists()
+        assert model._base_manager.filter(pk=row.pk).exists()
     assert AuditEvent.objects.count() == events
 
 
