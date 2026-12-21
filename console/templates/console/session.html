@@ -1,0 +1,5 @@
+<form class="k-row" method="post" action="{% url 'logout' %}">
+  {% csrf_token %}
+  <span class="app-muted">{{ user.email }}</span>
+  <button class="k-button" data-variant="secondary">Salir</button>
+</form>

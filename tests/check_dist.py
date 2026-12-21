@@ -18,11 +18,20 @@ PACKAGES = {
     "installation",
     "organizations",
 }
+ASSETS = {
+    "static": (".css", ".js", ".woff2", "LICENSE", "origin.json"),
+    "templates": (".html",),
+}
 SDIST_METADATA = {"PKG-INFO", "pyproject.toml", ".gitignore", "README.md"}
 
 
 def _is_product(name: str) -> bool:
-    return name.partition("/")[0] in PACKAGES and name.endswith(".py")
+    parts = name.split("/")
+    if parts[0] not in PACKAGES:
+        return False
+    if len(parts) > 2 and parts[1] in ASSETS:
+        return name.endswith(ASSETS[parts[1]])
+    return name.endswith(".py")
 
 
 def unexpected(archive: Path) -> list[str]:

@@ -22,14 +22,17 @@ Requieren [uv](https://docs.astral.sh/uv/), que instala Python 3.14 si falta.
 ```bash
 uv sync                        # entorno con las versiones bloqueadas
 uv run kroniam check
-uv run pytest                  # SQLite en memoria
+uv run pytest                  # SQLite; test_browser.py necesita Google Chrome
 KRONIAM_TEST_DB=postgresql uv run pytest   # usa PGHOST, PGPORT, PGUSER y PGPASSWORD
 uv run ruff format && uv run ruff check && uv run mypy
 ```
 
 - La dirección de las dependencias entre módulos está en `tests/architecture.py`. `config/` compone la aplicación y ningún módulo lo importa. Un módulo nuevo se añade allí, en `pyproject.toml` y en `tests/check_dist.py`; un paquete externo, allí y en `docs/05-arquitectura-y-dominio.md`.
 - El servidor exige claves: `KRONIAM_DATA_DIR=<carpeta existente> uv run kroniam migrate` las crea junto con la base. Las pruebas usan un directorio temporal.
-- `django.contrib.admin` no está instalado. No existe `create_superuser`: el propietario solo nace en `installation.services`, con `kroniam create-owner` o el código de `kroniam setup-code`.
+- Django Admin es de solo lectura: cada modelo y campo visible se decide en `console/admin.py`. No existe `create_superuser`: el propietario solo nace en `installation.services`, con `kroniam create-owner` o el código de `kroniam setup-code`.
+
+- Para verlo: `kroniam migrate` y `kroniam runserver`, con la misma `KRONIAM_DATA_DIR`. `runserver` es solo para desarrollo.
+- Interfaz: colores y componentes de `core/static/kds`, que no se edita. Las plantillas no llevan estilos, guiones ni URL externas: la CSP los bloquea.
 
 ## Seguridad
 

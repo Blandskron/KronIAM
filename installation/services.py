@@ -16,7 +16,8 @@ from django.utils.crypto import salted_hmac
 
 from accounts.models import User
 from audit.services import ANONYMOUS, CLI, SYSTEM, Actor, Outcome, record
-from authorization.models import Role, RoleAssignment, Scope
+from authorization.models import Role, Scope
+from authorization.services import PLATFORM_OWNER, grant_platform_owner
 from core import instance, limits
 from core.config import ConfigurationError
 from installation.models import InstallationState
@@ -26,7 +27,6 @@ logger = logging.getLogger("kroniam.installation")
 
 State = InstallationState.State
 
-PLATFORM_OWNER = "platform.owner"
 CODE_LIFETIME = timedelta(minutes=30)
 # 28 caracteres de 32 posibles: 140 bits. Sin I, L, O ni U, que se confunden.
 CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
@@ -98,6 +98,13 @@ def status() -> Status:
     if identity and marked and identity.instance_id != row.instance_id:
         return Status.BLOCKED
     return Status.INITIALIZED
+
+
+def public_url() -> str | None:
+    """URL pública vigente: la del despliegue o la confirmada en el asistente."""
+    if url := settings.KRONIAM.public_url:
+        return str(url)
+    return InstallationState.objects.values_list("public_url", flat=True).first() or None
 
 
 def require_uninitialized() -> None:
@@ -178,7 +185,7 @@ def _hash(code: str) -> str:
 # Inicialización
 
 
-def initialize_with_code(code: str, owner: Owner) -> User:
+def initialize_with_code(code: str, owner: Owner, public_url: str = "") -> User:
     """Inicializa desde el navegador, donde solo el código demuestra el control."""
     # Antes de gastar un intento: una contraseña débil no debe agotar el código.
     owner.validate()
@@ -188,7 +195,7 @@ def initialize_with_code(code: str, owner: Owner) -> User:
 
     valid_code = Q(code_hash=_hash(code), code_expires_at__gt=timezone.now())
     try:
-        return _initialize(owner, ANONYMOUS, valid_code)
+        return _initialize(owner, ANONYMOUS, valid_code, public_url)
     except AlreadyInitializedError:
         with transaction.atomic():
             record("installation.initialized", actor=ANONYMOUS, outcome=Outcome.FAILURE)
@@ -201,7 +208,9 @@ def initialize_from_cli(owner: Owner) -> User:
     return _initialize(owner, CLI)
 
 
-def _initialize(owner: Owner, actor: Actor, condition: Q | None = None) -> User:
+def _initialize(
+    owner: Owner, actor: Actor, condition: Q | None = None, public_url: str = ""
+) -> User:
     require_uninitialized()
     identity = instance.read(settings.KRONIAM)
     if identity is None:
@@ -217,6 +226,7 @@ def _initialize(owner: Owner, actor: Actor, condition: Q | None = None) -> User:
             instance_id=identity.instance_id,
             initialized_at=timezone.now(),
             initialized_version=version("kroniam"),
+            public_url=public_url,
             code_hash="",
             code_expires_at=None,
             mounted_code_hash="",
@@ -243,10 +253,10 @@ def _create_owner(owner: Owner) -> User:
         name="Organización principal", slug="principal", is_default=True
     )
     Membership.objects.create(user=user, organization=organization, status=Membership.Status.ACTIVE)
-    role = Role.objects.create(
+    Role.objects.create(
         code=PLATFORM_OWNER, name="Propietario", scope=Scope.PLATFORM, is_system=True
     )
-    RoleAssignment.objects.create(user=user, role=role)
+    grant_platform_owner(user)
     return user
 
 

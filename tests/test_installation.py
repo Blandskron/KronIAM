@@ -130,7 +130,7 @@ with ThreadPoolExecutor(5) as pool:
         "installation.services.Organization.objects.create",
         "installation.services.Membership.objects.create",
         "installation.services.Role.objects.create",
-        "installation.services.RoleAssignment.objects.create",
+        "installation.services.grant_platform_owner",
         "installation.services.limits.reset",
         "installation.services.record",
     ],

@@ -90,7 +90,7 @@ def _host(hostname: str) -> str:
     return hostname
 
 
-def _public_url(value: str | None) -> tuple[str | None, str | None]:
+def parse_public_url(value: str | None) -> tuple[str | None, str | None]:
     """URL pública sin barra final ni puerto por defecto, y su host."""
     if value is None:
         return None, None
@@ -182,7 +182,7 @@ def load(env: Mapping[str, str]) -> Config:
     profile = get("KRONIAM_PROFILE", _profile, Profile.LOCAL)
     data_dir = get("KRONIAM_DATA_DIR", lambda v: Path(v or "/data"), Path("/data"))
     found = len(problems)
-    public_url, host = get("KRONIAM_PUBLIC_URL", _public_url, (None, None))
+    public_url, host = get("KRONIAM_PUBLIC_URL", parse_public_url, (None, None))
     url_is_valid = len(problems) == found
     proxies = get("KRONIAM_TRUSTED_PROXIES", _trusted_proxies, ())
     log_level = get("KRONIAM_LOG_LEVEL", _log_level, "INFO")

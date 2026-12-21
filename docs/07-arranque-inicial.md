@@ -1,6 +1,6 @@
 # 07. Arranque inicial y recuperación
 
-Estado: funcionan `setup-code`, `create-owner` y la inicialización ([services.py](../installation/services.py)). El asistente del navegador, la imagen y los comandos `recover` siguen siendo `PROPUESTA`.
+Estado: funcionan el asistente, `setup-code`, `create-owner`, `recover` y la inicialización ([services.py](../installation/services.py), [recovery.py](../installation/recovery.py)). La imagen y los comandos de E4 siguen siendo `PROPUESTA`.
 
 ## Recorrido de la persona
 
@@ -12,8 +12,10 @@ docker exec kroniam kroniam setup-code
 1. `http://localhost:8080` redirige a `/setup/`. La página muestra el segundo comando.
 2. Se escribe el código.
 3. Se crea el administrador: nombre, correo y contraseña dos veces.
-4. Se confirma la URL pública. Se sugiere la del navegador y se advierte de que cambiarla después afecta a las integraciones.
+4. Se confirma la URL pública. Se sugiere la del navegador y se advierte de que cambiarla después afecta a las integraciones. El asistente solo admite `http://` local: para HTTPS u otro nombre hay que definir `KRONIAM_PUBLIC_URL`, que fija los hosts admitidos y las cookies al arrancar.
 5. Todo se crea en una transacción, se inicia sesión y se abre la consola.
+
+Todo va en una sola página. Los errores conservan lo escrito, salvo el código y las contraseñas.
 
 La consola muestra el estado real: "Sin correo configurado", "Conexión HTTP local", "Base SQLite de un solo nodo".
 
@@ -67,7 +69,7 @@ El intento se cuenta antes y en una transacción aparte, para que el aborto no l
 | Actualización | Igual; las migraciones no tocan el estado |
 | Restauración completa | Vuelve inicializada, con sus usuarios y claves |
 | Base vacía con volumen antiguo | **Bloqueada**: no reabre el asistente |
-| Base de una instancia con el volumen de otra | **Bloqueada** |
+| Base de una instancia con el volumen de otra | **Bloqueada**; `reset-installation` también se niega |
 | Base antigua sin claves | No arranca. No genera otras en silencio |
 | Base inaccesible | 503; nunca se interpreta como "sin inicializar" |
 | Base y volumen nuevos | Es una instalación nueva: pide código |
@@ -88,9 +90,10 @@ Quien accede al servidor controla la instancia; los comandos parten de ese hecho
 
 | Comando | Efecto |
 |---|---|
-| `kroniam recover owner --email …` | Enlace de un uso, 15 minutos, para que un propietario **existente** fije contraseña. Cierra sus sesiones |
+| `kroniam recover owner --email …` | Enlace de un uso, 15 minutos, para que un propietario **existente** fije contraseña. Al usarlo se cierran sus sesiones y se desbloquea el acceso |
 | `kroniam recover grant-owner --email …` | Da el rol a un usuario existente, solo si no queda ningún propietario activo |
+| `kroniam recover reset-installation` | Solo en estado bloqueado y con la base vacía: olvida la instancia anterior del volumen. Pide escribir su identificador, o `--confirm` |
 | `kroniam auth restore-local` (E4) | Reactiva el acceso con contraseña si se dejó solo SSO |
 | `kroniam config rollback` (E4) | Vuelve a la revisión anterior de una capacidad |
 
-Ninguno reabre `/setup/`, crea cuentas ni quita MFA en silencio: retirar MFA es una opción explícita. Todos quedan auditados con `actor=cli`.
+Ninguno reabre `/setup/` en una instancia inicializada, crea cuentas ni quita MFA en silencio: retirar MFA es una opción explícita. Todos quedan auditados con `actor=cli`.

@@ -15,6 +15,8 @@ class InstallationState(models.Model):
     instance_id = models.UUIDField(null=True)
     initialized_at = models.DateTimeField(null=True)
     initialized_version = models.CharField(max_length=50, blank=True)
+    # La confirmada en el asistente. KRONIAM_PUBLIC_URL tiene prioridad.
+    public_url = models.CharField(max_length=255, blank=True)
     code_hash = models.CharField(max_length=64, blank=True)
     code_expires_at = models.DateTimeField(null=True)
     # Último código montado que se leyó: reiniciar no renueva su plazo.

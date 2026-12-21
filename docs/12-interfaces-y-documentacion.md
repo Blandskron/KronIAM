@@ -1,6 +1,6 @@
 # 12. Interfaces y documentación
 
-Estado: `PROPUESTA`.
+Estado: funcionan el inicio de la consola, Sistema, Django Admin y la base visual ([core/templates](../core/templates/core/base.html)). Lo demás es `PROPUESTA`.
 
 ## Tres superficies
 
@@ -8,8 +8,8 @@ Estado: `PROPUESTA`.
 |---|---|---|---|
 | Ruta | `/console/` | `/account/` | `/django-admin/` |
 | Para | Administradores según rol | Cualquier usuario activo | Propietario, como herramienta técnica |
-| Contiene | Aplicaciones, usuarios, roles, capacidades, auditoría | Datos, contraseña, sesiones, consentimientos, MFA, cuentas vinculadas | Diagnóstico |
-| Escritura | Por servicios de dominio | Por servicios de dominio | **Solo lectura** en modelos de seguridad, para no saltarse reglas ni auditoría |
+| Contiene | Aplicaciones, usuarios, roles, capacidades, auditoría | Datos, contraseña, sesiones, consentimientos, MFA, cuentas vinculadas | Diagnóstico: los campos listados en [admin.py](../console/admin.py) |
+| Escritura | Por servicios de dominio | Por servicios de dominio | **Ninguna**, para no saltarse reglas ni auditoría |
 | No es | — | Una versión reducida de la consola | La interfaz del producto |
 
 Un usuario normal que abre `/console/` recibe 404.
@@ -25,7 +25,7 @@ Un usuario normal que abre `/console/` recibe 404.
 
 ## Tecnología
 
-Plantillas Django con componentes reutilizables y poco JavaScript, servido localmente. Todo formulario funciona sin JavaScript. No hay SPA: ninguna pantalla prevista la necesita.
+Plantillas Django con componentes reutilizables y poco JavaScript, servido localmente. Todo formulario funciona sin JavaScript. El único guion sigue el tema del sistema; sin él se usa el claro o el elegido a mano. No hay SPA: ninguna pantalla prevista la necesita.
 
 ## KronDesignSystem
 
@@ -34,7 +34,7 @@ Consultado el 2026-12-20, `HEAD` `980c1229320e7b8849ce16c708780378ea0d41a2`, lic
 | Hecho verificado | Consecuencia |
 |---|---|
 | Única versión útil en npm: `@blandskron/design-system` **0.1.0-alpha.1** | Estado `EXPERIMENTAL`; se fija exacta y puede cambiar |
-| Hay ZIP estático que no necesita Node | Se incorpora a la imagen con su hash |
+| El paquete trae la hoja ya compilada y no necesita Node | Los archivos usados están en [core/static/kds](../core/static/kds/origin.json) con la integridad de npm y el hash de cada uno; una prueba los compara |
 | Identidad `kroniam` registrada con acento **`#0891B2`**, provisional | Se usa sin inventar otros colores; el texto sobre el acento lo calcula el sistema |
 | Activación: `.kron`, `data-brand="kroniam"`, `data-theme`, `data-density` | Plantilla base |
 | Tipografías OFL e iconos ISC/MIT | Se incluyen con sus avisos |
@@ -45,7 +45,7 @@ No se abrió su sitio web; los datos salen del repositorio y de npm. Una capa pr
 
 ### Accesibilidad
 
-Teclado completo, foco visible, errores asociados a su campo, contraste AA, respeto a movimiento reducido, claro y oscuro según el sistema con selección manual. Se comprueba con una herramienta automática y un recorrido manual solo con teclado en cada etapa.
+Teclado completo, foco visible, errores asociados a su campo, contraste AA, respeto a movimiento reducido, claro y oscuro según el sistema con selección manual. [test_browser.py](../tests/test_browser.py) recorre la instalación, la consola y la recuperación en Chrome solo con teclado, pasa axe en ambos temas y comprueba 320 y 1280 px. Falta una revisión manual con lector de pantalla.
 
 ## API
 

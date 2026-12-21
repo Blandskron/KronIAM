@@ -2,6 +2,7 @@ import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from django.db import IntegrityError, transaction
@@ -13,6 +14,7 @@ from accounts.models import User
 from audit.models import AppendOnlyError, AuditEvent
 from audit.services import ANONYMOUS, CLI, SYSTEM, Actor, ActorType, Outcome, record
 from core.logs import HIDDEN
+from installation.services import Status
 
 SENTINEL = "centinela-5e1d"
 
@@ -192,7 +194,9 @@ def test_malformed_action_is_rejected(action: str) -> None:
 @pytest.mark.django_db
 @override_settings(ROOT_URLCONF=__name__)
 def test_event_is_correlated_with_its_request() -> None:
-    first, second = (Client(headers={"host": "localhost"}).get("/audited") for _ in range(2))
+    with patch("installation.middleware.status", return_value=Status.INITIALIZED):
+        client = Client(headers={"host": "localhost"})
+        first, second = (client.get("/audited") for _ in range(2))
 
     found = set(AuditEvent.objects.values_list("correlation_id", flat=True))
     assert found == {first["X-Request-ID"], second["X-Request-ID"]}

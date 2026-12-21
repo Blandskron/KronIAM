@@ -1,0 +1,73 @@
+"""Estado real de la instancia, para la consola."""
+
+from dataclasses import dataclass
+from importlib.metadata import version
+
+import django
+from django.conf import settings
+from django.db import connection
+
+from core.config import Profile
+from installation.models import InstallationState
+from installation.services import public_url
+
+
+@dataclass(frozen=True)
+class Notice:
+    title: str
+    text: str
+
+
+def facts() -> list[tuple[str, str]]:
+    config = settings.KRONIAM
+    state = InstallationState.objects.get()
+    origin = "la fija el despliegue" if config.public_url else "confirmada al instalar"
+    url = public_url()
+    return [
+        ("Versión", version("kroniam")),
+        ("Perfil", "Producción" if config.profile is Profile.PRODUCTION else "Local"),
+        ("Base de datos", _database()),
+        ("Dirección", f"{url} ({origin})" if url else "Sin confirmar"),
+        ("Correo", "Sin configurar"),
+        ("Django", django.get_version()),
+        ("Inicializada", f"{state.initialized_at:%Y-%m-%d %H:%M} UTC"),
+        ("Identificador", str(state.instance_id)),
+    ]
+
+
+def notices() -> list[Notice]:
+    """Limitaciones que conviene conocer, según la configuración actual."""
+    found = [
+        Notice(
+            "Sin correo configurado",
+            "KronIAM todavía no envía mensajes. Para recuperar tu acceso, "
+            "ejecuta «kroniam recover owner» en el servidor.",
+        )
+    ]
+    url = public_url()
+    if url is None:
+        found.append(
+            Notice("Dirección sin confirmar", "Define KRONIAM_PUBLIC_URL en el despliegue.")
+        )
+    elif not url.startswith("https://"):
+        found.append(
+            Notice(
+                "Conexión HTTP local",
+                "Sirve para probar en este equipo. Para que entren otras personas, "
+                "usa HTTPS y define KRONIAM_PUBLIC_URL.",
+            )
+        )
+    if connection.vendor == "sqlite":
+        found.append(
+            Notice(
+                "Base SQLite de un solo nodo",
+                "Suficiente para probar. En producción usa PostgreSQL.",
+            )
+        )
+    return found
+
+
+def _database() -> str:
+    names = {"sqlite": "SQLite", "postgresql": "PostgreSQL"}
+    number = ".".join(str(part) for part in connection.get_database_version())
+    return f"{names.get(connection.vendor, connection.vendor)} {number}"

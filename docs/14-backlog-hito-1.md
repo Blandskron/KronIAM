@@ -6,73 +6,29 @@
 
 | Ciclo | Tareas | Puntos | Qué se puede enseñar al terminar |
 |---|---|---|---|
-| **C3 Navegador** | T1-09, T1-10, T1-11, T1-17 | 16 | Asistente, acceso, consola y recuperación |
-| C4 Contenedor | T1-12, T1-13, T1-14 | 16 | Imagen limpia, copia y restauración |
+| **C4 Contenedor** | T1-12, T1-13, T1-14 | 16 | Imagen limpia, copia y restauración |
 | C5 Cierre | T1-15, T1-16 | 8 | Recorrido completo medido y documentado |
 
-Aquí solo figura lo **pendiente**: 9 tareas, 40 puntos. T1-01 a T1-08 están hechas; su resultado está en el [estado](ESTADO.md#hecho) y sus fichas, en el historial de Git.
+Aquí solo figura lo **pendiente**: 5 tareas, 24 puntos. T1-01 a T1-11 y T1-17 están hechas; su resultado está en el [estado](ESTADO.md#hecho) y sus fichas, en el historial de Git.
 
 ```mermaid
 flowchart LR
-  T10[T1-10] --> T11[T1-11]
-  T09[T1-09] --> T11
-  T10 --> T12[T1-12] --> T13[T1-13] --> T15[T1-15]
-  T09 --> T17[T1-17]
-  T11 --> T16[T1-16]
-  T14[T1-14] --> T16
+  T12[T1-12] --> T13[T1-13] --> T15[T1-15]
+  T14[T1-14] --> T16[T1-16]
   T15 --> T16
-  T17 --> T16
 ```
 
 ## Tareas
-
-### T1-09 · Acceso, sesión y cabeceras
-- **Problema:** la consola necesita una sesión segura.
-- **Resultado:** entrar y salir con contraseña.
-- **Alcance:** vistas de acceso, cookies, CSRF, CSP, límites. Sin recuperación por correo.
-- **Depende de:** nada pendiente.
-- **Componentes:** `accounts`.
-- **Criterios de aceptación:**
-  - El identificador de sesión cambia al entrar; salir exige POST e invalida la sesión en servidor.
-  - Cuenta inexistente, contraseña errónea y cuenta suspendida dan la misma respuesta, con trabajo de hash equivalente.
-  - `next` externo se ignora. Petición sin CSRF, rechazada.
-  - En HTTPS la cookie lleva `Secure` y `__Host-`.
-- **Estimación:** 5
-
-### T1-10 · Plantilla base y sistema de diseño
-- **Problema:** la interfaz debe ser coherente y funcionar sin Internet.
-- **Resultado:** plantilla y componentes con KronDesignSystem 0.1.0-alpha.1.
-- **Alcance:** activos fijados con hash, avisos de licencia, claro y oscuro, formulario, aviso y error.
-- **Depende de:** nada pendiente.
-- **Componentes:** `console`, estáticos.
-- **Criterios de aceptación:**
-  - Ninguna petición a otro dominio ni infracción de CSP en la consola del navegador.
-  - Solo colores del sistema; identidad `kroniam`.
-  - Análisis automático de accesibilidad sin errores y recorrido completo con teclado.
-- **Estimación:** 3
-
-### T1-11 · Asistente y consola inicial
-- **Problema:** la persona debe poder terminar la instalación desde el navegador.
-- **Resultado:** `/setup/`, inicio de consola, página Sistema y Django Admin restringido.
-- **Alcance:** flujo de [07](07-arranque-inicial.md); sin gestión de personas.
-- **Depende de:** T1-09, T1-10.
-- **Componentes:** `installation`, `console`.
-- **Criterios de aceptación:**
-  - Antes de inicializar, las demás rutas no funcionan; después, `/setup/` da 404.
-  - Funciona sin JavaScript; los errores conservan lo escrito salvo contraseña y código.
-  - La URL pública se confirma expresamente y se valida.
-  - La página Sistema muestra perfil, base y ausencia de correo reales.
-  - Django Admin: solo propietario y sin escritura en modelos de seguridad.
-- **Estimación:** 5
 
 ### T1-12 · Imagen de contenedor
 - **Problema:** la persona no debe compilar nada.
 - **Resultado:** imagen local reproducible.
 - **Alcance:** Dockerfile multietapa, `.dockerignore` de lista permitida, arranque, migración, parada. Elegir servidor web.
-- **Depende de:** T1-10.
+- **Depende de:** nada pendiente.
 - **Componentes:** `Dockerfile`, `deploy`.
 - **Criterios de aceptación:**
   - Arranca sin red, con usuario sin privilegios y raíz de solo lectura.
+  - El servidor web no registra rutas: `/recover/…` contiene un secreto. El registro propio ya las omite.
   - Dos contenedores a la vez sobre PostgreSQL migran una sola vez.
   - SIGTERM termina la petición en curso y sale en 30 s.
   - El servidor elegido pasa la suite de humo en Python 3.14; si Gunicorn falla, se usa la alternativa y se registra.
@@ -120,7 +76,7 @@ flowchart LR
 - **Problema:** las promesas de tiempo necesitan datos.
 - **Resultado:** prueba de navegador contra la imagen, informe M1-M4 y guías de E1.
 - **Alcance:** demostración del hito; guías de instalación, copia y recuperación.
-- **Depende de:** T1-11, T1-14, T1-15, T1-17.
+- **Depende de:** T1-14, T1-15.
 - **Componentes:** `tests/e2e`, `docs`.
 - **Criterios de aceptación:**
   - La demostración corre automatizada en ambos motores.
@@ -128,16 +84,3 @@ flowchart LR
   - Si no se cumple un objetivo, se publica el dato y se revisa el objetivo; no se oculta.
   - Otra persona completa la guía sin ayuda.
 - **Estimación:** 5
-
-### T1-17 · Recuperar al administrador
-- **Problema:** olvidar la contraseña no puede obligar a reinstalar.
-- **Resultado:** `recover owner`, `recover grant-owner` y `recover reset-installation`.
-- **Alcance:** lo descrito en [07](07-arranque-inicial.md#recuperar-al-administrador) para E1.
-- **Depende de:** T1-09.
-- **Componentes:** `installation`, `accounts`.
-- **Criterios de aceptación:**
-  - El enlace sirve una vez, caduca y cierra las sesiones previas.
-  - `grant-owner` se niega si hay un propietario activo.
-  - `reset-installation` solo actúa en estado bloqueado y con confirmación escrita.
-  - Ninguna orden reabre `/setup/` en una instancia inicializada; todas quedan auditadas.
-- **Estimación:** 3

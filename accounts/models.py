@@ -86,3 +86,18 @@ class User(AbstractBaseUser, PermissionsMixin):
     def is_staff(self) -> bool:
         """Django Admin queda reservado a ``is_superuser``; la consola usa roles."""
         return self.is_superuser
+
+
+class PasswordLink(models.Model):
+    """Enlace vigente para fijar la contraseña, uno por persona. Solo guarda el hash."""
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="+", primary_key=True)
+    token_hash = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        verbose_name = "enlace de contraseña"
+        verbose_name_plural = "enlaces de contraseña"
+
+    def __str__(self) -> str:
+        return f"Enlace de {self.user_id}"

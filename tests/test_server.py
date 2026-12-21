@@ -2,93 +2,24 @@
 
 import http.client
 import json
-import os
 import shutil
-import socket
 import sqlite3
 import subprocess
 import sys
-import time
-from collections.abc import Iterator
-from contextlib import closing, contextmanager
+from contextlib import closing
 from pathlib import Path
 
 import pytest
+from running import MANAGE, environment, free_port, get, kroniam, migrate, server
 
 from core import keys
 from core.config import load
 
-MANAGE = str(Path(__file__).parent.parent / "manage.py")
 SENTINEL = "centinela-91bc"
-SERVE = """
-import sys
-from wsgiref.simple_server import make_server
-from config.wsgi import application
-make_server("127.0.0.1", int(sys.argv[1]), application).serve_forever()
-"""
-
-
-def environment(**extra: str) -> dict[str, str]:
-    clean = {k: v for k, v in os.environ.items() if not k.startswith(("DJANGO_", "KRONIAM_"))}
-    return clean | {"PYTHONUTF8": "1"} | extra
-
-
-def free_port() -> int:
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        port: int = sock.getsockname()[1]
-        return port
-
-
-def get(port: int, path: str, **headers: str) -> int:
-    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=15)
-    try:
-        connection.request("GET", path, headers=headers)
-        return connection.getresponse().status
-    finally:
-        connection.close()
-
-
-@contextmanager
-def server(log: Path, **extra: str) -> Iterator[int]:
-    port = free_port()
-    with log.open("w", encoding="utf-8") as output:
-        process = subprocess.Popen(
-            [sys.executable, "-c", SERVE, str(port)],
-            env=environment(**extra),
-            stdout=output,
-            stderr=subprocess.DEVNULL,
-        )
-        try:
-            for _ in range(150):
-                try:
-                    get(port, "/health/live")
-                    break
-                except OSError:
-                    assert process.poll() is None, "el servidor terminó"
-                    time.sleep(0.1)
-            yield port
-        finally:
-            process.terminate()
-            process.wait(10)
 
 
 def create_keys(folder: Path) -> None:
     keys.ensure(load({"KRONIAM_DATA_DIR": str(folder)}), lambda: False)
-
-
-def migrate(**extra: str) -> subprocess.CompletedProcess[str]:
-    return kroniam("migrate", "--verbosity", "0", **extra)
-
-
-def kroniam(*arguments: str, **extra: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [sys.executable, MANAGE, *arguments],
-        env=environment(**extra),
-        capture_output=True,
-        encoding="utf-8",
-        timeout=60,
-    )
 
 
 def test_server_does_not_start_without_keys(tmp_path: Path) -> None:
@@ -182,13 +113,13 @@ def test_logs_are_json_without_secrets(tmp_path: Path) -> None:
 
     with server(log, KRONIAM_DATA_DIR=str(tmp_path), KRONIAM_LOG_LEVEL="DEBUG") as port:
         secrets = {"Authorization": f"Bearer {SENTINEL}", "Cookie": f"sessionid={SENTINEL}"}
-        assert get(port, f"/{SENTINEL}?code={SENTINEL}", **secrets) == 404
+        assert get(port, f"/{SENTINEL}?code={SENTINEL}", **secrets) == 503
         assert get(port, "/", Host="malo.example") == 400
         assert get(port, f"/health/live?password={SENTINEL}", **secrets) == 200
 
     entries = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
     requests = [e for e in entries if e["logger"] == "kroniam.request"]
-    assert [e["status_code"] for e in requests][-3:] == [404, 400, 200]
+    assert [e["status_code"] for e in requests][-3:] == [503, 400, 200]
     assert requests[-1]["route"] == "health/live"
     assert len({e["request_id"] for e in requests}) == len(requests)
     assert SENTINEL not in log.read_text(encoding="utf-8")
@@ -207,3 +138,19 @@ def test_command_stops_with_a_readable_error() -> None:
     assert "KRONIAM_PUBLIC_URL" in result.stderr
     assert "KRONIAM_DATABASE_URL" in result.stderr
     assert "Traceback" not in result.stderr
+
+
+def test_https_deployment_sends_protected_cookies(tmp_path: Path) -> None:
+    data = {"KRONIAM_DATA_DIR": str(tmp_path), "KRONIAM_PUBLIC_URL": "https://id.example.org"}
+    assert migrate(**data).returncode == 0
+    with server(tmp_path / "log", **data) as port:
+        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=15)
+        with closing(connection):
+            connection.request("GET", "/setup/", headers={"Host": "id.example.org"})
+            response = connection.getresponse()
+            cookie = response.getheader("Set-Cookie") or ""
+
+    assert response.status == 200
+    assert cookie.startswith("__Host-kroniam_csrf=")
+    assert {"Secure", "HttpOnly", "Path=/"} <= {part.strip() for part in cookie.split(";")}
+    assert "Domain" not in cookie

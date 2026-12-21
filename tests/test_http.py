@@ -8,6 +8,7 @@ from django.test import Client, override_settings
 from django.urls import path
 
 from core.config import load
+from installation.services import Status
 
 PROXIED = load({"KRONIAM_TRUSTED_PROXIES": "10.0.0.0/8"})
 
@@ -28,7 +29,10 @@ urlpatterns = [path("echo", echo)]
 
 @pytest.fixture
 def client() -> Iterator[Client]:
-    with override_settings(ROOT_URLCONF=__name__, KRONIAM=PROXIED, ALLOWED_HOSTS=["localhost"]):
+    with (
+        override_settings(ROOT_URLCONF=__name__, KRONIAM=PROXIED, ALLOWED_HOSTS=["localhost"]),
+        patch("installation.middleware.status", return_value=Status.INITIALIZED),
+    ):
         yield Client(headers={"host": "localhost"}, raise_request_exception=False)
 
 

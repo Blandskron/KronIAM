@@ -61,6 +61,11 @@ def create(config: Config) -> None:
     files.create(path(config), Identity(uuid4(), datetime.now(UTC)).dump())
 
 
+def reset(config: Config) -> None:
+    """Sustituye la identidad por otra nueva, sin marcador."""
+    files.replace(path(config), Identity(uuid4(), datetime.now(UTC)).dump())
+
+
 def mark_initialized(config: Config, instance_id: UUID, initialized_at: datetime) -> None:
     """Escribe el marcador. La base manda: si el volumen es nuevo, adopta su identidad."""
     current = read(config)

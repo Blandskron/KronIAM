@@ -1,20 +1,19 @@
 # Estado de KronIAM
 
-**Última actualización:** 2026-12-20 · **Commit de partida:** `9443bb166670fa20db97075c52f9b5e13b50a419`
+**Última actualización:** 2026-12-21 · **Commit de partida:** `9443bb166670fa20db97075c52f9b5e13b50a419`
 
 ## Dónde estamos
 
 - E0 (inventario y diseño): **hecha**, pendiente de que el propietario la revise.
-- Producto: la instancia se inicializa una sola vez por terminal, con `kroniam migrate` y `kroniam create-owner`. Hay configuración validada, registros, salud, claves propias, auditoría y límite de intentos. **Todavía no se puede entrar**: el servidor solo responde `/health/live` y `/health/ready`.
+- Producto: se instala desde el navegador o la terminal, se entra con contraseña y se ve el estado de la instancia en la consola. El acceso de administrador se recupera con `kroniam recover`. Todavía no hay imagen, gestión de personas ni aplicaciones.
 - Referencias: retiradas del árbol; siguen en el commit `9443bb1`.
-- Siguiente: **bloque 2** (T1-10, T1-09, T1-11 y T1-17) del [roadmap](13-roadmap.md#bloques-hasta-la-versión-10), con sus fichas en el [backlog del primer hito](14-backlog-hito-1.md).
+- Siguiente: **bloque 3** (T1-12, T1-13 y T1-15) del [roadmap](13-roadmap.md#bloques-hasta-la-versión-10), con sus fichas en el [backlog del primer hito](14-backlog-hito-1.md).
 
 ## Tablero
 
 | Ciclo | Tareas | Estado |
 |---|---|---|
-| C3 | T1-09, T1-10, T1-11, T1-17 | Sigue T1-10 |
-| C4 | T1-12, T1-13, T1-14 | Pendiente |
+| C4 | T1-12, T1-13, T1-14 | Sigue T1-12 |
 | C5 | T1-15, T1-16 | Pendiente |
 
 ## Cómo retomar
@@ -37,7 +36,8 @@
 
 ## No verificado
 
-- T1-06, T1-07 y T1-08 en Linux y PostgreSQL 19: pendiente de la CI.
+- T1-06 a T1-11 y T1-17 en Linux y PostgreSQL 19: pendiente de la CI.
+- La interfaz con un lector de pantalla y en Firefox o Safari.
 - Construcción de cualquier imagen.
 - Productos comparados: solo documentación, sin instalarlos.
 - Uso real de la clave de Identity Bridge.
@@ -59,4 +59,5 @@ Las pruebas se ejecutan en Windows con SQLite y PostgreSQL 18.3. La CI añade Li
 | T1-03 | Claves de instancia y cifrado con rotación | `2ef276f` | La misma |
 | T1-05 | Auditoría de solo inserción; módulos en la raíz | `0b0d00a` | [Verde](https://github.com/Blandskron/KronIAM/actions/runs/50710041227) |
 | T1-06 | Límite de intentos: de 50 simultáneos pasan 10, con hilos y con procesos | `90c56e5` | Pendiente |
-| T1-07, T1-08 | Inicialización atómica: de 20 intentos en 4 procesos se crea un propietario; `setup-code` y `create-owner` | `git log --grep=T1-07` | Pendiente |
+| T1-07, T1-08 | Inicialización atómica: de 20 intentos en 4 procesos se crea un propietario; `setup-code` y `create-owner` | `0ee6f8d` | Pendiente |
+| T1-09, T1-10, T1-11, T1-17 | Acceso, asistente, consola, Django Admin de solo lectura y recuperación; recorrido en Chrome solo con teclado y sin errores de axe | `git log --grep=T1-09` | Pendiente |

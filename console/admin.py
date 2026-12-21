@@ -1,0 +1,85 @@
+"""Django Admin: herramienta de diagnóstico, solo lectura y solo para propietarios."""
+
+from typing import TYPE_CHECKING, Any, NoReturn
+
+from django.contrib import admin
+from django.contrib.auth.views import redirect_to_login
+from django.db.models import Model
+from django.http import Http404, HttpRequest, HttpResponse
+
+from accounts.models import User
+from accounts.views import logout
+from audit.models import AuditEvent
+from authorization.models import Role, RoleAssignment
+from authorization.services import is_platform_owner
+from core.http import local_path
+from installation.models import InstallationState
+from organizations.models import Membership, Organization
+
+if TYPE_CHECKING:
+    ModelAdmin = admin.ModelAdmin[Any]
+else:
+    ModelAdmin = admin.ModelAdmin
+
+
+class DiagnosticSite(admin.AdminSite):
+    site_header = site_title = "KronIAM · Django Admin"
+    index_title = "Diagnóstico (solo lectura)"
+    site_url = "/console/"
+
+    def has_permission(self, request: HttpRequest) -> bool:
+        return is_platform_owner(request.user) and bool(request.user.is_superuser)
+
+    def login(self, request: HttpRequest, extra_context: Any = None) -> HttpResponse:
+        """Se entra por la página de KronIAM, con sus límites y su auditoría."""
+        if request.user.is_authenticated:
+            raise Http404
+        return redirect_to_login(local_path(request.GET.get("next"), "/django-admin/"))
+
+    def logout(self, request: HttpRequest, extra_context: Any = None) -> Any:
+        return logout(request)
+
+    def password_change(self, request: HttpRequest, extra_context: Any = None) -> NoReturn:
+        raise Http404
+
+    def password_change_done(self, request: HttpRequest, extra_context: Any = None) -> NoReturn:
+        raise Http404
+
+
+class ReadOnlyAdmin(ModelAdmin):
+    actions = None
+
+    def has_add_permission(self, request: HttpRequest, obj: Any = None) -> bool:
+        return False
+
+    def has_change_permission(self, request: HttpRequest, obj: Any = None) -> bool:
+        return False
+
+    def has_delete_permission(self, request: HttpRequest, obj: Any = None) -> bool:
+        return False
+
+
+site = DiagnosticSite(name="admin")
+
+
+def show(model: type[Model], *fields: str, filters: tuple[str, ...] = ()) -> None:
+    """Muestra solo ``fields``: un campo nuevo no aparece hasta decidirlo aquí."""
+    options = {"fields": fields, "list_display": fields, "list_filter": filters}
+    site.register(model, type(f"{model.__name__}Admin", (ReadOnlyAdmin,), options))
+
+
+show(User, "email", "display_name", "status", "is_superuser", "created_at", "last_login")
+show(Organization, "name", "slug", "status", "is_default", "created_at")
+show(Membership, "user", "organization", "status", "created_at")
+show(Role, "code", "name", "scope", "is_system", "created_at")
+show(RoleAssignment, "role", "user", "scope", "organization", "granted_by", "expires_at")
+show(
+    AuditEvent,
+    *("created_at", "action", "outcome", "actor_type", "actor_id", "subject_id"),
+    *("target_type", "target_id", "correlation_id"),
+    filters=("outcome", "actor_type"),
+)
+show(
+    InstallationState,
+    *("state", "instance_id", "initialized_at", "initialized_version", "public_url"),
+)

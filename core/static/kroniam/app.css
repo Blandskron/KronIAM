@@ -1,0 +1,25 @@
+/* Solo disposición: colores, tipos y componentes son de KronDesignSystem. */
+body { margin: 0; min-block-size: 100vh; display: flex; flex-direction: column; }
+main { flex: 1; }
+h1, h2, p, dl, dd, ul { margin: 0; }
+h1 { font-size: 1.5rem; line-height: 1.25; }
+h2 { font-size: 1.125rem; }
+h3 { margin: 0; font-size: 1rem; }
+fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+legend { padding: 0; margin-block-end: var(--kron-space-4); font-weight: var(--kron-bold); }
+.app-brand { font-weight: var(--kron-bold); }
+.app-brand:not(:hover) { text-decoration: none; }
+.app-narrow { max-inline-size: 30rem; }
+.app-stack { display: grid; gap: var(--kron-space-6); min-inline-size: 0; }
+.app-muted { color: var(--kron-secondary); font-size: var(--kron-small); }
+.app-error { color: var(--kron-error); font-weight: var(--kron-bold); font-size: var(--kron-small); }
+.app-error ul { list-style: none; padding: 0; margin: 0; }
+.app-check { display: flex; gap: var(--kron-space-2); align-items: flex-start; }
+.app-check input { flex: none; margin-block-start: 0.1em; }
+.app-code { padding: var(--kron-space-3); background: var(--kron-surface); border-radius: var(--kron-radius); display: block; }
+.app-footer { border-block-start: 1px solid var(--kron-divider); padding: var(--kron-space-4); display: flex; justify-content: flex-end; }
+.app-footer fieldset { display: flex; flex-wrap: wrap; gap: var(--kron-space-2); }
+.app-skip { position: absolute; inset-inline-start: -100vw; }
+.app-skip:focus { position: static; padding: var(--kron-space-3); }
+.k-table th { overflow-wrap: normal; }
+.k-grid > .k-card { align-content: start; }

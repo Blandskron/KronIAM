@@ -1,0 +1,17 @@
+{% extends "console/base.html" %}
+{% block title %}Inicio{% endblock %}
+{% block content %}
+<h1>Hola{% if user.display_name %}, {{ user.display_name }}{% endif %}</h1>
+<section class="k-card k-stack" aria-labelledby="next-title">
+  <h2 id="next-title">Siguiente paso: guarda una copia</h2>
+  <p>Copia a un lugar seguro la base de datos y el directorio de datos, que contiene las claves de esta instancia. Sin las claves no podrás restaurarla.</p>
+</section>
+<section class="app-stack" aria-labelledby="state-title">
+  <h2 id="state-title">Estado de la instancia</h2>
+  <div class="k-grid">
+    {% for notice in notices %}
+    <article class="k-card k-stack"><h3>{{ notice.title }}</h3><p>{{ notice.text }}</p></article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

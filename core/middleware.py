@@ -5,7 +5,8 @@ from collections.abc import Callable
 from ipaddress import ip_address
 
 from django.conf import settings
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, HttpResponsePermanentRedirect
+from django.middleware import common
 
 from core.config import Network, is_trusted
 from core.logs import request_id
@@ -98,3 +99,40 @@ class HostMiddleware:
         if request.path not in HEALTH_PATHS:
             request.get_host()
         return self.get_response(request)
+
+
+class CommonMiddleware(common.CommonMiddleware):
+    """El de Django consulta el host en toda petición, y las sondas admiten cualquiera."""
+
+    def process_request(self, request: HttpRequest) -> HttpResponsePermanentRedirect | None:
+        return None if request.path in HEALTH_PATHS else super().process_request(request)
+
+
+class SecurityHeadersMiddleware:
+    """CSP sin código en línea ni otros dominios, y páginas que no se guardan en caché.
+
+    Los estáticos conservan su propia caché. Lo demás lo pone ``SecurityMiddleware``.
+    """
+
+    POLICY = "; ".join(
+        [
+            "default-src 'none'",
+            "script-src 'self'",
+            "style-src 'self'",
+            "img-src 'self' data:",
+            "font-src 'self'",
+            "connect-src 'self'",
+            "form-action 'self'",
+            "base-uri 'none'",
+            "frame-ancestors 'none'",
+        ]
+    )
+
+    def __init__(self, get_response: GetResponse) -> None:
+        self.get_response = get_response
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        response = self.get_response(request)
+        response.headers.setdefault("Content-Security-Policy", self.POLICY)
+        response.headers.setdefault("Cache-Control", "no-store")
+        return response

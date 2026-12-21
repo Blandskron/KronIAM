@@ -1,0 +1,11 @@
+{% extends "console/base.html" %}
+{% block title %}Sistema{% endblock %}
+{% block content %}
+<h1 id="system-title">Sistema</h1>
+<table class="k-table" aria-labelledby="system-title">
+  <tbody>
+    {% for name, value in facts %}<tr><th scope="row">{{ name }}</th><td>{{ value }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+<p><a href="{% url 'admin:index' %}">Abrir Django Admin</a>, una herramienta de diagnóstico de solo lectura.</p>
+{% endblock %}

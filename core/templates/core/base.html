@@ -1,0 +1,38 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es" class="kron" data-brand="kroniam" data-density="default" data-theme="{{ theme|default:'light' }}"{% if not theme %} data-theme-auto{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · KronIAM</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{% static 'kds/core.css' %}">
+  <link rel="stylesheet" href="{% static 'kds/brands/kroniam.css' %}">
+  <link rel="stylesheet" href="{% static 'kroniam/app.css' %}">
+  <script src="{% static 'kroniam/theme.js' %}"></script>
+</head>
+<body>
+  <a class="app-skip" href="#content">Ir al contenido</a>
+  <header class="k-toolbar">{% block header %}<span class="app-brand">KronIAM</span>{% endblock %}</header>
+  <main id="content" class="k-container" tabindex="-1">
+    {% block main %}
+    <div class="app-narrow app-stack">
+      {% for message in messages %}<p class="k-alert" role="status" data-status="{{ message.tags }}">{{ message }}</p>{% endfor %}
+      {% block content %}{% endblock %}
+    </div>
+    {% endblock %}
+  </main>
+  {% block footer %}
+  <footer class="app-footer">
+    <form method="post" action="{% url 'theme' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.path }}">
+      <fieldset aria-label="Tema">
+        <button class="k-button" data-variant="secondary" name="theme" value="" aria-pressed="{{ theme|yesno:'false,true' }}">Tema del sistema</button>
+        <button class="k-button" data-variant="secondary" name="theme" value="light" aria-pressed="{% if theme == 'light' %}true{% else %}false{% endif %}">Claro</button>
+        <button class="k-button" data-variant="secondary" name="theme" value="dark" aria-pressed="{% if theme == 'dark' %}true{% else %}false{% endif %}">Oscuro</button>
+      </fieldset>
+    </form>
+  </footer>
+  {% endblock %}
+</body>
+</html>

@@ -22,6 +22,10 @@ def readable_errors() -> Iterator[None]:
         raise CommandError("\n".join(error.messages)) from None
     except (ConfigurationError, InstallationError) as error:
         raise CommandError(str(error)) from None
+    except OSError as error:
+        raise CommandError(
+            f"No se puede escribir en el volumen ({type(error).__name__})."
+        ) from None
     except Error as error:
         raise CommandError(
             f"La base de datos no responde o le faltan tablas ({type(error).__name__}). "

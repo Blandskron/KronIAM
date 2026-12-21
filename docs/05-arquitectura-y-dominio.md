@@ -32,7 +32,7 @@ Cada módulo es una carpeta en la raíz del repositorio. `config/` los compone: 
 
 | Módulo | Responsabilidad | Puede depender de |
 |---|---|---|
-| `core` | Configuración, reloj, cifrado, límites de intentos, errores | — |
+| `core` | Configuración, reloj, cifrado, límites de intentos, errores, plantilla base y estáticos | — |
 | `audit` | Eventos | core |
 | `accounts` | Usuario, correo, identidad externa, sesiones | core, audit |
 | `organizations` | Organización, membresía, invitación | core, accounts, audit |
@@ -64,9 +64,9 @@ Reglas:
 | API | DRF 3.18.3 y drf-spectacular 0.30.0 con *sidecar* | Metadatos de PyPI | T2-10 |
 | Contraseñas | Argon2id (`argon2-cffi` 25.1.0) | OWASP | En uso |
 | Cifrado | `cryptography` 51 (AES-256-GCM) | Biblioteca establecida | En uso |
-| Estáticos | WhiteNoise 6.12.0 | Metadatos de PyPI | T1-10 |
+| Estáticos | WhiteNoise 6.12, sin paso de recopilación | Metadatos de PyPI | En uso |
 | Servidor | Gunicorn 27.0.1; sus clasificadores llegan a Python 3.13 | Metadatos de PyPI | T1-12; alternativa Granian |
-| Interfaz | Plantillas Django y KronDesignSystem | [12](12-interfaces-y-documentacion.md) | T1-10 |
+| Interfaz | Plantillas Django y KronDesignSystem | [12](12-interfaces-y-documentacion.md) | En uso |
 
 Las versiones exactas se fijan con archivo de bloqueo y hashes y se comprueban en la CI.
 

@@ -1,0 +1,46 @@
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+from django.http import HttpResponseBase
+from django.test import Client
+from pytest_django import Settings
+
+from accounts.models import User
+from core import instance
+from installation.services import Owner, initialize_from_cli
+
+PASSWORD = "caballo grapa correcto bateria"
+
+
+def get_static(client: Client, path: str) -> HttpResponseBase:
+    """Lee un estático y cierra su archivo."""
+    response = client.get(path)
+    response.close()
+    return response
+
+
+@pytest.fixture
+def volume(tmp_path: Path, settings: Settings) -> Path:
+    """Volumen propio de la prueba, sin inicializar."""
+    settings.KRONIAM = replace(settings.KRONIAM, data_dir=tmp_path)
+    instance.create(settings.KRONIAM)
+    return tmp_path
+
+
+@pytest.fixture
+def owner(db: None, volume: Path) -> User:
+    """Instancia inicializada y su propietario."""
+    return initialize_from_cli(Owner("ana@x.org", PASSWORD, "Ana"))
+
+
+@pytest.fixture
+def person(owner: User) -> User:
+    """Usuario activo sin ningún rol."""
+    return User.objects.create_user("eva@x.org", PASSWORD, status=User.Status.ACTIVE)
+
+
+@pytest.fixture
+def owner_client(client: Client, owner: User) -> Client:
+    client.force_login(owner)
+    return client
