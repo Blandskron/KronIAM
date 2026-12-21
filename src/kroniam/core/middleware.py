@@ -1,0 +1,100 @@
+import logging
+import time
+import uuid
+from collections.abc import Callable
+from ipaddress import ip_address
+
+from django.conf import settings
+from django.http import HttpRequest, HttpResponse
+
+from kroniam.core.config import Network, is_trusted
+from kroniam.core.logs import request_id
+
+type GetResponse = Callable[[HttpRequest], HttpResponse]
+
+logger = logging.getLogger("kroniam.request")
+
+HEALTH_PATHS = frozenset({"/health/live", "/health/ready"})
+
+
+class ProxyHeadersMiddleware:
+    """Descarta las cabeceras de reenvío salvo las de un proxy declarado.
+
+    Debe ser el primero: los demás leen ``REMOTE_ADDR`` y el esquema ya resueltos.
+    ``X-Forwarded-Host`` se descarta siempre (ADR-12).
+    """
+
+    def __init__(self, get_response: GetResponse) -> None:
+        self.get_response = get_response
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        networks: tuple[Network, ...] = settings.KRONIAM.trusted_proxies
+        meta = request.META
+        forwarded_for = meta.get("HTTP_X_FORWARDED_FOR", "")
+        proto = meta.get("HTTP_X_FORWARDED_PROTO", "").split(",")[-1].strip().lower()
+        for name in [n for n in meta if n.startswith(("HTTP_X_FORWARDED_", "HTTP_FORWARDED"))]:
+            del meta[name]
+
+        if is_trusted(meta.get("REMOTE_ADDR", ""), networks):
+            if proto in {"http", "https"}:
+                meta["HTTP_X_FORWARDED_PROTO"] = proto
+            meta["REMOTE_ADDR"] = self._client(meta["REMOTE_ADDR"], forwarded_for, networks)
+        return self.get_response(request)
+
+    @staticmethod
+    def _client(peer: str, forwarded_for: str, networks: tuple[Network, ...]) -> str:
+        """Primera dirección no fiable desde la derecha; lo anterior lo pudo escribir el cliente."""
+        client = peer
+        for item in reversed(forwarded_for.split(",")):
+            try:
+                client = str(ip_address(item.strip()))
+            except ValueError:
+                break
+            if not is_trusted(client, networks):
+                break
+        return client
+
+
+class RequestLogMiddleware:
+    """Una línea por petición, sin ruta literal, consulta, cabeceras ni cuerpo."""
+
+    def __init__(self, get_response: GetResponse) -> None:
+        self.get_response = get_response
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        identifier = uuid.uuid4().hex
+        token = request_id.set(identifier)
+        start = time.perf_counter()
+        try:
+            response = self.get_response(request)
+            match = request.resolver_match
+            logger.info(
+                "Petición atendida",
+                extra={
+                    "method": request.method,
+                    "route": match.route if match else None,
+                    "status_code": response.status_code,
+                    "duration_ms": round((time.perf_counter() - start) * 1000, 1),
+                    "client": request.META.get("REMOTE_ADDR"),
+                },
+            )
+        finally:
+            request_id.reset(token)
+        response["X-Request-ID"] = identifier
+        return response
+
+
+class HostMiddleware:
+    """Rechaza con 400 los hosts desconocidos, aunque la vista no consulte el host.
+
+    Las sondas de salud quedan fuera: los orquestadores llaman por IP y su
+    respuesta no depende del host.
+    """
+
+    def __init__(self, get_response: GetResponse) -> None:
+        self.get_response = get_response
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        if request.path not in HEALTH_PATHS:
+            request.get_host()
+        return self.get_response(request)

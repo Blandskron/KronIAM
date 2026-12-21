@@ -52,7 +52,7 @@ target-version = "py314"
 select = ["B", "DJ", "E", "F", "I", "PT", "RUF", "S", "SIM", "UP", "W"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S603"]
+"tests/**" = ["S101", "S105", "S603"]
 
 [tool.mypy]
 files = ["src", "tests"]

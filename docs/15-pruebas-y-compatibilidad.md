@@ -1,6 +1,6 @@
 # 15. Pruebas y compatibilidad
 
-Estado: `PROPUESTA`. Solo existen las pruebas del esqueleto (T1-01): arranque, reglas de dependencias y motores.
+Estado: `PROPUESTA`. Existen las pruebas del esqueleto (T1-01) y de configuración, registros y salud (T1-02).
 
 ## Tipos de evidencia
 
@@ -66,11 +66,11 @@ Solo pasa a "Probado" con enlace a su ejecución.
 
 | Componente | Objetivo | Estado |
 |---|---|---|
-| Python | 3.14 | Esqueleto probado en Windows (T1-01) |
+| Python | 3.14 | Código actual probado en Windows; esqueleto, también en Linux |
 | Django | 5.2 LTS | Esqueleto probado con 5.2.20 (T1-01) |
 | Django | 6.2 LTS | Futuro (T8-12) |
 | SQLite | La incluida en la imagen | Imagen sin probar; esqueleto probado con la de Python |
-| PostgreSQL | 19 y 18, las dos últimas al empezar T1-01 | Esqueleto probado en 18.3; 19 pendiente de la CI |
+| PostgreSQL | 19 y 18, las dos últimas al empezar T1-01 | Código actual probado en 18.3; esqueleto, en 18 y 19 por la CI |
 | Arquitectura | `linux/amd64` | Sin probar |
 | Arquitectura | `linux/arm64` | Sin compromiso |
 | DOT | 3.4.2 | Declara Django 4.2-6.0 y Python 3.10-3.14 |

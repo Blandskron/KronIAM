@@ -1,6 +1,6 @@
 # 09. Imagen, persistencia y operación
 
-Estado: `PROPUESTA`. No se ha construido ninguna imagen. En este equipo hay cliente Docker 29.9.3; no se comprobó el motor.
+Estado: `PROPUESTA`, salvo la configuración, los registros y la salud, que tienen código (T1-02). No se ha construido ninguna imagen. En este equipo hay cliente Docker 29.9.3; no se comprobó el motor.
 
 ## Seis conceptos distintos
 
@@ -23,12 +23,27 @@ Estado: `PROPUESTA`. No se ha construido ninguna imagen. En este equipo hay clie
 
 **Trampa habitual:** si la aplicación cliente vive en otro contenedor, `localhost:8080` es ella misma. Navegador y servidor deben ver el mismo issuer. T3-08 debe resolverlo y probarlo en la guía local.
 
+## Variables
+
+Cada una admite también la forma `*_FILE`, con la ruta de un archivo montado. Definir ambas impide arrancar. Una variable vacía cuenta como no definida.
+
+| Variable | Por defecto | Contenido |
+|---|---|---|
+| `KRONIAM_PROFILE` | `local` | `local` o `production` |
+| `KRONIAM_PUBLIC_URL` | Sin definir | Esquema, host y puerto, sin ruta. Obligatoria en producción |
+| `KRONIAM_DATABASE_URL` | SQLite en el directorio de datos | `postgresql://usuario:clave@host:puerto/base`. Admite `sslmode`, `sslrootcert`, `sslcert`, `sslkey` y `connect_timeout` |
+| `KRONIAM_DATA_DIR` | `/data` | Directorio persistente |
+| `KRONIAM_TRUSTED_PROXIES` | Ninguno | IP o redes CIDR separadas por comas |
+| `KRONIAM_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` o `ERROR` |
+
+El arranque informa de todos los problemas juntos y no repite los valores.
+
 ## Hosts, orígenes y proxies
 
 - Hosts admitidos: el de la URL pública. Mientras esta sea local, también `localhost`, `127.0.0.1` y `[::1]`.
-- Antes de inicializar, acceder por otro nombre o IP exige `KRONIAM_PUBLIC_URL`. Un host no permitido recibe 400.
+- Antes de inicializar, acceder por otro nombre o IP exige `KRONIAM_PUBLIC_URL`. Un host no permitido recibe 400. Las sondas `/health/*` responden con cualquier host, porque los orquestadores llaman por IP.
 - Nunca `*` en hosts, CORS ni orígenes de confianza.
-- `X-Forwarded-*` se descarta salvo que la conexión venga de `KRONIAM_TRUSTED_PROXIES`. Tres referencias confían siempre en `X-Forwarded-Proto`.
+- `X-Forwarded-*` se descarta salvo que la conexión venga de `KRONIAM_TRUSTED_PROXIES`. `X-Forwarded-Host` se descarta siempre. De `X-Forwarded-For` vale la primera dirección no fiable desde la derecha. Tres referencias confían siempre en `X-Forwarded-Proto`.
 - HTTP solo se admite con URL pública local. Cualquier otra exige `https://`, o el arranque falla con explicación.
 
 ## La imagen
@@ -39,7 +54,7 @@ Estado: `PROPUESTA`. No se ha construido ninguna imagen. En este equipo hay clie
 | Construcción | Multietapa; base Python 3.14 *slim* fijada por digest | T1-12 |
 | Usuario | UID fijo sin privilegios; solo lectura salvo `/data` y `/tmp` | T1-12 |
 | Parada | SIGTERM, terminar peticiones, salir en 30 s | T1-12 |
-| Registros | JSON por salida estándar, sin secretos ni cuerpos | T1-02 |
+| Registros | JSON por salida estándar, sin secretos ni cuerpos. Una línea por petición, con el patrón de la ruta y no la ruta real | T1-02 |
 | Etiquetas | `0.1.0` inmutable; `0.1` y `latest` móviles. La guía usa la completa | T1-15 |
 | Arquitecturas | `linux/amd64`. `linux/arm64` se anuncia solo si pasa su prueba de arranque | T1-15 |
 
@@ -90,7 +105,7 @@ La consola indica siempre el perfil activo. Con `KRONIAM_PROFILE=production`, el
 Orden: comprobar configuración, cargar o crear claves, esperar a la base con límite, migrar con un solo ejecutor y servir.
 
 - `/health/live`: el proceso responde.
-- `/health/ready`: base accesible, migraciones al día y claves cargadas. No depende de correo ni proveedores.
+- `/health/ready`: base accesible, migraciones al día y claves cargadas (esto último, desde T1-03). El fallo se explica en los registros, no en la respuesta. No depende de correo ni proveedores.
 - `KRONIAM_AUTO_MIGRATE=false` permite migrar como paso aparte.
 - Un binario más antiguo que la base se niega a arrancar.
 
