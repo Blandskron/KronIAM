@@ -1,6 +1,6 @@
 # 15. Pruebas y compatibilidad
 
-Estado: `PROPUESTA`. Existen las pruebas del esqueleto (T1-01) de configuración, registros y salud (T1-02), y de usuario, organización y roles (T1-04).
+Estado: `PROPUESTA`. Existen las pruebas del esqueleto (T1-01) de configuración, registros y salud (T1-02), de claves y cifrado (T1-03), y de usuario, organización y roles (T1-04).
 
 ## Tipos de evidencia
 

@@ -26,7 +26,7 @@ ALLOWED: dict[str, set[str]] = {
 }
 
 # Paquetes externos admitidos. Todo lo demás se rechaza.
-THIRD_PARTY = {"django", "psycopg"}
+THIRD_PARTY = {"cryptography", "django", "psycopg"}
 
 
 def _dynamic_import(node: ast.Call) -> str | None:

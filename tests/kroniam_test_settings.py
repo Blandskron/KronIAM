@@ -1,11 +1,24 @@
 """Configuración de la suite. ``KRONIAM_TEST_DB`` elige ``sqlite`` o ``postgresql``."""
 
+import atexit
 import os
 import secrets
+import shutil
+import tempfile
 
-from kroniam.settings import *  # noqa: F403
+from kroniam.core.crypto import Key
 
-SECRET_KEY = secrets.token_urlsafe(50)
+# Directorio y claves de usar y tirar: la suite nunca toca una instalación real.
+_data = tempfile.mkdtemp(prefix="kroniam-test-")
+atexit.register(shutil.rmtree, _data, ignore_errors=True)
+for _name in [name for name in os.environ if name.startswith("KRONIAM_")]:
+    if _name != "KRONIAM_TEST_DB":
+        del os.environ[_name]
+os.environ["KRONIAM_DATA_DIR"] = _data
+os.environ["KRONIAM_MASTER_KEY"] = Key.generate().encode()
+os.environ["KRONIAM_SECRET_KEY"] = secrets.token_urlsafe(64)
+
+from kroniam.settings import *  # noqa: E402, F403
 
 TEST_DB = os.environ.get("KRONIAM_TEST_DB", "sqlite")
 

@@ -63,6 +63,7 @@ Reglas:
 | Cuentas, MFA, social | django-allauth 65.23.2 | [MFA](https://docs.allauth.org/en/latest/mfa/introduction.html) | T2-02, T4-01 |
 | API | DRF 3.18.3 y drf-spectacular 0.30.0 con *sidecar* | Metadatos de PyPI | T2-10 |
 | Contraseñas | Argon2id (`argon2-cffi` 25.1.0) | OWASP | T1-04 |
+| Cifrado | `cryptography` 51 (AES-256-GCM) | Biblioteca establecida | T1-03 |
 | Estáticos | WhiteNoise 6.12.0 | Metadatos de PyPI | T1-10 |
 | Servidor | Gunicorn 27.0.1; sus clasificadores llegan a Python 3.13 | Metadatos de PyPI | T1-12; alternativa Granian |
 | Interfaz | Plantillas Django y KronDesignSystem | [12](12-interfaces-y-documentacion.md) | T1-10 |

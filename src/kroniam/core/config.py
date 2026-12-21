@@ -46,6 +46,8 @@ class Config:
     trusted_proxies: tuple[Network, ...]
     log_level: str
     database: dict[str, Any] = field(repr=False)
+    master_key: str | None = field(repr=False)
+    secret_key: str | None = field(repr=False)
 
 
 def _read(env: Mapping[str, str], name: str) -> str | None:
@@ -184,6 +186,8 @@ def load(env: Mapping[str, str]) -> Config:
     found = len(problems)
     database = get("KRONIAM_DATABASE_URL", lambda v: _database(v, data_dir), dict[str, Any]())
     database_is_valid = len(problems) == found
+    master_key = get("KRONIAM_MASTER_KEY", lambda v: v, None)
+    secret_key = get("KRONIAM_SECRET_KEY", lambda v: v, None)
 
     if profile is Profile.PRODUCTION:
         if url_is_valid and not (public_url or "").startswith("https://"):
@@ -194,7 +198,17 @@ def load(env: Mapping[str, str]) -> Config:
         raise ConfigurationError(problems)
 
     allowed_hosts = LOCAL_HOSTS if host is None or host in LOCAL_HOSTS else (host,)
-    return Config(profile, data_dir, public_url, allowed_hosts, proxies, log_level, database)
+    return Config(
+        profile=profile,
+        data_dir=data_dir,
+        public_url=public_url,
+        allowed_hosts=allowed_hosts,
+        trusted_proxies=proxies,
+        log_level=log_level,
+        database=database,
+        master_key=master_key,
+        secret_key=secret_key,
+    )
 
 
 def is_trusted(address: str, networks: tuple[Network, ...]) -> bool:

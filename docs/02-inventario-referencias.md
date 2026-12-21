@@ -117,7 +117,7 @@ No repetir: credenciales por defecto `admin/admin1234` en [docker-compose.yml](h
 - El contexto de construcción será una lista de permitidos que solo incluye el producto ([imagen](09-imagen-y-operacion.md#contexto-de-construcción)); T1-13 lo comprueba.
 - Si el propietario confirma que algún despliegue la usó: generar un par nuevo, desplegar la pública nueva junto a la antigua, firmar con la nueva, retirar la antigua al caducar los tokens, invalidar sesiones y registrar la fecha. Borrarla del árbol **no** la revoca.
 
-**Hallazgo adicional:** en este equipo existen, ignorados por Git, `auth-1/keys/jwt_private.pem` (otra clave), su pública y `auth-1/db.sqlite3`, que no tiene tablas. Nunca se mostró su contenido. Al retirar las referencias se borró la base, de 0 bytes; el par de claves sigue en el equipo, ignorado por Git, hasta que el propietario decida. No están en el repositorio, pero entrarían en una imagen con `COPY . .`.
+**Hallazgo adicional:** en este equipo existían, ignorados por Git, otro par de claves en `auth-1/keys/` y una base vacía. Nunca se mostró su contenido. El propietario confirmó que no se usaban y se borraron el 2026-12-20.
 
 ## 7. `oauth2-jwt-django-main/`
 

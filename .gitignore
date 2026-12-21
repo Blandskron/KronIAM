@@ -222,6 +222,6 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# KronIAM: claves locales de una referencia retirada, y cualquier clave privada
-/auth-1/
+# KronIAM: claves de instancia y claves privadas
 *.pem
+*.key

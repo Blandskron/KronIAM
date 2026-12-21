@@ -44,6 +44,8 @@ def test_valid_production() -> None:
         "KRONIAM_TRUSTED_PROXIES",
         "KRONIAM_LOG_LEVEL",
         "KRONIAM_DATA_DIR",
+        "KRONIAM_MASTER_KEY",
+        "KRONIAM_SECRET_KEY",
     ],
 )
 def test_value_and_file_together_are_rejected(name: str) -> None:
@@ -174,7 +176,8 @@ def test_all_problems_are_reported_together() -> None:
     assert len(problems(env)) == 3
 
 
-def test_representation_hides_the_database() -> None:
-    config: Config = load(PRODUCTION)
+def test_representation_hides_secrets() -> None:
+    secrets = {"KRONIAM_MASTER_KEY": "centinela", "KRONIAM_SECRET_KEY": "centinela"}
+    config: Config = load(PRODUCTION | secrets)
 
     assert "centinela" not in repr(config)

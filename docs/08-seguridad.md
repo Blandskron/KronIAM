@@ -56,7 +56,7 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 
 **Claves de firma.** RS256, 3072 bits. La nueva se publica antes de firmar y la antigua se conserva hasta que caduque lo firmado. En v1 rotar es `kroniam keys rotate` y reiniciar. Ante una fuga, un modo de emergencia retira la anterior de inmediato.
 
-**Secretos.** Clave maestra en `/data/keys` o montada. Cifrado autenticado de una biblioteca establecida, con identificador de clave en cada valor. De los secretos de cliente y claves de API solo se guardan el hash y un prefijo visible. Las claves de API son aleatorias de 256 bits, así que basta un hash rápido; las contraseñas no.
+**Secretos.** Clave maestra en `/data/keys` o montada. Cifrado AES-256-GCM de `cryptography`, con identificador de clave en cada valor y ligado a su campo: copiado a otro, no se descifra ([crypto.py](../src/kroniam/core/crypto.py)). De los secretos de cliente y claves de API solo se guardan el hash y un prefijo visible. Las claves de API son aleatorias de 256 bits, así que basta un hash rápido; las contraseñas no.
 
 **MFA.** Alta con reautenticación. Diez códigos de recuperación de un uso, mostrados una vez. Un administrador puede retirar el MFA de otro: cierra sus sesiones, le avisa y queda auditado. Un TOTP no se acepta dos veces; el registro está en la base, no en la memoria del proceso.
 

@@ -1,15 +1,19 @@
-"""Ajustes de Django derivados de la configuración validada.
-
-T1-03 aporta ``SECRET_KEY``. Hasta entonces queda sin definir a propósito: lo que
-la necesite falla en lugar de usar un valor conocido.
-"""
+"""Ajustes de Django derivados de la configuración validada."""
 
 import os
 
+from kroniam.core import keys
 from kroniam.core.config import load
 from kroniam.core.logs import logging_config
 
 KRONIAM = load(os.environ)
+
+# Sin claves, SECRET_KEY queda sin definir a propósito: lo que la necesite falla en
+# lugar de usar un valor conocido. Las crea ``kroniam migrate``.
+KRONIAM_KEYS = keys.load(KRONIAM)
+if KRONIAM_KEYS is not None:
+    SECRET_KEY = KRONIAM_KEYS.secret
+    SECRET_KEY_FALLBACKS = list(KRONIAM_KEYS.secret_fallbacks)
 
 DEBUG = False
 ALLOWED_HOSTS = list(KRONIAM.allowed_hosts)

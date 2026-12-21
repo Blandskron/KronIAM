@@ -3,6 +3,7 @@
 import http.client
 import json
 import os
+import shutil
 import socket
 import sqlite3
 import subprocess
@@ -13,6 +14,9 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 
 import pytest
+
+from kroniam.core import keys
+from kroniam.core.config import load
 
 SENTINEL = "centinela-91bc"
 SERVE = """
@@ -68,16 +72,65 @@ def server(log: Path, **extra: str) -> Iterator[int]:
             process.wait(10)
 
 
+def create_keys(folder: Path) -> None:
+    keys.ensure(load({"KRONIAM_DATA_DIR": str(folder)}), lambda: False)
+
+
+def migrate(*arguments: str, **extra: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-m", "kroniam", "migrate", "--verbosity", "0", *arguments],
+        env=environment(**extra),
+        capture_output=True,
+        encoding="utf-8",
+        timeout=60,
+    )
+
+
+def test_server_does_not_start_without_keys(tmp_path: Path) -> None:
+    result = subprocess.run(
+        [sys.executable, "-c", "import kroniam.wsgi"],
+        env=environment(KRONIAM_DATA_DIR=str(tmp_path)),
+        capture_output=True,
+        encoding="utf-8",
+        timeout=60,
+    )
+
+    assert result.returncode != 0
+    assert "Faltan las claves de la instancia" in result.stderr
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_lost_keys_are_not_replaced(tmp_path: Path) -> None:
+    data = {"KRONIAM_DATA_DIR": str(tmp_path)}
+    assert migrate(**data).returncode == 0
+    assert migrate(**data).returncode == 0
+    shutil.rmtree(tmp_path / "keys")
+    (tmp_path / "instance.json").unlink()
+
+    result = migrate(**data)
+
+    assert result.returncode != 0
+    assert "falta alguna de sus claves" in result.stderr
+    assert not (tmp_path / "keys").exists()
+
+
+def test_unreachable_database_creates_no_keys(tmp_path: Path) -> None:
+    url = f"postgresql://u:{SENTINEL}@127.0.0.1:{free_port()}/d"
+
+    result = migrate(KRONIAM_DATA_DIR=str(tmp_path), KRONIAM_DATABASE_URL=url)
+
+    assert result.returncode != 0
+    assert "Base de datos inaccesible" in result.stderr
+    assert SENTINEL not in result.stderr
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_ready_after_migrating_and_sqlite_uses_wal(tmp_path: Path) -> None:
     data = {"KRONIAM_DATA_DIR": str(tmp_path)}
+    create_keys(tmp_path)
     with server(tmp_path / "log", **data) as port:
         assert get(port, "/health/ready") == 503
-        subprocess.run(
-            [sys.executable, "-m", "kroniam", "migrate", "--verbosity", "0"],
-            env=environment(**data),
-            check=True,
-            timeout=60,
-        )
+        assert migrate(**data).returncode == 0
         assert get(port, "/health/ready") == 200
 
     with closing(sqlite3.connect(tmp_path / "kroniam.sqlite3")) as database:
@@ -86,8 +139,11 @@ def test_ready_after_migrating_and_sqlite_uses_wal(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("engine", ["sqlite", "postgresql"])
 def test_without_database_live_is_200_and_ready_503(tmp_path: Path, engine: str) -> None:
-    extra = {"KRONIAM_DATA_DIR": str(tmp_path / "ausente")}
-    if engine == "postgresql":
+    extra = {"KRONIAM_DATA_DIR": str(tmp_path)}
+    create_keys(tmp_path)
+    if engine == "sqlite":
+        (tmp_path / "kroniam.sqlite3").mkdir()
+    else:
         url = f"postgresql://u:{SENTINEL}@127.0.0.1:{free_port()}/d"
         extra["KRONIAM_DATABASE_URL"] = url
     log = tmp_path / "log"
@@ -103,6 +159,7 @@ def test_without_database_live_is_200_and_ready_503(tmp_path: Path, engine: str)
 
 def test_logs_are_json_without_secrets(tmp_path: Path) -> None:
     log = tmp_path / "log"
+    create_keys(tmp_path)
 
     with server(log, KRONIAM_DATA_DIR=str(tmp_path), KRONIAM_LOG_LEVEL="DEBUG") as port:
         secrets = {"Authorization": f"Bearer {SENTINEL}", "Cookie": f"sessionid={SENTINEL}"}

@@ -107,6 +107,11 @@ def test_ready_fails_with_pending_migrations() -> None:
         assert Client().get("/health/ready").status_code == 503
 
 
+@override_settings(KRONIAM_KEYS=None)
+def test_ready_fails_without_keys() -> None:
+    assert Client().get("/health/ready").status_code == 503
+
+
 def test_ready_does_not_explain_the_failure() -> None:
     with patch("kroniam.core.health.MigrationExecutor", side_effect=OperationalError("db.interna")):
         response = Client().get("/health/ready")

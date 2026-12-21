@@ -1,6 +1,6 @@
 # 09. Imagen, persistencia y operación
 
-Estado: `PROPUESTA`, salvo la configuración, los registros y la salud, que tienen código (T1-02). No se ha construido ninguna imagen. En este equipo hay cliente Docker 29.9.3; no se comprobó el motor.
+Estado: `PROPUESTA`, salvo la configuración, los registros, la salud (T1-02) y las claves (T1-03), que tienen código. No se ha construido ninguna imagen. En este equipo hay cliente Docker 29.9.3; no se comprobó el motor.
 
 ## Seis conceptos distintos
 
@@ -34,6 +34,8 @@ Cada una admite también la forma `*_FILE`, con la ruta de un archivo montado. D
 | `KRONIAM_DATABASE_URL` | SQLite en el directorio de datos | `postgresql://usuario:clave@host:puerto/base`. Admite `sslmode`, `sslrootcert`, `sslcert`, `sslkey` y `connect_timeout` |
 | `KRONIAM_DATA_DIR` | `/data` | Directorio persistente |
 | `KRONIAM_TRUSTED_PROXIES` | Ninguno | IP o redes CIDR separadas por comas |
+| `KRONIAM_MASTER_KEY` | Archivo del volumen | Clave maestra: 32 bytes en base64 (`openssl rand -base64 32`). Mejor montada con `_FILE` |
+| `KRONIAM_SECRET_KEY` | Archivo del volumen | Clave de Django: 50 caracteres o más (`openssl rand -base64 48`). Mejor montada con `_FILE` |
 | `KRONIAM_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` o `ERROR` |
 
 El arranque informa de todos los problemas juntos y no repite los valores.
@@ -60,7 +62,7 @@ El arranque informa de todos los problemas juntos y no repite los valores.
 
 ### Contexto de construcción
 
-`.dockerignore` empieza por `*` y solo readmite `src/`, `pyproject.toml`, el archivo de bloqueo, `LICENSE` y los activos necesarios. Así **no entran** las referencias, `jwt_private.pem`, `auth-1/db.sqlite3` ni `.env`. T1-13 inspecciona la imagen final y falla si encuentra una clave privada o una carpeta de referencia.
+`.dockerignore` empieza por `*` y solo readmite `src/`, `pyproject.toml`, el archivo de bloqueo, `LICENSE` y los activos necesarios. Así **no entran** claves, bases locales ni `.env`. T1-13 inspecciona la imagen final y falla si encuentra alguno.
 
 ### Cadena de suministro
 
@@ -71,11 +73,16 @@ SBOM en formato SPDX o CycloneDX y análisis de dependencias en cada cambio. Pro
 ```text
 /data
 ├── kroniam.sqlite3      solo en el perfil local
-├── keys/                clave maestra, SECRET_KEY y claves de firma (0600)
+├── keys/                0700; archivos 0600
+│   ├── master.key       cifra los secretos guardados en la base
+│   └── secret.key       SECRET_KEY de Django
 └── instance.json        identidad de instancia y marcador, sin secretos
 ```
 
-- Los secretos se generan en el primer arranque y son únicos por instalación. Se crean con apertura exclusiva: dos procesos simultáneos no generan dos claves.
+- Los secretos se generan una vez, justo antes de crear las tablas, y son únicos por instalación. Cada archivo aparece completo o no aparece, así que dos procesos simultáneos terminan con la misma clave.
+- Si hay tablas o `instance.json` y falta una clave, se ha perdido: KronIAM no arranca ni genera otra. Si la base no responde, tampoco crea nada.
+- **Rotar:** añadir la clave nueva en la primera línea del archivo y reiniciar. La primera cifra; las demás solo leen. No se retira la antigua hasta volver a cifrar lo que la usa.
+- Un archivo de claves del volumen accesible para cualquier usuario impide arrancar.
 - Sin volumen, los datos se pierden al eliminar el contenedor. La consola avisa cuando puede detectarlo y la guía siempre incluye `-v`.
 - Con PostgreSQL, `/data/keys` sigue siendo necesario salvo que las claves se monten.
 
@@ -102,10 +109,10 @@ La consola indica siempre el perfil activo. Con `KRONIAM_PROFILE=production`, el
 
 ## Arranque, salud y migraciones
 
-Orden: comprobar configuración, cargar o crear claves, esperar a la base con límite, migrar con un solo ejecutor y servir.
+Orden: comprobar configuración, esperar a la base con límite, cargar o crear claves, migrar con un solo ejecutor y servir. La base va antes que las claves porque solo ella dice si la instalación es nueva. `kroniam migrate` ya hace los pasos de claves y migración; el servidor no arranca sin claves.
 
 - `/health/live`: el proceso responde.
-- `/health/ready`: base accesible, migraciones al día y claves cargadas (esto último, desde T1-03). El fallo se explica en los registros, no en la respuesta. No depende de correo ni proveedores.
+- `/health/ready`: base accesible, migraciones al día y claves cargadas. El fallo se explica en los registros, no en la respuesta. No depende de correo ni proveedores.
 - `KRONIAM_AUTO_MIGRATE=false` permite migrar como paso aparte.
 - Un binario más antiguo que la base se niega a arrancar.
 

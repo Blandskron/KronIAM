@@ -2,6 +2,7 @@
 
 import logging
 
+from django.conf import settings
 from django.db import Error, connection
 from django.db.migrations.executor import MigrationExecutor
 from django.http import HttpRequest, JsonResponse
@@ -27,6 +28,8 @@ def ready(request: HttpRequest) -> JsonResponse:
 
 
 def _problem() -> str | None:
+    if settings.KRONIAM_KEYS is None:
+        return "claves no cargadas"
     try:
         executor = MigrationExecutor(connection)
         if executor.migration_plan(executor.loader.graph.leaf_nodes()):

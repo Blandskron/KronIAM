@@ -6,7 +6,6 @@ KronIAM está en diseño. Empieza por [docs/ESTADO.md](docs/ESTADO.md); el índi
 
 - **Producto:** `src/kroniam/`, `tests/`, `docs/` y los archivos de la raíz.
 - **Referencias:** se retiraron del árbol el 2026-12-20. Lo aprendido está en [docs/02-inventario-referencias.md](docs/02-inventario-referencias.md) y el código, en el commit `9443bb1`. No se reincorporan ni se importan.
-- `auth-1/keys/` puede existir en el equipo del propietario, ignorada por Git: no se lee, no se usa y no se borra sin su permiso.
 
 ## Trabajo
 
@@ -29,6 +28,7 @@ uv run ruff format && uv run ruff check && uv run mypy
 ```
 
 - La dirección de las dependencias entre módulos está en `tests/architecture.py`. Un módulo o paquete externo nuevo se añade allí y en `docs/05-arquitectura-y-dominio.md`.
+- El servidor exige claves: `KRONIAM_DATA_DIR=<carpeta existente> uv run kroniam migrate` las crea junto con la base. Las pruebas usan un directorio temporal.
 - `django.contrib.admin` no está instalado. No existe `create_superuser`: el propietario solo nace en la inicialización (T1-07).
 
 ## Seguridad
