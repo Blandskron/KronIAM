@@ -58,7 +58,10 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 
 ## ADR-06
 
-**allauth para cuentas, MFA y proveedores sociales.** `account` en E2; `mfa` y `socialaccount` en E4.
+**allauth para MFA y proveedores sociales, en E4.** El acceso con contraseña y el ciclo de vida de la cuenta son propios.
+
+- **Cambio del 2026-12-21:** `allauth.account` estaba previsto para E2. Al llegar, el acceso, los límites, los enlaces de un uso y la auditoría ya existían desde E1 sobre las piezas de Django. Instalarlo habría añadido un segundo camino de acceso y otra tabla de correos sin función nueva.
+- **Consecuencia:** `mfa` y `socialaccount` necesitan `account` instalado. T4-01 comprueba que conviva con el acceso propio, o decide cuál queda.
 
 - **Porque** cubre los flujos con mantenimiento activo y trae desactivada la autenticación social por correo (`SOCIALACCOUNT_EMAIL_AUTHENTICATION`).
 - **Descartado:** Authlib con vínculo propio, como en `auth-google-django`; MFA propio, como en `auth-1`.

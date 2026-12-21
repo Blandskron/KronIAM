@@ -74,7 +74,7 @@ El intento se cuenta antes y en una transacción aparte, para que el aborto no l
 | Base inaccesible | 503; nunca se interpreta como "sin inicializar" |
 | Base y volumen nuevos | Es una instalación nueva: pide código |
 
-Crear usuarios por registro, invitación o proveedor social **nunca** concede roles de plataforma, tampoco al primero. Lo comprueba una prueba específica.
+Crear usuarios por registro, invitación o proveedor social **nunca** concede roles de plataforma, tampoco al primero. Lo comprueba [test_people.py](../tests/test_people.py). Solo otro propietario lo concede, desde la ficha de la persona.
 
 ## Alternativa por línea de comandos
 

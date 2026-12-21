@@ -1,0 +1,35 @@
+{% extends "console/base.html" %}
+{% block title %}Personas{% endblock %}
+{% block content %}
+<h1 id="people-title">Personas</h1>
+<div class="k-row">
+  <form class="k-row" role="search">
+    <input class="k-input app-search" type="search" name="q" value="{{ search }}" aria-label="Buscar por correo o nombre" placeholder="Correo o nombre">
+    <button class="k-button" data-variant="secondary">Buscar</button>
+  </form>
+  {% if can_manage %}<a class="k-button" href="{% url 'people-new' %}">Añadir persona</a>{% endif %}
+</div>
+{% if page.object_list %}
+<table class="k-table app-wrap" aria-labelledby="people-title">
+  <thead><tr><th scope="col">Correo</th><th scope="col">Nombre</th><th scope="col">Estado</th></tr></thead>
+  <tbody>
+    {% for person in page %}
+    <tr>
+      <td><a href="{% url 'person' person.pk %}">{{ person.email }}</a></td>
+      <td>{{ person.display_name|default:"—" }}</td>
+      <td>{{ person.get_status_display }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>Nadie coincide con «{{ search }}».</p>
+{% endif %}
+{% if page.has_other_pages %}
+<nav class="k-row" aria-label="Páginas">
+  {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">Anterior</a>{% endif %}
+  <span>Página {{ page.number }} de {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">Siguiente</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

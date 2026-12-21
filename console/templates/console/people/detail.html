@@ -1,0 +1,45 @@
+{% extends "console/base.html" %}
+{% block title %}{{ person.email }}{% endblock %}
+{% block content %}
+<h1 class="app-wrap">{{ person.display_name|default:person.email }}</h1>
+<table class="k-table app-wrap" aria-label="Datos">
+  <tbody>
+    <tr><th scope="row">Correo</th><td>{{ person.email }}</td></tr>
+    <tr><th scope="row">Estado</th><td>{{ person.get_status_display }}</td></tr>
+    <tr><th scope="row">Alta</th><td>{{ person.created_at|date:"Y-m-d H:i" }} UTC</td></tr>
+    <tr><th scope="row">Último acceso</th><td>{% if person.last_login %}{{ person.last_login|date:"Y-m-d H:i" }} UTC{% else %}Nunca{% endif %}</td></tr>
+    <tr><th scope="row">Identificador</th><td>{{ person.pk }}</td></tr>
+  </tbody>
+</table>
+<section class="k-card k-stack" aria-labelledby="roles-title">
+  <h2 id="roles-title">Roles</h2>
+  {% for assignment, can_revoke in roles %}
+  <form class="k-row" method="post" action="{% url 'person-role-revoke' person.pk assignment.pk %}">
+    {% csrf_token %}
+    <span>{{ assignment.role.name }}{% if assignment.organization %} · {{ assignment.organization.name }}{% endif %}{% if assignment.expires_at %} · hasta {{ assignment.expires_at|date:"Y-m-d H:i" }} UTC{% endif %}</span>
+    {% if can_revoke %}<button class="k-button" data-variant="secondary" aria-label="Retirar {{ assignment.role.name }}">Retirar</button>{% endif %}
+  </form>
+  {% empty %}<p>Ninguno. Puede entrar, pero no ve la consola.</p>{% endfor %}
+  {% if form %}
+  <form class="k-stack" method="post" action="{% url 'person-roles' person.pk %}">
+    {% csrf_token %}
+    {{ form }}
+    <button class="k-button" data-variant="secondary">Conceder rol</button>
+  </form>
+  {% endif %}
+</section>
+{% if can_manage %}
+<section class="k-card k-stack" aria-labelledby="account-title">
+  <h2 id="account-title">Cuenta</h2>
+  <div class="k-row">
+    {% if person.status == "suspended" %}
+    <form method="post" action="{% url 'person-reactivate' person.pk %}">{% csrf_token %}<button class="k-button" data-variant="secondary">Reactivar</button></form>
+    {% else %}
+    <form method="post" action="{% url 'person-link' person.pk %}">{% csrf_token %}<button class="k-button" data-variant="secondary">Crear enlace de contraseña</button></form>
+    {% if not is_self %}<form method="post" action="{% url 'person-suspend' person.pk %}">{% csrf_token %}<button class="k-button" data-variant="secondary">Suspender</button></form>{% endif %}
+    {% endif %}
+    {% if not is_self %}<a href="{% url 'person-delete' person.pk %}">Dar de baja</a>{% endif %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

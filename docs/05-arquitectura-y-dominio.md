@@ -60,7 +60,7 @@ Reglas:
 | Python | 3.14 | [Correcciones activas, soporte hasta 2030-10](https://devguide.python.org/versions/); Agnara exige ≥ 3.14 | En uso |
 | Django | 5.2 LTS (5.2.20 al consultar) | [Soporte hasta abril de 2028](https://www.djangoproject.com/download/); [Python 3.14 desde 5.2.8](https://docs.djangoproject.com/en/5.2/faq/install/) | En uso |
 | Proveedor OIDC | django-oauth-toolkit 3.4.2 | [Cambios 3.4](https://raw.githubusercontent.com/django-oauth/django-oauth-toolkit/3.4.2/CHANGELOG.md) | T3-01 |
-| Cuentas, MFA, social | django-allauth 65.23.2 | [MFA](https://docs.allauth.org/en/latest/mfa/introduction.html) | T2-02, T4-01 |
+| Cuentas, MFA, social | django-allauth 65.23.2 | [MFA](https://docs.allauth.org/en/latest/mfa/introduction.html) | T4-01 |
 | API | DRF 3.18.3 y drf-spectacular 0.30.0 con *sidecar* | Metadatos de PyPI | T2-10 |
 | Contraseñas | Argon2id (`argon2-cffi` 25.1.0) | OWASP | En uso |
 | Cifrado | `cryptography` 51 (AES-256-GCM) | Biblioteca establecida | En uso |
@@ -138,7 +138,8 @@ Es una equivalencia **conceptual**. No se fusionan tablas ni bases, y no hay mig
 | Aplicación | `app.manager` o roles propios | Administrador de la organización dueña | Solo esa aplicación |
 | Recurso | "Editar el documento 42" | La propia aplicación | KronIAM no lo conoce hasta E8 |
 
-- Nadie concede un permiso que no tiene en ese ámbito.
+- Nadie concede ni retira un rol con permisos que no tiene en ese ámbito ([people.py](../authorization/people.py)).
+- Los cambios de personas y roles van de uno en uno, y se deshace el que deje la instancia sin propietario activo.
 - `platform.owner` **no** obtiene acceso automático a los datos de las aplicaciones.
 - La consola usa roles, no `is_superuser`. Ese indicador solo abre Django Admin y se da al propietario inicial.
 - Denegación por defecto. La única decisión es `is_allowed` ([services.py](../authorization/services.py)): exige persona activa y asignación sin caducar. Un rol de organización exige además membresía activa y organización activa.

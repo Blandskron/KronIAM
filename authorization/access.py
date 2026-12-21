@@ -20,7 +20,9 @@ def permission_required(permission: Permission) -> Callable[[View], View]:
         @wraps(view)
         def wrapper(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponseBase:
             if not request.user.is_authenticated:
-                return redirect_to_login(request.get_full_path())
+                # Tras entrar no se puede repetir un envío: se vuelve al inicio.
+                safe = request.method in {"GET", "HEAD"}
+                return redirect_to_login(request.get_full_path() if safe else "/")
             if not is_allowed(request.user, permission):
                 raise Http404
             return view(request, *args, **kwargs)

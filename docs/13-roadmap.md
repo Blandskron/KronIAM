@@ -22,7 +22,7 @@ flowchart LR
 |---|---|---|---|
 | E0 | Leer y ejecutar este plan | — | hecho |
 | E1 | Instalar, crear el administrador, entrar, reiniciar y restaurar | 0.1 | 1 pendiente de 77 |
-| E2 | Gestionar personas y roles que se aplican en el servidor | 0.2 | 31 pendientes de 47 |
+| E2 | Gestionar personas y roles que se aplican en el servidor | 0.2 | 16 pendientes de 47 |
 | E3 | Usar KronIAM como inicio de sesión de otra aplicación | 0.3 | 59 |
 | E4 | Activar correo, MFA y Google desde la consola | 0.4 → 1.0 | 58 |
 | E5 | Separar organizaciones y delegar su administración | 1.1 | 31 |
@@ -43,12 +43,11 @@ flowchart LR
 
 ## Bloques hasta la versión 1.0
 
-Se trabaja por bloques desde el 2026-12-20. Las 31 tareas pendientes (149 puntos) caben en 13 bloques, en este orden y sin romper dependencias. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
+Se trabaja por bloques desde el 2026-12-20. Las 28 tareas pendientes (134 puntos) caben en 12 bloques, en este orden y sin romper dependencias. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
 
 | Bloque | Etapa | Entrega | Tareas | Puntos |
 |---|---|---|---|---|
 | 5 | E1 | Prueba con personas; la organiza el propietario y no bloquea lo demás | T1-16 | 1 |
-| 7 | E2 | Personas y roles | T2-02, T2-03, T2-04 | 15 |
 | 8 | E2 | Sesiones y panel personal | T2-05, T2-06 | 8 |
 | 9 | E2 | API y consulta de auditoría | T2-08, T2-10 | 8 |
 | 10 | E3 | Prueba de DOT | T3-01 | 5 |
@@ -80,10 +79,7 @@ E5 a E8 se agruparán al llegar: dependen de lo que se aprenda antes, y E8 se el
 
 | ID | Tarea y resultado | Depende | Componentes | Criterios de aceptación | Est. |
 |---|---|---|---|---|---|
-| T2-02 | Ciclo de vida del usuario con `allauth.account` | — | accounts | Alta, activación, suspensión y baja; registro público apagado y probado; ninguna alta da rol de plataforma | 5 |
-| T2-03 | Gestión de personas en la consola | T2-02 | console | Buscar, crear, suspender; la contraseña inicial es un enlace de un uso, visible una vez | 5 |
-| T2-04 | Asignar roles con límite de delegación | T2-03 | authorization, console | Nadie concede lo que no tiene; el último propietario no puede perderse, tampoco con dos peticiones simultáneas | 5 |
-| T2-05 | Sesiones visibles y revocables | T2-02 | accounts | Revocar surte efecto en la siguiente petición; suspender las cierra todas | 5 |
+| T2-05 | Sesiones visibles y revocables | — | accounts | Revocar surte efecto en la siguiente petición; las operaciones sensibles, como conceder roles o dar de baja, piden autenticarse de nuevo pasados 10 minutos | 5 |
 | T2-06 | Panel personal | T2-05 | account_portal | Cambiar datos y contraseña; cerrar otras sesiones; un usuario normal no ve la consola | 3 |
 | T2-08 | Consulta y retención de auditoría; `maintenance run`, que también llama a `core.limits.purge` | — | audit | Filtros por actor y fecha; retención aplicada; acceso solo con rol | 3 |
 | T2-10 | API v1, OpenAPI, Swagger UI y ReDoc | — | api | Esquema válido y versionado; activos locales; exige sesión con rol | 5 |
@@ -120,7 +116,7 @@ E5 a E8 se agruparán al llegar: dependen de lo que se aprenda antes, y E8 se el
 
 | ID | Tarea y resultado | Depende | Componentes | Criterios de aceptación | Est. |
 |---|---|---|---|---|---|
-| T4-01 | Prueba de `allauth.mfa` y `socialaccount` | T3-06 | accounts | Informe: cifrado del TOTP, repetición entre procesos, vinculación | 3 |
+| T4-01 | Prueba de allauth: `account`, `mfa` y `socialaccount` | T3-06 | accounts | Informe: convivencia con el acceso propio, cifrado del TOTP, repetición entre procesos, vinculación | 3 |
 | T4-02 | Motor de capacidades: estados, revisiones, precedencia | T3-06 | capabilities | Los siete estados se calculan; volver atrás funciona; ningún secreto en respuestas, registros ni auditoría | 8 |
 | T4-03 | Correo SMTP con prueba | T4-02 | capabilities | Prueba solo al correo del administrador que la pide; fallo mostrado sin credenciales | 3 |
 | T4-04 | Verificación y recuperación | T4-03 | accounts | Un uso, caducidad, respuesta idéntica, no salta el MFA | 5 |
@@ -147,7 +143,7 @@ E5 a E8 se agruparán al llegar: dependen de lo que se aprenda antes, y E8 se el
 | T5-01 | Crear y suspender organizaciones; selector | — | Activarlo no migra filas; suspender corta el acceso | 5 |
 | T5-02 | Invitaciones | T5-01, T4-03 | Hash, caducidad, un uso, correo coincidente | 5 |
 | T5-03 | Grupos con roles | T5-01 | Salir del grupo retira el permiso al momento | 3 |
-| T5-04 | Administrador de organización | T5-01, T2-04 | No alcanza plataforma ni otra organización; último propietario protegido | 5 |
+| T5-04 | Administrador de organización | T5-01 | No alcanza plataforma ni otra organización; último propietario protegido | 5 |
 | T5-05 | Políticas por organización | T5-04, T4-05 | Solo restringen; nunca relajan la instancia | 5 |
 | T5-06 | Batería completa de aislamiento | T5-02, T5-03, T5-04 | Cada endpoint, vista y token probado entre dos organizaciones | 5 |
 | T5-07 | Organización en tokens | T5-01, T3-05 | Solo la elegida en ese acceso | 3 |

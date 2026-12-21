@@ -92,9 +92,10 @@ def test_restores_users_but_not_sessions_nor_links(tmp_path: Path, empty: Path) 
         assert 'name="password"' in browser.get("/console/")
         assert get(port, link) == 404
         assert "Hola" in browser.post("/login/", email="ana@x.org", password=PASSWORD)
-    with closing(sqlite3.connect(empty / backup.DATABASE)) as database:
-        query = "SELECT count(*) FROM audit_auditevent WHERE action = 'backup.restored'"
-        assert database.execute(query).fetchone() == (1,)
+        # Antes de matar el servidor: Windows tarda en soltar la memoria compartida de SQLite.
+        with closing(sqlite3.connect(empty / backup.DATABASE)) as database:
+            query = "SELECT count(*) FROM audit_auditevent WHERE action = 'backup.restored'"
+            assert database.execute(query).fetchone() == (1,)
 
 
 def test_copy_during_writes_is_consistent(tmp_path: Path) -> None:

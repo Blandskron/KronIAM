@@ -1,0 +1,14 @@
+{% extends "console/base.html" %}
+{% block title %}Añadir persona{% endblock %}
+{% block content %}
+<div class="app-narrow app-stack">
+  <h1>Añadir persona</h1>
+  <p>Recibirás un enlace para que fije su contraseña. Entra sin ningún rol: se conceden después.</p>
+  <form class="k-card k-stack" method="post" novalidate>
+    {% csrf_token %}
+    {{ form }}
+    <button class="k-button">Añadir</button>
+  </form>
+  <p><a href="{% url 'people' %}">Volver a Personas</a></p>
+</div>
+{% endblock %}

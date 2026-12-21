@@ -146,3 +146,86 @@ def test_install_and_recover_with_the_keyboard(chrome: Browser, tmp_path: Path) 
         assert problems + other_problems == []
         page.close()
         other.close()
+
+
+def test_people_and_roles_with_the_keyboard(chrome: Browser, tmp_path: Path) -> None:
+    data = {"KRONIAM_DATA_DIR": str(tmp_path)}
+    assert migrate(**data).returncode == 0
+    secret = tmp_path / "password"
+    secret.write_text(PASSWORD, encoding="utf-8")
+    created = kroniam(
+        *("create-owner", "--email", "ana@x.org", "--password-file", str(secret)), **data
+    )
+    assert created.returncode == 0, created.stderr
+
+    with server(tmp_path / "log", **data) as port:
+        origin = f"http://127.0.0.1:{port}"
+        page = chrome.new_page(reduced_motion="reduce")
+        problems = watch(page, origin)
+        page.goto(f"{origin}/console/people/")
+        fill(page, email="ana@x.org", password=PASSWORD)
+        page.keyboard.press("Enter")
+
+        # Alta
+        expect(page).to_have_url(f"{origin}/console/people/")
+        assert_accessible(page, tmp_path)
+        tab_to(page, "Añadir persona")
+        page.keyboard.press("Enter")
+        page.wait_for_url("**/new/")
+        assert_accessible(page, tmp_path)
+        fill(page, email="luis.apellido.muy.largo@departamento.example.org", display_name="Luis")
+        page.keyboard.press("Enter")
+        link = page.locator("#link").inner_text()
+        assert_accessible(page, tmp_path)
+
+        # Luis fija su contraseña y entra, sin ver la consola
+        other = chrome.new_page()
+        other_problems = watch(other, origin)
+        other.goto(link if link.startswith("http") else origin + link)
+        fill(other, password=PASSWORD + " luis", password_again=PASSWORD + " luis")
+        other.keyboard.press("Enter")
+        expect(other.get_by_text("Contraseña cambiada")).to_be_visible()
+        fill(
+            other,
+            email="luis.apellido.muy.largo@departamento.example.org",
+            password=PASSWORD + " luis",
+        )
+        other.keyboard.press("Enter")
+        expect(other.get_by_role("heading", level=1)).to_have_text("Has iniciado sesión")
+
+        # Rol
+        tab_to(page, "Ver la ficha")
+        page.keyboard.press("Enter")
+        expect(page.get_by_role("row", name="Estado")).to_contain_text("Activo")
+        tab_to(page, "role")
+        page.keyboard.type("Auditor")
+        tab_to(page, "Conceder rol")
+        page.keyboard.press("Enter")
+        expect(page.get_by_text("Rol concedido")).to_be_visible()
+        assert_accessible(page, tmp_path)
+        other.goto(f"{origin}/console/people/")
+        expect(other.get_by_role("heading", level=1)).to_have_text("Personas")
+        expect(other.get_by_text("Añadir persona")).to_have_count(0)
+
+        # Suspender cierra su sesión
+        tab_to(page, "Suspender")
+        page.keyboard.press("Enter")
+        expect(page.get_by_text("Cuenta suspendida")).to_be_visible()
+        other.reload()
+        expect(other).to_have_url(f"{origin}/login/?next=/console/people/")
+
+        # Baja
+        tab_to(page, "Dar de baja")
+        page.keyboard.press("Enter")
+        page.wait_for_url("**/delete/")
+        assert_accessible(page, tmp_path)
+        tab_to(page, "confirm")
+        page.keyboard.press("Space")
+        tab_to(page, "Dar de baja")
+        page.keyboard.press("Enter")
+        expect(page.get_by_text("Persona dada de baja")).to_be_visible()
+        expect(page.get_by_text("luis.apellido")).to_have_count(0)
+
+        assert problems + other_problems == []
+        page.close()
+        other.close()

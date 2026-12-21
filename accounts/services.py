@@ -6,6 +6,7 @@ from ipaddress import IPv6Address, ip_address, ip_network
 
 from django.contrib import auth
 from django.contrib.auth.password_validation import validate_password
+from django.contrib.sessions.models import Session
 from django.db import transaction
 from django.http import HttpRequest
 from django.utils import timezone
@@ -83,6 +84,17 @@ def log_out(request: HttpRequest) -> None:
     auth.logout(request)
 
 
+def close_sessions(user: User) -> None:
+    """Borra todas las sesiones de la persona. Va en la transacción de quien llama."""
+    # Django solo guarda el usuario dentro de cada sesión: hay que abrirlas una a una.
+    found = [
+        session.pk
+        for session in Session.objects.filter(expire_date__gt=timezone.now()).iterator()
+        if session.get_decoded().get(auth.SESSION_KEY) == str(user.pk)
+    ]
+    Session.objects.filter(pk__in=found).delete()
+
+
 def _client(request: HttpRequest) -> str:
     """Dirección del cliente. En IPv6 cuenta la red /64, que es de un solo abonado."""
     address: str = request.META.get("REMOTE_ADDR", "")
@@ -97,7 +109,7 @@ def _client(request: HttpRequest) -> str:
     return str(ip)
 
 
-# Enlace para fijar la contraseña
+# Enlace para fijar la contraseña. A quien está invitado le activa la cuenta.
 
 
 @transaction.atomic
@@ -118,7 +130,7 @@ def find_password_link(token: str) -> PasswordLink:
         .filter(
             token_hash=_hash(token),
             expires_at__gt=timezone.now(),
-            user__status=User.Status.ACTIVE,
+            user__status__in=(User.Status.INVITED, User.Status.ACTIVE),
         )
         .first()
     )
@@ -146,6 +158,11 @@ def set_password_with_link(token: str, password: str) -> User:
         user.save(update_fields=["password"])
         limits.reset(ACCOUNT_LIMIT, user.email)
         record("password.changed", actor=ANONYMOUS, subject_id=user.pk, metadata={"via": "link"})
+        if User.objects.filter(pk=user.pk, status=User.Status.INVITED).update(
+            status=User.Status.ACTIVE
+        ):
+            user.status = User.Status.ACTIVE
+            record("user.activated", actor=ANONYMOUS, subject_id=user.pk)
     return user
 
 

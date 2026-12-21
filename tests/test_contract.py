@@ -18,7 +18,8 @@ from core.access import PUBLIC, SESSION
 # Django Admin: solo propietarios. Sus vistas las protege ``DiagnosticSite``.
 OWNER = "owner"
 # Valor de ejemplo de cada parámetro de ruta.
-SAMPLES = {"token": "x"}
+PERSON = "5e2b6b39-0a53-4b52-a7a5-0d4b0b1f0a01"
+SAMPLES = {"str:token": "x", "uuid:person_id": PERSON, "uuid:assignment_id": PERSON}
 
 
 def endpoints(patterns: list[Any], prefix: str = "/") -> Iterator[tuple[str, Any]]:
@@ -41,7 +42,7 @@ def access(pattern: URLPattern) -> str | None:
 
 def address(route: str) -> str:
     for name, value in SAMPLES.items():
-        route = route.replace(f"<str:{name}>", value)
+        route = route.replace(f"<{name}>", value)
     assert "<" not in route, f"Falta un valor de ejemplo en SAMPLES para {route}"
     return route
 
@@ -80,6 +81,8 @@ def test_endpoint_without_session(client: Client, owner: User, url: str, kind: s
     # La de Django Admin es pública y lleva a la página de acceso con su propio destino.
     asked_to_log_in = response.headers.get("Location") == f"/login/?next={url}"
     assert asked_to_log_in is (kind != PUBLIC)
+    if kind not in {PUBLIC, SESSION}:
+        assert client.post(url)["Location"] == "/login/?next=/"
 
 
 @pytest.mark.parametrize("role", [None, *SYSTEM_ROLES])
@@ -89,13 +92,18 @@ def test_endpoints_with_each_role(client: Client, person: User, role: str | None
     if role and SYSTEM_ROLES[role].scope == Scope.PLATFORM:
         permissions = SYSTEM_ROLES[role].permissions
         RoleAssignment.objects.create(user=person, role=system_role(role))
+    User.objects.create_user("ficha@x.org", id=PERSON)
     client.force_login(person)
 
     restricted = [(url, kind) for url, kind in OWN if kind not in {PUBLIC, SESSION}]
     assert restricted
     for url, kind in restricted:
-        assert client.get(url).status_code == (200 if kind in permissions else 404), url
-        assert client.post(url).status_code in {404, 405}, url
+        if kind in permissions:
+            # 405: solo admite envíos, que se prueban con cada operación.
+            assert client.get(url).status_code in {200, 405}, url
+        else:
+            assert client.get(url).status_code == 404, url
+            assert client.post(url).status_code == 404, url
 
 
 def test_django_admin_is_closed_to_everyone_else(client: Client, person: User) -> None:

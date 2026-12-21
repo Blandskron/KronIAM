@@ -1,0 +1,31 @@
+# Personas y roles
+
+Se gestionan en **Consola → Personas**. Hace falta el rol de propietario; el auditor puede mirar, pero no cambiar nada. Todo cambio queda en la auditoría.
+
+## Dar de alta
+
+1. **Añadir persona**, con su correo.
+2. Copia el enlace que aparece: no se vuelve a mostrar. Sirve una vez y caduca en 48 horas.
+3. Envíaselo por un canal de confianza. Quien lo abra podrá fijar la contraseña de esa cuenta.
+
+Nadie puede registrarse por su cuenta, y una cuenta nueva no tiene ningún rol. Si el enlace caduca o alguien olvida su contraseña, usa **Crear enlace de contraseña** en su ficha.
+
+## Conceder un rol
+
+| Rol | Permite |
+|---|---|
+| Propietario | Todo en esta instancia, incluido nombrar a otros propietarios |
+| Auditor | Ver la consola, sin cambiar nada |
+| Propietario de la organización | Todavía nada visible: su pantalla llega con las organizaciones (E5) |
+| Administrador de la organización | Igual |
+
+Nadie puede conceder ni retirar un rol con permisos que no tiene. El último propietario activo no se puede quedar sin su rol: nombra antes a otro.
+
+Un propietario nuevo ve toda la consola, pero no Django Admin, que queda para quien instaló la instancia o la recuperó desde el servidor.
+
+## Suspender o dar de baja
+
+- **Suspender** cierra sus sesiones y le impide entrar. Es reversible y conserva sus roles.
+- **Dar de baja** borra su correo, su nombre, su contraseña y sus roles. **No se puede deshacer.** La auditoría conserva los hechos con un identificador.
+
+Si nadie puede entrar como propietario, sigue [Recuperar el acceso](recuperar.md).

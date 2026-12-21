@@ -23,3 +23,5 @@ legend { padding: 0; margin-block-end: var(--kron-space-4); font-weight: var(--k
 .app-skip:focus { position: static; padding: var(--kron-space-3); }
 .k-table th { overflow-wrap: normal; }
 .k-grid > .k-card { align-content: start; }
+.app-wrap, .app-wrap td { overflow-wrap: anywhere; }
+.app-search { inline-size: auto; min-inline-size: 0; }

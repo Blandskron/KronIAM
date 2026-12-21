@@ -1,6 +1,6 @@
 # 12. Interfaces y documentación
 
-Estado: funcionan el inicio de la consola, Sistema, Django Admin y la base visual ([core/templates](../core/templates/core/base.html)). Lo demás es `PROPUESTA`.
+Estado: funcionan el inicio de la consola, Personas, Sistema, Django Admin y la base visual ([core/templates](../core/templates/core/base.html)). Lo demás es `PROPUESTA`.
 
 ## Tres superficies
 
@@ -18,7 +18,7 @@ Un usuario normal que abre `/console/` recibe 404. Cada vista declara su acceso 
 
 - **Inicio:** estado real de la instancia y siguiente paso recomendado.
 - **Aplicaciones** (E3): registrar, credenciales, retornos, roles, guía con valores ya rellenados.
-- **Personas** (E2): alta, suspensión, roles, sesiones.
+- **Personas** (E2): alta, suspensión, baja y roles; las sesiones, con T2-05.
 - **Capacidades** (E4): activas arriba; el resto tras "Añadir capacidad".
 - **Auditoría** (E2) y **Sistema** (E1): versión, base, URL pública, copia y mantenimiento.
 - **Organizaciones** (E5): aparece solo si hay más de una o se activa.
@@ -45,7 +45,7 @@ No se abrió su sitio web; los datos salen del repositorio y de npm. Una capa pr
 
 ### Accesibilidad
 
-Teclado completo, foco visible, errores asociados a su campo, contraste AA, respeto a movimiento reducido, claro y oscuro según el sistema con selección manual. [test_browser.py](../tests/test_browser.py) recorre la instalación, la consola y la recuperación en Chrome solo con teclado, pasa axe en ambos temas y comprueba 320 y 1280 px. Falta una revisión manual con lector de pantalla.
+Teclado completo, foco visible, errores asociados a su campo, contraste AA, respeto a movimiento reducido, claro y oscuro según el sistema con selección manual. [test_browser.py](../tests/test_browser.py) recorre la instalación, la consola, las personas y la recuperación en Chrome solo con teclado, pasa axe en ambos temas y comprueba 320 y 1280 px. Falta una revisión manual con lector de pantalla.
 
 ## API
 
@@ -62,6 +62,7 @@ Teclado completo, foco visible, errores asociados a su campo, contraste AA, resp
 | [Instalar en local](guias/instalar.md) | Todos | E1, hecha |
 | [Copia, restauración y actualización](guias/copia.md) | Operadores | E1, hecha |
 | [Recuperar el acceso de administrador](guias/recuperar.md) | Operadores | E1, hecha |
+| [Personas y roles](guias/personas.md) | Propietarios | E2 |
 | Instalar en producción | Operadores | E3 |
 | Conceptos OIDC de KronIAM: endpoints, claims, revocación | Integradores | E3 |
 | Quickstart Django | Integradores | E3 |

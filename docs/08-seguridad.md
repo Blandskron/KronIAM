@@ -39,7 +39,7 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 
 **Contraseñas.** Argon2id con al menos 19 MiB, 2 iteraciones y paralelismo 1 ([OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)). Mínimo de 15 caracteres mientras la contraseña sea el único factor, al menos 64 admitidos, sin reglas de composición ni caducidad periódica ([NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html)), y lista local de contraseñas comunes. Se usan los parámetros de Django (100 MiB, 2 iteraciones, paralelismo 8): cada comprobación ocupa esa memoria, así que cada proceso hace dos a la vez como mucho ([hashers.py](../accounts/hashers.py)). Consultar un servicio externo de filtraciones será opcional.
 
-**Sesiones.** En base de datos. Inactividad: 30 minutos en la consola y 14 días en la cuenta; hasta que exista el panel personal (E2), 30 minutos para todas. Cambiar la contraseña cierra las anteriores. Las operaciones sensibles piden autenticarse de nuevo pasados 10 minutos. Suspender un usuario cierra sesiones y revoca renovaciones en la misma transacción.
+**Sesiones.** En base de datos. Inactividad: 30 minutos en la consola y 14 días en la cuenta; hasta que exista el panel personal (E2), 30 minutos para todas. Cambiar la contraseña cierra las anteriores. Las operaciones sensibles pedirán autenticarse de nuevo pasados 10 minutos (T2-05). Suspender un usuario cierra sus sesiones en la misma transacción, y reactivarlo no las recupera; con E3 revocará también las renovaciones.
 
 **Intentos de acceso.** Por ventana de 15 minutos: 10 por cuenta y 100 por dirección, que en IPv6 es la red /64 ([services.py](../accounts/services.py)). Acertar limpia la cuenta. Quien conozca un correo puede agotar sus intentos: el propietario lo resuelve con `kroniam recover owner`. El retraso creciente queda para E2.
 
@@ -62,9 +62,9 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 
 **MFA.** Alta con reautenticación. Diez códigos de recuperación de un uso, mostrados una vez. Un administrador puede retirar el MFA de otro: cierra sus sesiones, le avisa y queda auditado. Un TOTP no se acepta dos veces; el registro está en la base, no en la memoria del proceso.
 
-**Recuperación y verificación.** Enlace aleatorio de un uso, 30 minutos, guardado como hash. Respuesta idéntica exista o no la cuenta. Recuperar no inicia sesión, no salta el MFA y cierra las demás sesiones.
+**Recuperación y verificación.** Enlace aleatorio de un uso, guardado como hash: 15 minutos desde el servidor, 48 horas el que un propietario entrega en mano y 30 minutos por correo (E4). Respuesta idéntica exista o no la cuenta. Recuperar no inicia sesión, no salta el MFA y cierra las demás sesiones.
 
-**Auditoría.** Solo inserción desde la aplicación; no protege frente al administrador de la base ni frente a SQL directo. Conservación por defecto de 365 días, configurable. Al borrar un usuario, su identidad se sustituye por un seudónimo y se conservan los hechos. Nunca contiene contraseñas, tokens, códigos ni secretos.
+**Auditoría.** Solo inserción desde la aplicación; no protege frente al administrador de la base ni frente a SQL directo. Conservación por defecto de 365 días, configurable. Al dar de baja a un usuario se borran su correo, nombre y contraseña, y se conservan los hechos con su identificador. Nunca contiene contraseñas, tokens, códigos ni secretos.
 
 ## Vinculación de cuentas externas
 

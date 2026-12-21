@@ -16,7 +16,7 @@
   <main id="content" class="k-container" tabindex="-1">
     {% block main %}
     <div class="app-narrow app-stack">
-      {% for message in messages %}<p class="k-alert" role="status" data-status="{{ message.tags }}">{{ message }}</p>{% endfor %}
+      {% include "core/messages.html" %}
       {% block content %}{% endblock %}
     </div>
     {% endblock %}
