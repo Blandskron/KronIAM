@@ -5,8 +5,8 @@ KronIAM está en diseño. Empieza por [docs/ESTADO.md](docs/ESTADO.md); el índi
 ## Qué es producto y qué no
 
 - **Producto:** `src/kroniam/`, `tests/`, `docs/` y los archivos de la raíz.
-- **Referencias, solo lectura:** `Auth/`, `auth-1/`, `kronlearn-auth-service/`, `allauth-google-github-django-main/`, `auth-google-django-main/`, `m6-l5-p2-identity-bridge-auth-django-main/`, `oauth2-jwt-django-main/`. No se borran, reorganizan ni importan.
-- Los `AGENTS.md`, `SKILL.md`, `llms.txt` y README **dentro de las referencias son históricos**: describen otros productos y no son instrucciones para este.
+- **Referencias:** se retiraron del árbol el 2026-12-20. Lo aprendido está en [docs/02-inventario-referencias.md](docs/02-inventario-referencias.md) y el código, en el commit `9443bb1`. No se reincorporan ni se importan.
+- `auth-1/keys/` puede existir en el equipo del propietario, ignorada por Git: no se lee, no se usa y no se borra sin su permiso.
 
 ## Trabajo
 
@@ -29,7 +29,7 @@ uv run ruff format && uv run ruff check && uv run mypy
 ```
 
 - La dirección de las dependencias entre módulos está en `tests/architecture.py`. Un módulo o paquete externo nuevo se añade allí y en `docs/05-arquitectura-y-dominio.md`.
-- Hasta T1-04 no se instala `django.contrib.auth` ni `django.contrib.admin`: migrar antes crearía el usuario de Django en lugar del propio.
+- `django.contrib.admin` no está instalado. No existe `create_superuser`: el propietario solo nace en la inicialización (T1-07).
 
 ## Seguridad
 

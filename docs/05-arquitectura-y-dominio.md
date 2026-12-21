@@ -28,7 +28,7 @@ flowchart LR
 
 ### Módulos
 
-Código nuevo en `src/kroniam/`, para no mezclarse con las referencias.
+Código en `src/kroniam/`.
 
 | Módulo | Responsabilidad | Puede depender de |
 |---|---|---|
@@ -97,7 +97,7 @@ erDiagram
 | Entidad | Campos y reglas esenciales | Etapa |
 |---|---|---|
 | **InstallationState** | Fila única. `uninitialized` → `initialized`. `instance_id`, fecha, versión | E1 |
-| **User** | UUID propio desde la primera migración, que es el `sub`. Correo normalizado único; sin nombre de usuario. Estado: `invited`, `active`, `suspended`, `deleted` | E1 |
+| **User** | UUID propio desde la primera migración, que es el `sub`. Correo normalizado único, en minúsculas y solo ASCII; sin nombre de usuario. Estado: `invited`, `active`, `suspended`, `deleted` | E1 |
 | **AuditEvent** | Solo inserción: actor, sujeto, acción, objetivo, organización, resultado, correlación | E1 |
 | **Organization** | UUID, slug, estado. Existe siempre una **por defecto** | E1 (tabla), E2 (reglas) |
 | **Membership** | Única por (usuario, organización). `invited`, `active`, `suspended`, `revoked` | E1 (tabla), E2 (reglas) |

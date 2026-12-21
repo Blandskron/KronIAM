@@ -8,7 +8,7 @@
 |---|---|
 | [ESTADO](ESTADO.md) | ¿Qué está hecho y qué sigue? |
 | [01 Visión y alcance](01-vision-y-alcance.md) | ¿Qué será y qué no? ¿Cómo se mide "rápido"? |
-| [02 Inventario de referencias](02-inventario-referencias.md) | ¿Qué hay en los siete proyectos y qué se reutiliza? |
+| [02 Inventario de referencias](02-inventario-referencias.md) | ¿Qué había en los siete proyectos de referencia y qué se reutiliza? |
 | [03 Comparación de productos](03-comparacion-productos.md) | ¿Qué hacen otros 50 y qué se adopta? |
 | [04 Capacidades y configuración](04-capacidades-y-configuracion.md) | ¿Qué es base, qué es opcional y cómo se activa? |
 | [05 Arquitectura y dominio](05-arquitectura-y-dominio.md) | ¿Cómo se organiza el código y los datos? |
@@ -28,7 +28,7 @@
 
 | Etiqueta | Significa |
 |---|---|
-| `EXISTENTE EN REFERENCIA` | Está en alguno de los siete proyectos; no en KronIAM |
+| `EXISTENTE EN REFERENCIA` | Estaba en alguno de los siete proyectos, hoy en el historial; no en KronIAM |
 | `PROPUESTA` | Diseñada, sin código |
 | `EXPERIMENTAL` | Depende de un borrador o de una API provisional |
 | `IMPLEMENTADA EN KRONIAM` | Hay código integrado, con enlace |

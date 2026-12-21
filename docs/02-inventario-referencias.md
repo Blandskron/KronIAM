@@ -2,6 +2,8 @@
 
 **Commit inspeccionado:** `9443bb166670fa20db97075c52f9b5e13b50a419` (462 archivos versionados). Se leyó el código, no solo los README. Nada de esto es código de KronIAM; todo lo útil está en estado `EXISTENTE EN REFERENCIA`.
 
+**Retiradas del árbol el 2026-12-20**, con autorización del propietario: el producto no usa ninguna. Este documento conserva lo aprendido y sus enlaces apuntan al commit inspeccionado. Para recuperar una carpeta: `git checkout 9443bb1 -- Auth`. Retirarlas **no** las quita del historial.
+
 ## Resumen y decisión
 
 | Referencia | Qué es en realidad | Pruebas (casos `def test`) | Resultado aquí | Licencia | Decisión |
@@ -34,23 +36,23 @@ Los cuatro proyectos con sufijo `-main` están anidados dos veces: `X-main/X-mai
 
 **Capacidades leídas:** registro, login, Google, recuperación, tenants, auditoría, límites de intentos, integraciones de IA.
 
-**No es autónomo.** Ocho modelos declaran `managed = False` ([models.py](../Auth/users/models.py)): tenants, áreas, membresías, grupos, permisos, integraciones y auditoría. Django no crea esas tablas. Faltan los SQL del monorepo (`003_tenants.sql`, `005_tenant_hierarchy.sql`, `006_tenant_user_links.sql`), la provisión de roles de PostgreSQL y varios documentos enlazados. Además, `user_id` es texto, sin clave foránea. Para hacerlo autónomo habría que reescribir modelos y migraciones; KronIAM define los suyos.
+**No es autónomo.** Ocho modelos declaran `managed = False` ([models.py](https://github.com/Blandskron/KronIAM/blob/9443bb166670fa20db97075c52f9b5e13b50a419/Auth/users/models.py)): tenants, áreas, membresías, grupos, permisos, integraciones y auditoría. Django no crea esas tablas. Faltan los SQL del monorepo (`003_tenants.sql`, `005_tenant_hierarchy.sql`, `006_tenant_user_links.sql`), la provisión de roles de PostgreSQL y varios documentos enlazados. Además, `user_id` es texto, sin clave foránea. Para hacerlo autónomo habría que reescribir modelos y migraciones; KronIAM define los suyos.
 
 | Conservar como idea | Evidencia |
 |---|---|
-| Límite de intentos atómico en base de datos, sin Redis | [login_protection.py](../Auth/users/login_protection.py) |
-| Cifrado con sobre versionado y rotación de clave | [secrets_cipher.py](../Auth/users/secrets_cipher.py) |
-| Creación atómica de claves | [jwt_keys.py](../Auth/core/jwt_keys.py) |
-| Limpieza de metadatos de auditoría | [audit_logs.py](../Auth/users/audit_logs.py) |
-| CLI de arranque idempotente que no muestra secretos | [bootstrap_admin.py](../Auth/users/management/commands/bootstrap_admin.py) |
+| Límite de intentos atómico en base de datos, sin Redis | [login_protection.py](https://github.com/Blandskron/KronIAM/blob/9443bb166670fa20db97075c52f9b5e13b50a419/Auth/users/login_protection.py) |
+| Cifrado con sobre versionado y rotación de clave | [secrets_cipher.py](https://github.com/Blandskron/KronIAM/blob/9443bb166670fa20db97075c52f9b5e13b50a419/Auth/users/secrets_cipher.py) |
+| Creación atómica de claves | [jwt_keys.py](https://github.com/Blandskron/KronIAM/blob/9443bb166670fa20db97075c52f9b5e13b50a419/Auth/core/jwt_keys.py) |
+| Limpieza de metadatos de auditoría | [audit_logs.py](https://github.com/Blandskron/KronIAM/blob/9443bb166670fa20db97075c52f9b5e13b50a419/Auth/users/audit_logs.py) |
+| CLI de arranque idempotente que no muestra secretos | [bootstrap_admin.py](https://github.com/Blandskron/KronIAM/blob/9443bb166670fa20db97075c52f9b5e13b50a419/Auth/users/management/commands/bootstrap_admin.py) |
 
 | No repetir | Evidencia |
 |---|---|
-| **El primer registro público pasa a superusuario**. `ALLOW_WEB_SETUP` solo se consulta en el comando, no en la vista | [registration.py](../Auth/users/registration.py) líneas 142-151 |
+| **El primer registro público pasa a superusuario**. `ALLOW_WEB_SETUP` solo se consulta en el comando, no en la vista | [registration.py](https://github.com/Blandskron/KronIAM/blob/9443bb166670fa20db97075c52f9b5e13b50a419/Auth/users/registration.py) líneas 142-151 |
 | Coordinación por *advisory lock*, que solo protege en PostgreSQL | mismo archivo, línea 33 |
-| Nonce opcional y aportado por el cliente en Google | [google_oidc.py](../Auth/users/google_oidc.py) |
-| Integraciones de IA (Groq, Ollama) dentro del servicio de identidad | [ai_integrations.py](../Auth/users/ai_integrations.py) |
-| Permisos `documents.*` y claims pesados en el token; sin `aud`, `kid` ni JWKS | [serializers.py](../Auth/users/serializers.py) |
+| Nonce opcional y aportado por el cliente en Google | [google_oidc.py](https://github.com/Blandskron/KronIAM/blob/9443bb166670fa20db97075c52f9b5e13b50a419/Auth/users/google_oidc.py) |
+| Integraciones de IA (Groq, Ollama) dentro del servicio de identidad | [ai_integrations.py](https://github.com/Blandskron/KronIAM/blob/9443bb166670fa20db97075c52f9b5e13b50a419/Auth/users/ai_integrations.py) |
+| Permisos `documents.*` y claims pesados en el token; sin `aud`, `kid` ni JWKS | [serializers.py](https://github.com/Blandskron/KronIAM/blob/9443bb166670fa20db97075c52f9b5e13b50a419/Auth/users/serializers.py) |
 
 ## 2. `auth-1/`
 
@@ -58,17 +60,17 @@ Es la **mejor referencia de dominio**: tenants, membresías con estados, invitac
 
 | Conservar como idea | Evidencia |
 |---|---|
-| Nadie concede más autoridad de la que tiene | [rbac/services.py](../auth-1/apps/rbac/services.py), `assert_delegable` |
-| Prueba que obliga a clasificar el acceso de cada endpoint | [test_endpoint_contracts.py](../auth-1/apps/shared/test_endpoint_contracts.py) |
-| Membresía separada del usuario; invitación con hash | [tenants/models.py](../auth-1/apps/tenants/models.py) |
-| Clave de API con prefijo visible y hash | [security/models.py](../auth-1/apps/security/models.py) |
+| Nadie concede más autoridad de la que tiene | [rbac/services.py](https://github.com/Blandskron/KronIAM/blob/9443bb166670fa20db97075c52f9b5e13b50a419/auth-1/apps/rbac/services.py), `assert_delegable` |
+| Prueba que obliga a clasificar el acceso de cada endpoint | [test_endpoint_contracts.py](https://github.com/Blandskron/KronIAM/blob/9443bb166670fa20db97075c52f9b5e13b50a419/auth-1/apps/shared/test_endpoint_contracts.py) |
+| Membresía separada del usuario; invitación con hash | [tenants/models.py](https://github.com/Blandskron/KronIAM/blob/9443bb166670fa20db97075c52f9b5e13b50a419/auth-1/apps/tenants/models.py) |
+| Clave de API con prefijo visible y hash | [security/models.py](https://github.com/Blandskron/KronIAM/blob/9443bb166670fa20db97075c52f9b5e13b50a419/auth-1/apps/security/models.py) |
 
 **Separación entre IAM general y KronFlow**
 
 | General (adaptar) | KronFlow (excluir) |
 |---|---|
 | Tenant básico, membresía, invitación, rol, permiso | Campos de plan y suscripción de `Tenant` |
-| Sesión, MFA, recuperación, claves, auditoría | [entitlements.py](../auth-1/apps/tenants/entitlements.py): WhatsApp, CRM, agentes |
+| Sesión, MFA, recuperación, claves, auditoría | [entitlements.py](https://github.com/Blandskron/KronIAM/blob/9443bb166670fa20db97075c52f9b5e13b50a419/auth-1/apps/tenants/entitlements.py): WhatsApp, CRM, agentes |
 | `assert_delegable`, último propietario | `TenantOperationalRuntime` y `provision_operational_runtime` |
 | | App `contact`, desconexión de Baileys, tenant semilla "BLANDSKRON", datos de demostración |
 
@@ -80,8 +82,8 @@ Es la **mejor referencia de dominio**: tenants, membresías con estados, invitac
 
 Sin modelos propios: usa `User` y `Group`. Su contrato de claims es `sub, user_id, username, email, groups, token_type, iss`; no lleva `aud` ni `kid`. Los consumidores son los servicios KronLearn (`kronlearn-shared`, notificaciones), que **no se migran** en este plan.
 
-- **Conservar:** refresh solo en cookie HttpOnly ([cookies.py](../kronlearn-auth-service/accounts/cookies.py)), recomprobar usuario activo al renovar, exportar y anonimizar la cuenta propia, `/health` y `/ready`.
-- **No repetir:** superusuario creado por la señal `post_migrate` ([signals.py](../kronlearn-auth-service/accounts/signals.py)) y comando que asciende a un usuario existente ([ensure_superuser.py](../kronlearn-auth-service/accounts/management/commands/ensure_superuser.py)).
+- **Conservar:** refresh solo en cookie HttpOnly ([cookies.py](https://github.com/Blandskron/KronIAM/blob/9443bb166670fa20db97075c52f9b5e13b50a419/kronlearn-auth-service/accounts/cookies.py)), recomprobar usuario activo al renovar, exportar y anonimizar la cuenta propia, `/health` y `/ready`.
+- **No repetir:** superusuario creado por la señal `post_migrate` ([signals.py](https://github.com/Blandskron/KronIAM/blob/9443bb166670fa20db97075c52f9b5e13b50a419/kronlearn-auth-service/accounts/signals.py)) y comando que asciende a un usuario existente ([ensure_superuser.py](https://github.com/Blandskron/KronIAM/blob/9443bb166670fa20db97075c52f9b5e13b50a419/kronlearn-auth-service/accounts/management/commands/ensure_superuser.py)).
 
 ## 4 y 5. Los dos ejemplos sociales
 
@@ -94,13 +96,13 @@ Ambos son **clientes** de proveedores externos; ninguno es proveedor OIDC.
 | Problema | GitHub pide `user, repo, read:org`; cierre de sesión por GET; instala a la vez `jwt` y `PyJWT`, que chocan | `get_or_create(username=email)` ignora `sub`: permite tomar una cuenta si el correo coincide. Callback derivado del `Host` |
 | Decisión | Adoptar la biblioteca, no la configuración | Excluir la estrategia; conservar la buena respuesta cuando falta configuración |
 
-Evidencia: [settings.py](../allauth-google-github-django-main/allauth-google-github-django-main/config/settings.py) líneas 111 y 124; [views.py](../auth-google-django-main/auth-google-django-main/djago_auth/autentication/views.py) líneas 59 y 82.
+Evidencia: [settings.py](https://github.com/Blandskron/KronIAM/blob/9443bb166670fa20db97075c52f9b5e13b50a419/allauth-google-github-django-main/allauth-google-github-django-main/config/settings.py) líneas 111 y 124; [views.py](https://github.com/Blandskron/KronIAM/blob/9443bb166670fa20db97075c52f9b5e13b50a419/auth-google-django-main/auth-google-django-main/djago_auth/autentication/views.py) líneas 59 y 82.
 
 ## 6. Identity Bridge
 
 Patrón de demostración: la sesión Django es la verdad y un gateway FastAPI emite un JWT RS256 derivado. **No es un requisito de KronIAM.** Se conserva una idea: renovar exige que la sesión siga viva.
 
-No repetir: credenciales por defecto `admin/admin1234` en [docker-compose.yml](../m6-l5-p2-identity-bridge-auth-django-main/m6-l5-p2-identity-bridge-auth-django-main/docker-compose.yml) y en el `entrypoint.sh`; login sin CSRF; access y refresh indistinguibles; verificación con la clave privada. Su documentación se contradice: `llms.txt` habla de PostgreSQL y el README de SQLite.
+No repetir: credenciales por defecto `admin/admin1234` en [docker-compose.yml](https://github.com/Blandskron/KronIAM/blob/9443bb166670fa20db97075c52f9b5e13b50a419/m6-l5-p2-identity-bridge-auth-django-main/m6-l5-p2-identity-bridge-auth-django-main/docker-compose.yml) y en el `entrypoint.sh`; login sin CSRF; access y refresh indistinguibles; verificación con la clave privada. Su documentación se contradice: `llms.txt` habla de PostgreSQL y el README de SQLite.
 
 ### Tratamiento de `jwt_private.pem`
 
@@ -115,15 +117,15 @@ No repetir: credenciales por defecto `admin/admin1234` en [docker-compose.yml](.
 - El contexto de construcción será una lista de permitidos que solo incluye el producto ([imagen](09-imagen-y-operacion.md#contexto-de-construcción)); T1-13 lo comprueba.
 - Si el propietario confirma que algún despliegue la usó: generar un par nuevo, desplegar la pública nueva junto a la antigua, firmar con la nueva, retirar la antigua al caducar los tokens, invalidar sesiones y registrar la fecha. Borrarla del árbol **no** la revoca.
 
-**Hallazgo adicional:** en este equipo existen, ignorados por Git, `auth-1/keys/jwt_private.pem` (otra clave), su pública y `auth-1/db.sqlite3`, que no tiene tablas. No se tocaron ni se mostró su contenido. No están en el repositorio, pero entrarían en una imagen con `COPY . .`.
+**Hallazgo adicional:** en este equipo existen, ignorados por Git, `auth-1/keys/jwt_private.pem` (otra clave), su pública y `auth-1/db.sqlite3`, que no tiene tablas. Nunca se mostró su contenido. Al retirar las referencias se borró la base, de 0 bytes; el par de claves sigue en el equipo, ignorado por Git, hasta que el propietario decida. No están en el repositorio, pero entrarían en una imagen con `COPY . .`.
 
 ## 7. `oauth2-jwt-django-main/`
 
 Usa django-oauth-toolkit (DOT) con PKCE obligatorio, pero **sin OIDC**: no hay `OIDC_ENABLED` ni clave de firma.
 
-**Dos autoridades de tokens.** La API acepta a la vez JWT HS256 de SimpleJWT, firmados con `SECRET_KEY`, y tokens opacos de DOT ([settings.py](../oauth2-jwt-django-main/oauth2-jwt-django-main/service_auth/service_auth/settings.py) líneas 67-68 y 93). Revocar en una no afecta a la otra. KronIAM tendrá una sola ([ADR-04](06-decisiones.md#adr-04)).
+**Dos autoridades de tokens.** La API acepta a la vez JWT HS256 de SimpleJWT, firmados con `SECRET_KEY`, y tokens opacos de DOT ([settings.py](https://github.com/Blandskron/KronIAM/blob/9443bb166670fa20db97075c52f9b5e13b50a419/oauth2-jwt-django-main/oauth2-jwt-django-main/service_auth/service_auth/settings.py) líneas 67-68 y 93). Revocar en una no afecta a la otra. KronIAM tendrá una sola ([ADR-04](06-decisiones.md#adr-04)).
 
-Se adopta la idea de definir un usuario propio desde la primera migración ([models.py](../oauth2-jwt-django-main/oauth2-jwt-django-main/service_auth/users/models.py)).
+Se adopta la idea de definir un usuario propio desde la primera migración ([models.py](https://github.com/Blandskron/KronIAM/blob/9443bb166670fa20db97075c52f9b5e13b50a419/oauth2-jwt-django-main/oauth2-jwt-django-main/service_auth/users/models.py)).
 
 ## Matriz de reutilización
 
@@ -148,4 +150,4 @@ Se adopta la idea de definir un usuario propio desde la primera migración ([mod
 
 ## Reglas históricas frente a reglas del producto
 
-Los `AGENTS.md`, `SKILL.md`, `llms.txt` y README dentro de las siete carpetas describen **otros productos**. Tienen enlaces rotos al monorepo y normas incompatibles entre sí. No aplican a KronIAM. Las reglas vigentes están en [AGENTS.md](../AGENTS.md).
+Los `AGENTS.md`, `SKILL.md`, `llms.txt` y README dentro de las siete carpetas describían **otros productos**. Tenían enlaces rotos al monorepo y normas incompatibles entre sí. No aplican a KronIAM. Las reglas vigentes están en [AGENTS.md](../AGENTS.md).

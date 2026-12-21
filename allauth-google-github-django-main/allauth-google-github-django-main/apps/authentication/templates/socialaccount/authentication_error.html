@@ -1,9 +1,0 @@
-{% extends 'base.html' %}
-{% block content %}
-<div class="card" style="border-top: 5px solid #ef4444; text-align: center;">
-    <h2 style="color: #ef4444;">Error de Autenticación</h2>
-    <p>Hubo un problema al intentar conectar con tu cuenta social.</p>
-    <p style="color: var(--gray);">Esto puede deberse a que cancelaste el proceso o hay un error en las credenciales.</p>
-    <a href="{% url 'account_login' %}" class="btn btn-primary">Reintentar</a>
-</div>
-{% endblock %}

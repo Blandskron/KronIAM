@@ -17,9 +17,9 @@ ALLOWED_HOSTS = list(KRONIAM.allowed_hosts)
 # Solo llega de un proxy declarado: ProxyHeadersMiddleware borra las demás.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
-# django.contrib.auth no se instala hasta que T1-04 defina el usuario propio:
-# migrar antes crearía las tablas de auth.User.
 INSTALLED_APPS = [
+    "django.contrib.contenttypes",
+    "django.contrib.auth",
     "kroniam.core",
     "kroniam.audit",
     "kroniam.accounts",
@@ -40,6 +40,24 @@ WSGI_APPLICATION = "kroniam.wsgi.application"
 
 DATABASES = {"default": KRONIAM.database}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+AUTH_USER_MODEL = "accounts.User"
+
+# Argon2id con los parámetros de Django, por encima del mínimo de OWASP. Sin
+# alternativas: no hay contraseñas antiguas que leer.
+PASSWORD_HASHERS = ["django.contrib.auth.hashers.Argon2PasswordHasher"]
+
+AUTH_PASSWORD_VALIDATORS = [
+    {
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 15},
+    },
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
+        "OPTIONS": {"user_attributes": ("email", "display_name")},
+    },
+]
 
 LOGGING = logging_config(KRONIAM.log_level)
 

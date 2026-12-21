@@ -1,0 +1,88 @@
+import uuid
+from typing import Any, ClassVar
+
+from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
+from django.contrib.auth.models import PermissionsMixin
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.db import models
+from django.db.models.functions import Lower
+
+from kroniam.accounts.emails import normalize_email
+
+
+class UserManager(BaseUserManager["User"]):
+    """Sin ``create_superuser``: el propietario solo nace en la inicialización (T1-07)."""
+
+    def create_user(self, email: str, password: str | None = None, **fields: Any) -> User:
+        """Crea un usuario validado. Sin contraseña no puede entrar con ella."""
+        user = self.model(email=normalize_email(email), **fields)
+        if password is not None:
+            validate_password(password, user)
+        user.set_password(password)
+        user.full_clean()
+        user.save(using=self._db)
+        return user
+
+    def get_by_natural_key(self, username: str | None) -> User:
+        try:
+            return self.get(email=normalize_email(username or ""))
+        except ValidationError:
+            raise self.model.DoesNotExist from None
+
+
+class User(AbstractBaseUser, PermissionsMixin):
+    """Persona. Su ``id`` es el ``sub`` de OIDC; el correo puede cambiar (ADR-07)."""
+
+    class Status(models.TextChoices):
+        INVITED = "invited", "Invitado"
+        ACTIVE = "active", "Activo"
+        SUSPENDED = "suspended", "Suspendido"
+        DELETED = "deleted", "Eliminado"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    email = models.EmailField(
+        "correo", unique=True, error_messages={"unique": "Ya existe un usuario con ese correo."}
+    )
+    display_name = models.CharField("nombre", max_length=150, blank=True)
+    status = models.CharField(
+        "estado", max_length=16, choices=Status, default=Status.INVITED, db_index=True
+    )
+    created_at = models.DateTimeField("creado", auto_now_add=True)
+
+    objects: ClassVar[UserManager] = UserManager()
+
+    USERNAME_FIELD = "email"
+    EMAIL_FIELD = "email"
+    REQUIRED_FIELDS: ClassVar[list[str]] = []
+
+    class Meta:
+        verbose_name = "usuario"
+        verbose_name_plural = "usuarios"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            # Con el índice único, impide dos correos que solo difieran en mayúsculas
+            # aunque se escriba sin pasar por el modelo.
+            models.CheckConstraint(
+                condition=models.Q(email=Lower("email")), name="user_email_lowercase"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(status__in=["invited", "active", "suspended", "deleted"]),
+                name="user_status_valid",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.email
+
+    @classmethod
+    def normalize_username(cls, username: str) -> str:
+        return normalize_email(username)
+
+    @property
+    def is_active(self) -> bool:  # type: ignore[override]
+        return self.status == self.Status.ACTIVE
+
+    @property
+    def is_staff(self) -> bool:
+        """Django Admin queda reservado a ``is_superuser``; la consola usa roles."""
+        return self.is_superuser

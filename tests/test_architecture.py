@@ -37,7 +37,6 @@ def test_allowed_dependencies_have_no_cycles() -> None:
         ("accounts/x.py", "from users.models import Tenant"),
         ("accounts/x.py", "from Auth.users import models"),
         ("settings.py", "import rest_framework_simplejwt"),
-        ("settings.py", "KEYS = '../auth-1/keys'"),
         ("unknown/x.py", ""),
     ],
 )

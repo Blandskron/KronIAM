@@ -68,8 +68,16 @@ def server(log: Path, **extra: str) -> Iterator[int]:
             process.wait(10)
 
 
-def test_sqlite_is_ready_and_uses_wal(tmp_path: Path) -> None:
-    with server(tmp_path / "log", KRONIAM_DATA_DIR=str(tmp_path)) as port:
+def test_ready_after_migrating_and_sqlite_uses_wal(tmp_path: Path) -> None:
+    data = {"KRONIAM_DATA_DIR": str(tmp_path)}
+    with server(tmp_path / "log", **data) as port:
+        assert get(port, "/health/ready") == 503
+        subprocess.run(
+            [sys.executable, "-m", "kroniam", "migrate", "--verbosity", "0"],
+            env=environment(**data),
+            check=True,
+            timeout=60,
+        )
         assert get(port, "/health/ready") == 200
 
     with closing(sqlite3.connect(tmp_path / "kroniam.sqlite3")) as database:

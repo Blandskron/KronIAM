@@ -25,19 +25,8 @@ ALLOWED: dict[str, set[str]] = {
     },
 }
 
-# Paquetes externos admitidos. Todo lo demás se rechaza, y con ello los paquetes
-# de las referencias (``users``, ``apps``, ``accounts``...).
+# Paquetes externos admitidos. Todo lo demás se rechaza.
 THIRD_PARTY = {"django", "psycopg"}
-
-REFERENCES = (
-    "Auth",
-    "auth-1",
-    "kronlearn-auth-service",
-    "allauth-google-github-django-main",
-    "auth-google-django-main",
-    "m6-l5-p2-identity-bridge-auth-django-main",
-    "oauth2-jwt-django-main",
-)
 
 
 def _dynamic_import(node: ast.Call) -> str | None:
@@ -70,11 +59,6 @@ def _imports(tree: ast.AST, package: list[str]) -> Iterator[tuple[int, str]]:
             yield node.lineno, target
 
 
-def _names_reference(text: str) -> bool:
-    parts = text.replace("\\", "/").split("/")
-    return any(reference in parts for reference in REFERENCES)
-
-
 def violations(root: Path) -> list[str]:
     """Infracciones del paquete situado en ``root`` (la carpeta ``kroniam``)."""
     found: list[str] = []
@@ -97,12 +81,4 @@ def violations(root: Path) -> list[str]:
                 other = rest.split(".")[0]
                 if other != module and other not in ALLOWED[module]:
                     found.append(f"{where}: {module} no puede importar {target!r}")
-
-        for node in ast.walk(tree):
-            if (
-                isinstance(node, ast.Constant)
-                and isinstance(node.value, str)
-                and _names_reference(node.value)
-            ):
-                found.append(f"{relative.as_posix()}:{node.lineno}: nombra una referencia")
     return found

@@ -37,7 +37,7 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 
 ## Decisiones
 
-**Contraseñas.** Argon2id con al menos 19 MiB, 2 iteraciones y paralelismo 1 ([OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)). Mínimo de 15 caracteres mientras la contraseña sea el único factor, al menos 64 admitidos, sin reglas de composición ni caducidad periódica ([NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html)), y lista local de contraseñas comunes. Consultar un servicio externo de filtraciones será opcional.
+**Contraseñas.** Argon2id con al menos 19 MiB, 2 iteraciones y paralelismo 1 ([OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)). Mínimo de 15 caracteres mientras la contraseña sea el único factor, al menos 64 admitidos, sin reglas de composición ni caducidad periódica ([NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html)), y lista local de contraseñas comunes. Se usan los parámetros de Django (100 MiB, 2 iteraciones, paralelismo 8): cada comprobación simultánea ocupa esa memoria, y T1-12 debe tenerlo en cuenta al fijar los hilos. Consultar un servicio externo de filtraciones será opcional.
 
 **Sesiones.** En base de datos. Inactividad: 30 minutos en la consola y 14 días en la cuenta. Las operaciones sensibles piden autenticarse de nuevo pasados 10 minutos. Suspender un usuario cierra sesiones y revoca renovaciones en la misma transacción.
 

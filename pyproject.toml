@@ -14,6 +14,7 @@ classifiers = [
     "Private :: Do Not Upload",
 ]
 dependencies = [
+    "argon2-cffi>=25.1,<26",
     "django>=5.2.20,<5.3",
     "psycopg[binary]>=3.3.10,<3.4",
 ]
@@ -29,7 +30,7 @@ dev = [
     "ruff>=0.17.8,<0.18",
 ]
 
-# Listas de permitidos: las carpetas de referencia contienen claves de ejemplo.
+# Listas de permitidos: nada ajeno al producto entra en los paquetes.
 [tool.hatch.build.targets.wheel]
 packages = ["src/kroniam"]
 
@@ -52,6 +53,7 @@ target-version = "py314"
 select = ["B", "DJ", "E", "F", "I", "PT", "RUF", "S", "SIM", "UP", "W"]
 
 [tool.ruff.lint.per-file-ignores]
+"src/kroniam/*/migrations/*" = ["E501", "I001", "RUF012"]
 "tests/**" = ["S101", "S105", "S603"]
 
 [tool.mypy]
