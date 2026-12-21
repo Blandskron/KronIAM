@@ -39,7 +39,10 @@ def session_required(view: View) -> View:
     return declare(wrapper, SESSION)
 
 
-def ask_to_log_in(request: HttpRequest) -> HttpResponse:
-    """Lleva a la página de acceso. Tras entrar no se repite un envío: se vuelve al inicio."""
+def ask_to_log_in(request: HttpRequest, then: str | None = None) -> HttpResponse:
+    """Lleva a la página de acceso y después a ``then``, o a lo que se pedía.
+
+    Tras entrar no se repite un envío: se vuelve al inicio.
+    """
     safe = request.method in {"GET", "HEAD"}
-    return redirect_to_login(request.get_full_path() if safe else "/")
+    return redirect_to_login(then or (request.get_full_path() if safe else "/"))

@@ -7,7 +7,7 @@ from accounts import services
 from accounts.forms import LoginForm, NewPasswordForm
 from accounts.services import InvalidCredentialsError, InvalidLinkError, TooManyLoginsError
 from core.access import public
-from core.http import local_path
+from core.http import after_form, local_path
 
 form_view = require_http_methods(["GET", "HEAD", "POST"])
 
@@ -29,7 +29,7 @@ def login(request: HttpRequest) -> HttpResponse:
             form.add_error(None, str(error))
             status, retry_after = 429, error.retry_after
         else:
-            return HttpResponseRedirect(target)
+            return after_form(request, target)
     response = render(request, "accounts/login.html", {"form": form, "next": target}, status=status)
     if retry_after:
         response["Retry-After"] = retry_after

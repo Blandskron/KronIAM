@@ -23,13 +23,13 @@ flowchart LR
 | E0 | Leer y ejecutar este plan | — | hecho |
 | E1 | Instalar, crear el administrador, entrar, reiniciar y restaurar | 0.1 | 1 pendiente de 77 |
 | E2 | Gestionar personas y roles que se aplican en el servidor | 0.2 | hecho |
-| E3 | Usar KronIAM como inicio de sesión de otra aplicación | 0.3 | 67 |
+| E3 | Usar KronIAM como inicio de sesión de otra aplicación | 0.3 | 49 |
 | E5, primera parte | Separar organizaciones, delegar su administración y consultar sus miembros | 0.4 | 26 |
 | E4 | Activar correo, Google y MFA desde la consola | 0.5 → 1.0 | 71 |
 | E5, segunda parte | Invitar y fijar políticas por organización | 1.1 | 10 |
 | E6 | Dar identidad a servicios y agentes, y proteger un servidor MCP | 1.2 | 43 |
 | E7 | Delegar en un agente con aprobación humana | 1.3 | 34 |
-| E8 | Operar con réplicas, SSO empresarial y SCIM | 1.4+ | 79 |
+| E8 | Operar con réplicas, SSO empresarial y SCIM | 1.4+ | 74 |
 
 ### Cambios respecto a la hipótesis inicial
 
@@ -45,12 +45,11 @@ flowchart LR
 
 ## Bloques hasta la versión 1.0
 
-Se trabaja por bloques desde el 2026-12-20. Las 34 tareas pendientes (165 puntos) caben en 12 bloques, en este orden y sin romper dependencias. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
+Se trabaja por bloques desde el 2026-12-20. Las 31 tareas pendientes (147 puntos) caben en 11 bloques, en este orden y sin romper dependencias. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
 
 | Bloque | Etapa | Entrega | Tareas | Puntos | Versión al cerrarlo |
 |---|---|---|---|---|---|
 | 5 | E1 | Prueba con personas; la organiza el propietario y no bloquea lo demás | T1-16 | 1 | — |
-| 11 | E3 | Aplicaciones y autorización | T3-02, T3-03, T3-04 | 18 | — |
 | 12 | E3 | Ciclo de los tokens | T3-05, T3-06, T3-10 | 13 | — |
 | 13 | E3 | Registro de aplicaciones y red interna | T3-07, T3-12, T3-13 | 15 | `0.3.0.dev1` |
 | 14 | E3 | Ejemplos y dos arquitecturas | T3-08, T3-09, T3-14 | 13 | — |
@@ -89,20 +88,19 @@ Todas sus tareas están hechas; la evidencia, en [ESTADO](ESTADO.md#hecho). La A
 - **Riesgos:** [carencias de DOT](17-prueba-dot.md#carencias-y-dónde-se-cierran), repartidas entre las tareas y parte de sus criterios; issuer distinto entre contenedores (T3-08).
 - **Documentación:** protocolo, producción y cuatro quickstarts.
 
+T3-01 a T3-04 están hechas; la evidencia, en [ESTADO](ESTADO.md#hecho).
+
 | ID | Tarea y resultado | Depende | Componentes | Criterios de aceptación | Est. |
 |---|---|---|---|---|---|
-| T3-02 | Modelos de aplicación y cliente | — | applications | Cliente con organización; qué organizaciones usan la aplicación, en tabla desde la primera migración; retornos exactos; secreto con hash, visible una vez | 5 |
-| T3-03 | Código de autorización, PKCE, acceso y consentimiento | T3-02 | oidc | Rechaza `plain`, implícito, contraseña, código repetido y retorno no exacto | 8 |
-| T3-04 | Descubrimiento, JWKS y claves | — | oidc, core | `kid` presente; rotar mantiene válidos los ID Token vigentes; ajustes RFC 9700 comprobados | 5 |
-| T3-05 | Claims mínimos, roles por aplicación y audiencia | T3-03, T3-04 | oidc, authorization | Rol de aplicación asignado por organización, con caducidad y sin escalada; una aplicación no ve roles de otra; token de A rechazado para B | 5 |
-| T3-06 | Renovación, revocación e introspección | T3-05 | oidc | Cumple el [contrato](18-sistemas-consumidores.md#contrato-de-introspección) y su latencia está medida; reutilizar renovación revoca la familia; usuario suspendido queda inactivo en la siguiente introspección | 5 |
-| T3-07 | Registrar aplicación desde la consola | T3-02 | console | Tipos web, frontend y API; muestra issuer y retornos con copia; definir roles y asignarlos | 5 |
+| T3-05 | Claims mínimos, roles por aplicación y audiencia | — | oidc, authorization | Rol de aplicación asignado por organización, con caducidad y sin escalada; una aplicación no ve roles de otra; token de A rechazado para B | 5 |
+| T3-06 | Renovación, revocación e introspección | T3-05 | oidc | Cumple el [contrato](18-sistemas-consumidores.md#contrato-de-introspección) y su latencia está medida; reutilizar renovación revoca la familia, y repetir un código, lo que emitió; usuario suspendido queda inactivo en la siguiente introspección | 5 |
+| T3-07 | Registrar aplicación desde la consola | — | console | Tipos web, frontend y API; muestra issuer y retornos con copia; definir roles y asignarlos | 5 |
 | T3-08 | Quickstart Django, red local y medición M5 | T3-06, T3-07, T3-13 | ejemplos | Funciona con la aplicación en contenedor y fuera de él; biblioteca OIDC de terceros; tiempo registrado | 5 |
-| T3-09 | Quickstarts FastAPI, frontend y uno que no sea Python | T3-08 | ejemplos | Cada uno corre en CI contra la imagen | 5 |
+| T3-09 | Quickstarts FastAPI, frontend y uno que no sea Python | T3-08 | ejemplos | Cada uno corre en CI contra la imagen; el del navegador canjea su código en `/oauth/token` desde otro origen (CORS), que hoy no se permite | 5 |
 | T3-10 | Cierre de sesión iniciado por la aplicación | T3-06 | oidc | Retorno registrado; sin redirección abierta | 3 |
 | T3-11 | Suite de conformidad OIDC y guía de producción | T3-09, T3-10, T3-14 | oidc, operación | Resultado publicado íntegro, con fallos si los hay; Compose con TLS probado. **Pasarla no es estar certificado** | 8 |
-| T3-12 | Registrar una aplicación desde la terminal | T3-02, T3-05 | applications, installation | Un manifiesto sin secretos declara aplicación, roles y clientes; repetirlo no cambia nada y dice qué cambió; no retira nada sin pedirlo. El secreto se lee de un archivo o se escribe una vez en uno protegido. `create-owner` distingue "ya inicializada" de un fallo. Auditado con `actor=cli`; probado en los dos motores y sobre la imagen | 5 |
-| T3-13 | Dirección interna para contenedores | T3-04 | core, oidc | [ADR-16](06-decisiones.md#adr-16): por ella solo responden los extremos entre servidores y el issuer no cambia; consola y acceso, 400. Navegador y API en red Docker separada, sobre la imagen | 5 |
+| T3-12 | Registrar una aplicación desde la terminal | T3-05 | applications, installation | Un manifiesto sin secretos declara aplicación, roles y clientes; repetirlo no cambia nada y dice qué cambió; no retira nada sin pedirlo. El secreto se lee de un archivo o se escribe una vez en uno protegido. `create-owner` distingue "ya inicializada" de un fallo. Auditado con `actor=cli`; probado en los dos motores y sobre la imagen | 5 |
+| T3-13 | Dirección interna para contenedores | — | core, oidc | [ADR-16](06-decisiones.md#adr-16): por ella solo responden los extremos entre servidores y el issuer no cambia; consola y acceso, 400. Navegador y API en red Docker separada, sobre la imagen | 5 |
 | T3-14 | Publicar `amd64` y `arm64` bajo una etiqueta | — | operación | Un índice con las dos imágenes que probó la CI, cada una con su SBOM; metadatos OCI; la etiqueta de licencia espera a P-01. El script no publica sin confirmación | 3 |
 
 ## E4. Capacidades progresivas y versión 1.0
@@ -187,12 +185,12 @@ Todas sus tareas están hechas; la evidencia, en [ESTADO](ESTADO.md#hecho). La A
 
 - **Objetivo observable:** dos réplicas sobre PostgreSQL, una se detiene y las sesiones continúan.
 - **Depende de:** E5. Se elige por demanda, no se hace entera.
+- **Ya hecho:** rotar la clave de firma en caliente, que era T8-03, llegó con T3-04.
 
 | ID | Tarea y resultado | Depende | Criterios de aceptación | Est. |
 |---|---|---|---|---|
 | T8-01 | Prueba de carga y límites publicados | T3-11 | Método y equipo descritos; decide sobre ADR-11 | 5 |
 | T8-02 | Varias réplicas | T8-01 | Sesiones, límites y claves coherentes; actualización sin corte | 8 |
-| T8-03 | Rotación de claves en caliente | T8-02 | Sin reinicio ni tokens inválidos | 5 |
 | T8-04 | SSO OIDC por organización con dominio verificado | T5-05, T4-07 | Un proveedor no puede afirmar correos de otro dominio | 8 |
 | T8-05 | SCIM | T5-04 | Alta y baja con dos proveedores; freno ante bajas masivas | 8 |
 | T8-06 | SAML como cliente | T8-04 | Primero, evaluación de biblioteca mantenida y tamaño de imagen | 8 |

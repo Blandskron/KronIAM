@@ -137,7 +137,7 @@ La consola indica siempre el perfil activo. Con `KRONIAM_PROFILE=production`, el
 |---|---|
 | `kroniam backup create` | SQLite: copia coherente de base, claves e identidad, con el servidor en marcha. Comprueba el resultado antes de darlo por bueno |
 | `kroniam backup verify` | Comprueba contraseña, integridad, versión y que base, claves e identidad se corresponden |
-| `kroniam backup restore` | Solo en un volumen vacío. Borra sesiones y enlaces, y migra una copia de una versión anterior |
+| `kroniam backup restore` | Solo en un volumen vacío. Borra sesiones, enlaces y tokens, y migra una copia de una versión anterior |
 | PostgreSQL | `pg_dump` del operador y copia de las claves; ambas imprescindibles |
 | Actualizar | Copia, nueva etiqueta, migración, salud |
 | Volver atrás | **Restaurar la copia.** No se prometen migraciones inversas |
@@ -151,4 +151,18 @@ Las órdenes, para SQLite y PostgreSQL, están en la guía [Copiar, restaurar y 
 
 ## Mantenimiento
 
-`kroniam maintenance run` borra sesiones, enlaces y contadores de intentos caducados y aplica la conservación de la auditoría, que queda anotada en ella ([maintenance.py](../installation/maintenance.py)). Los códigos y tokens de OAuth se añadirán con E3. En v1 lo programa el operador (cron del servidor o equivalente); la [guía](guias/auditoria.md) incluye el ejemplo y la consola muestra la última ejecución.
+`kroniam maintenance run` borra sesiones, enlaces, códigos, tokens y contadores de intentos caducados y aplica la conservación de la auditoría, que queda anotada en ella ([maintenance.py](../installation/maintenance.py)). En v1 lo programa el operador (cron del servidor o equivalente); la [guía](guias/auditoria.md) incluye el ejemplo y la consola muestra la última ejecución.
+
+## Claves de firma
+
+Con ellas se firman los ID Token. La primera se crea sola; ninguna viene en la imagen. Cambiarlas no exige reiniciar ([keys.py](../oidc/management/commands/keys.py)).
+
+| Orden | Efecto |
+|---|---|
+| `kroniam keys list` | Las publicadas y cuál firma |
+| `kroniam keys rotate` | Publica otra, que firma a las 2 horas. La anterior se retira una hora después. Nadie nota el cambio |
+| `kroniam keys rotate --compromised` | La anterior se ha filtrado: deja de publicarse y la nueva firma ya |
+
+- Cada rotación queda en la auditoría.
+- Tras una fuga, reinicia las aplicaciones: pueden recordar la lista de claves hasta una hora.
+- **Si restauras una copia anterior a una fuga, vuelve la clave filtrada.** Repite `kroniam keys rotate --compromised`.

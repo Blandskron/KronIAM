@@ -4,7 +4,7 @@ KronIAM está en desarrollo. Empieza por [docs/ESTADO.md](docs/ESTADO.md); el í
 
 ## Qué es producto y qué no
 
-- **Producto:** los módulos de la raíz (`core/`, `audit/`, `accounts/`, `account_portal/`, `api/`, `organizations/`, `authorization/`, `installation/`, `console/`), `config/`, `deploy/`, `Dockerfile`, `tests/` y `docs/`.
+- **Producto:** los módulos de la raíz (`core/`, `audit/`, `accounts/`, `account_portal/`, `api/`, `organizations/`, `authorization/`, `applications/`, `oidc/`, `installation/`, `console/`), `config/`, `deploy/`, `Dockerfile`, `tests/` y `docs/`.
 - **Referencias:** se retiraron del árbol el 2026-12-20. Lo aprendido está en [docs/02-inventario-referencias.md](docs/02-inventario-referencias.md) y el código, en el commit `9443bb1`. No se reincorporan ni se importan.
 
 ## Trabajo
@@ -24,7 +24,6 @@ uv sync                        # entorno con las versiones bloqueadas
 uv run kroniam check
 uv run pytest                  # SQLite; test_browser.py necesita Google Chrome
 KRONIAM_TEST_DB=postgresql uv run pytest   # usa PGHOST, PGPORT, PGUSER y PGPASSWORD
-uv run pytest --ds=dot.settings tests/dot   # prueba de DOT, aparte del producto
 uv run ruff format && uv run ruff check && uv run mypy
 
 # Imagen, con Docker en marcha. Publicarla exige autorización.
@@ -40,6 +39,7 @@ KRONIAM_TEST_IMAGE=kroniam:<versión> uv run pytest tests/test_image.py tests/te
 - Todo modelo con `organization` usa `OrganizationManager` y se consulta con `in_organization(...)`.
 - Para verlo: `kroniam migrate` y `kroniam runserver`, con la misma `KRONIAM_DATA_DIR`. `runserver` es solo para desarrollo.
 - API: una vista hereda de `api.base.ApiView` y declara `access`. Si cambia el esquema, `uv run python tests/openapi.py` actualiza su copia. Una acción de auditoría nueva se nombra en `audit/catalog.py`.
+- OAuth: `oidc/server.py` lista los flujos que existen; no se montan las rutas de DOT. Las claves de firma salen de `core.signing`, nunca de un ajuste. Una vista que pueda acabar en otro sitio tras un formulario declara `leaves_site`.
 - Interfaz: colores y componentes de `core/static/kds`, que no se edita. Las plantillas no llevan estilos, guiones ni URL externas: la CSP los bloquea.
 
 ## Seguridad

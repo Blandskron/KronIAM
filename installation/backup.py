@@ -23,6 +23,7 @@ from django.conf import settings
 from django.contrib.sessions.models import Session
 from django.core.management import call_command
 from django.db import connection, transaction
+from oauth2_provider.models import AccessToken, IDToken, RefreshToken, get_grant_model
 
 from accounts.models import PasswordLink, UserSession
 from audit.services import CLI, record
@@ -46,7 +47,10 @@ OCCUPIED = (*MEMBERS, f"{DATABASE}-wal", f"{DATABASE}-shm", f"{DATABASE}-journal
 PASSWORD_MIN_LENGTH = 15
 CHECK_CONTEXT = "backup.check"
 # Accesos vigentes. Al restaurar se borran: uno retirado después de la copia reviviría.
-EPHEMERAL = (UserSession, Session, PasswordLink)
+EPHEMERAL: tuple[Any, ...] = (
+    *(UserSession, Session, PasswordLink),
+    *(get_grant_model(), AccessToken, RefreshToken, IDToken),
+)
 
 
 class BackupError(Exception):

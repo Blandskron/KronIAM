@@ -19,6 +19,7 @@ class Command(BaseCommand):
             done = maintenance.run()
         days = settings.KRONIAM.audit_retention_days
         self.stdout.write(
-            f"Borrado: {done.sessions} sesiones, {done.links} enlaces y {done.attempts} contadores "
-            f"caducados; {done.events} hechos de auditoría con más de {days} días."
+            f"Borrado: {done.sessions} sesiones, {done.links} enlaces, {done.issued} códigos "
+            f"o tokens y {done.attempts} contadores caducados; {done.events} hechos de auditoría "
+            f"con más de {days} días."
         )

@@ -1,0 +1,16 @@
+{% extends "core/base.html" %}
+{% block title %}Entrar en {{ application.name }}{% endblock %}
+{% block header %}<span class="app-brand">KronIAM</span>{% include "accounts/session.html" %}{% endblock %}
+{% block content %}
+<h1 class="app-wrap">Entrar en {{ application.name }}</h1>
+<form class="k-card k-stack" method="post">
+  {% csrf_token %}
+  <p class="app-wrap">Esta aplicación de {{ application.organization.name }} podrá:</p>
+  <ul>{% for text in descriptions %}<li>{{ text }}</li>{% endfor %}</ul>
+  <p class="app-muted app-wrap">Entras como {{ user.email }} y vuelves a {{ destination }}. Puedes retirar el permiso en tu cuenta.</p>
+  <div class="k-row">
+    <button class="k-button" name="decision" value="allow">Permitir</button>
+    <button class="k-button" data-variant="secondary" name="decision" value="deny">Cancelar</button>
+  </div>
+</form>
+{% endblock %}

@@ -20,6 +20,8 @@ class Permission(StrEnum):
     MEMBERS_READ = "kroniam:members:read"
     MEMBERS_MANAGE = "kroniam:members:manage"
     ROLES_ASSIGN = "kroniam:roles:assign"
+    APPLICATIONS_READ = "kroniam:applications:read"
+    APPLICATIONS_MANAGE = "kroniam:applications:manage"
 
 
 @dataclass(frozen=True)
@@ -37,8 +39,14 @@ _READ = {
     Permission.AUDIT_READ,
     Permission.USERS_READ,
     Permission.MEMBERS_READ,
+    Permission.APPLICATIONS_READ,
 }
-_MEMBERS = {Permission.MEMBERS_READ, Permission.MEMBERS_MANAGE}
+_ADMIN = {
+    Permission.MEMBERS_READ,
+    Permission.MEMBERS_MANAGE,
+    Permission.APPLICATIONS_READ,
+    Permission.APPLICATIONS_MANAGE,
+}
 
 SYSTEM_ROLES = {
     role.code: role
@@ -49,13 +57,13 @@ SYSTEM_ROLES = {
             "org.owner",
             "Propietario de la organización",
             Scope.ORGANIZATION,
-            frozenset(_MEMBERS | {Permission.ROLES_ASSIGN}),
+            frozenset(_ADMIN | {Permission.ROLES_ASSIGN}),
         ),
         SystemRole(
             "org.admin",
             "Administrador de la organización",
             Scope.ORGANIZATION,
-            frozenset(_MEMBERS),
+            frozenset(_ADMIN),
         ),
     )
 }

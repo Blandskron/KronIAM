@@ -6,15 +6,15 @@ El análisis de una integración real dejó diez solicitudes, MP-01 a MP-10. Aqu
 
 | Solicitud | Hoy | En el roadmap | Qué se añade | Versión |
 |---|---|---|---|---|
-| MP-01 Proveedor OIDC | Sin código de producto. Biblioteca [probada](17-prueba-dot.md) | Completo: T3-02 a T3-06, T3-10, T3-11 | Nada | 0.3 |
+| MP-01 Proveedor OIDC | Código con PKCE, consentimiento, descubrimiento y claves, hechos. El registro es por código hasta el bloque 13 | Resto: T3-05, T3-06, T3-10, T3-11 | Nada | 0.3 |
 | MP-02 Introspección, audiencia y red de contenedores | Otro contenedor que llama por `http://kroniam:8000` recibe **400** | Audiencia e introspección, sí. La red era solo una advertencia | [ADR-16](06-decisiones.md#adr-16), T3-13 y el [contrato](#contrato-de-introspección) | 0.3 |
-| MP-03 Aplicaciones, roles y claims | Solo ámbitos de plataforma y organización | T3-02, T3-05, T3-07 | Qué organizaciones usan cada aplicación, y roles por organización, desde la primera migración | 0.3 |
+| MP-03 Aplicaciones, roles y claims | Aplicaciones, clientes y qué organizaciones las usan, hechos. Faltan sus roles | T3-05, T3-07 | Qué organizaciones usan cada aplicación, y roles por organización, desde la primera migración | 0.3 |
 | MP-04 Provisión por terminal | `create-owner` ya inicializa sin navegador. No hay registro de aplicaciones | Faltaba | T3-12 | 0.3 |
 | MP-05 Correo, recuperación y autorregistro | Sin código | T4-02 a T4-04. El registro abierto se mencionaba, sin tarea | T4-13 | 0.5 |
 | MP-06 Google | Sin código | T4-01 y T4-06, con las mismas reglas | Nada; se adelanta | 0.5 |
 | MP-07 Organizaciones y directorio | Tablas, permisos y consultas aisladas. La API solo admite sesión de consola | T5-01 a T5-07. Faltaba el directorio | T5-08; se adelanta la etapa | 0.4 |
 | MP-08 Importar identidades | Nada | Faltaba. T4-09 cambia de base, no importa | T4-14 | 0.5 |
-| MP-09 Recursos MCP | Nada | T6-05 y T6-08. Recurso registrado, `aud` e `iss` llegan ya con T3-03 y T3-05 | Nada | 1.2 |
+| MP-09 Recursos MCP | Nada | T6-05 y T6-08. Recurso registrado, `aud` e `iss` llegan ya con T3-05 | Nada | 1.2 |
 | MP-10 Arquitecturas y licencia | Docker Hub solo tiene `amd64`; `arm64` se prueba en la CI sin publicarse | Faltaba. Licencia: [P-01](06-decisiones.md#pendientes-del-propietario) | T3-14 | 0.3 |
 
 ### Lo comprobado sobre el arranque automático

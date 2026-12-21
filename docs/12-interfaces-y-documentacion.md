@@ -8,7 +8,7 @@ Estado: funcionan el inicio de la consola, Personas, Sistema, la cuenta personal
 |---|---|---|---|
 | Ruta | `/console/` | `/account/` | `/django-admin/` |
 | Para | Administradores según rol | Cualquier usuario activo | Propietario, como herramienta técnica |
-| Contiene | Aplicaciones, usuarios, roles, capacidades, auditoría | Nombre, contraseña y sesiones. Después, consentimientos (E3), MFA y cuentas vinculadas (E4) | Diagnóstico: los campos listados en [admin.py](../console/admin.py) |
+| Contiene | Aplicaciones, usuarios, roles, capacidades, auditoría | Nombre, contraseña, sesiones y permisos dados a aplicaciones. Después, MFA y cuentas vinculadas (E4) | Diagnóstico: los campos listados en [admin.py](../console/admin.py) |
 | Escritura | Por servicios de dominio | Por servicios de dominio | **Ninguna**, para no saltarse reglas ni auditoría |
 | No es | — | Una versión reducida de la consola | La interfaz del producto |
 

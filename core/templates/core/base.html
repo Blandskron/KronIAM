@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% block head %}{% endblock %}
   <title>{% block title %}{% endblock %} · KronIAM</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="{% static 'kds/core.css' %}">
@@ -25,7 +26,7 @@
   <footer class="app-footer">
     <form method="post" action="{% url 'theme' %}">
       {% csrf_token %}
-      <input type="hidden" name="next" value="{{ request.path }}">
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
       <fieldset aria-label="Tema">
         <button class="k-button" data-variant="secondary" name="theme" value="" aria-pressed="{{ theme|yesno:'false,true' }}">Tema del sistema</button>
         <button class="k-button" data-variant="secondary" name="theme" value="light" aria-pressed="{% if theme == 'light' %}true{% else %}false{% endif %}">Claro</button>

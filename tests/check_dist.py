@@ -12,12 +12,14 @@ PACKAGES = {
     "account_portal",
     "accounts",
     "api",
+    "applications",
     "audit",
     "authorization",
     "config",
     "console",
     "core",
     "installation",
+    "oidc",
     "organizations",
 }
 ASSETS = {

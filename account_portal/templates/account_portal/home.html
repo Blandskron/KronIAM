@@ -33,4 +33,20 @@
   </form>
   {% endif %}
 </section>
+{% if grants %}
+<section class="k-card k-stack" aria-labelledby="applications-title">
+  <h2 id="applications-title">Aplicaciones con permiso</h2>
+  <p>Retirar el permiso no cierra tu sesión dentro de la aplicación.</p>
+  {% for grant in grants %}
+  {% with application=grant.consent.client.application %}
+  <form class="k-stack" method="post" action="{% url 'account-consent-revoke' grant.consent.pk %}">
+    {% csrf_token %}
+    <h3 class="app-wrap">{{ application.name }}{% if grant.consent.client.name != application.name %} · {{ grant.consent.client.name }}{% endif %}</h3>
+    <p class="app-muted">{{ grant.descriptions|join:", " }}. Desde {{ grant.consent.granted_at|date:"Y-m-d H:i" }} UTC.</p>
+    <button class="k-button" data-variant="secondary" aria-label="Retirar permiso a {{ application.name }}, {{ grant.consent.client.name }}">Retirar permiso</button>
+  </form>
+  {% endwith %}
+  {% endfor %}
+</section>
+{% endif %}
 {% endblock %}

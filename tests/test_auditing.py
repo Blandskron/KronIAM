@@ -164,7 +164,7 @@ def test_every_action_has_a_name() -> None:
         if "migrations" not in path.parts
     )
     calls = r"(?:record|_record_role|_check_own_password)\(\s*(?:request, \w+, )?\"([a-z_.]+)\""
-    used = set(re.findall(calls, code))
+    used = set(re.findall(calls, code)) | set(re.findall(r'"([a-z_]+\.(?:en|dis)abled)"', code))
 
     assert len(used) > 15
     assert used == set(ACTIONS)
@@ -189,7 +189,7 @@ def test_maintenance_forgets_only_what_expired(
     AttemptCounter.objects.create(key="viejo", count=1, expires_at=now)
     AttemptCounter.objects.create(key="vigente", count=1, expires_at=now + timedelta(hours=1))
 
-    assert maintenance.run() == maintenance.Summary(sessions=1, links=1, attempts=1, events=1)
+    assert maintenance.run() == maintenance.Summary(1, links=1, issued=0, attempts=1, events=1)
 
     assert not AuditEvent.objects.filter(pk=old.pk).exists()
     assert AuditEvent.objects.filter(pk=recent.pk).exists()
@@ -197,9 +197,9 @@ def test_maintenance_forgets_only_what_expired(
     assert PasswordLink.objects.get().user == owner
     assert AttemptCounter.objects.get().key == "vigente"
     event = AuditEvent.objects.get(action="maintenance.completed")
-    assert event.metadata == {"sessions": 1, "links": 1, "attempts": 1, "events": 1}
+    assert event.metadata == {"sessions": 1, "links": 1, "issued": 0, "attempts": 1, "events": 1}
     # Repetirlo no borra nada más, tampoco su propio rastro.
-    assert maintenance.run() == maintenance.Summary(0, 0, 0, 0)
+    assert maintenance.run() == maintenance.Summary(0, 0, 0, 0, 0)
     assert AuditEvent.objects.filter(pk=event.pk).exists()
 
 

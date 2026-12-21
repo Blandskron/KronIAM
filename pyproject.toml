@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kroniam"
-version = "0.1.0.dev1"
+version = "0.3.0.dev0"
 description = "Plataforma autohospedable de identidad y gestión de acceso"
 requires-python = ">=3.14,<3.15"
 # Sin licencia hasta que se decida P-01 (docs/06-decisiones.md).
@@ -17,10 +17,14 @@ dependencies = [
     "argon2-cffi>=25.1,<26",
     "cryptography>=51.0.1,<52",
     "django>=5.2.20,<5.3",
+    # Exacta: oidc hereda de sus clases internas.
+    "django-oauth-toolkit==3.4.2",
     "djangorestframework>=3.18.3,<3.19",
     "drf-spectacular>=0.30.0,<0.31",
     "drf-spectacular-sidecar==2026.10.1",
     "gunicorn>=27.0.1,<28; sys_platform != 'win32'",
+    "jwcrypto>=1.6.4,<2",
+    "oauthlib>=4.0.1,<5",
     "psycopg[binary]>=3.3.10,<3.4",
     "whitenoise>=6.12,<7",
 ]
@@ -31,7 +35,6 @@ kroniam = "config.cli:main"
 [dependency-groups]
 dev = [
     "axe-playwright-python>=0.1.10,<0.2",
-    "django-oauth-toolkit==3.4.2",
     "django-stubs[compatible-mypy]>=6.1.3,<6.2",
     "djangorestframework-stubs>=3.18.2",
     "playwright>=1.66.1,<2",
@@ -47,12 +50,14 @@ packages = [
     "account_portal",
     "accounts",
     "api",
+    "applications",
     "audit",
     "authorization",
     "config",
     "console",
     "core",
     "installation",
+    "oidc",
     "organizations",
 ]
 
@@ -61,12 +66,14 @@ only-include = [
     "account_portal",
     "accounts",
     "api",
+    "applications",
     "audit",
     "authorization",
     "config",
     "console",
     "core",
     "installation",
+    "oidc",
     "organizations",
 ]
 
@@ -92,11 +99,19 @@ select = ["B", "DJ", "E", "F", "I", "PT", "RUF", "S", "SIM", "UP", "W"]
 
 [tool.mypy]
 files = ["."]
-# tests/dot es una prueba aislada, con otros ajustes y sin tipos: la retira el módulo oidc.
-exclude = ["^dist/", "^build/", "^tests/dot/"]
+exclude = ["^dist/", "^build/"]
 mypy_path = ["tests", "deploy"]
 plugins = ["mypy_django_plugin.main"]
 strict = true
+
+[[tool.mypy.overrides]]
+module = ["jwcrypto.*", "oauth2_provider.*", "oauthlib.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# El plugin de Django no ve los gestores de los modelos que heredan de DOT, sin tipos.
+module = ["accounts.models", "applications.models"]
+disable_error_code = ["django-manager-missing"]
 
 [tool.django-stubs]
 django_settings_module = "config.settings"

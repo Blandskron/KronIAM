@@ -154,3 +154,32 @@ def test_https_deployment_sends_protected_cookies(tmp_path: Path) -> None:
     assert cookie.startswith("__Host-kroniam_csrf=")
     assert {"Secure", "HttpOnly", "Path=/"} <= {part.strip() for part in cookie.split(";")}
     assert "Domain" not in cookie
+
+
+def test_rotating_the_signing_key_needs_no_restart(tmp_path: Path) -> None:
+    data = {"KRONIAM_DATA_DIR": str(tmp_path), "KRONIAM_PUBLIC_URL": "http://localhost:8080"}
+    assert migrate(**data).returncode == 0
+    (tmp_path / "password").write_text("caballo grapa correcto bateria", encoding="utf-8")
+    created = kroniam(
+        *("create-owner", "--email", "a@x.org", "--password-file", str(tmp_path / "password")),
+        **data,
+    )
+    assert created.returncode == 0, created.stderr
+
+    def published(port: int) -> list[str]:
+        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=15)
+        with closing(connection):
+            connection.request("GET", "/oauth/jwks.json", headers={"Host": "localhost"})
+            keys = json.load(connection.getresponse())["keys"]
+        return [key["kid"] for key in keys]
+
+    with server(tmp_path / "log", **data) as port:
+        first = published(port)
+        planned = kroniam("keys", "rotate", **data)
+        assert planned.returncode == 0, planned.stderr
+        assert published(port) == [*first, planned.stdout.split()[0]]
+        again = kroniam("keys", "rotate", **data)
+        assert again.returncode == 1
+        assert "Traceback" not in again.stderr
+        urgent = kroniam("keys", "rotate", "--compromised", **data)
+        assert published(port) == [urgent.stdout.split()[0]]

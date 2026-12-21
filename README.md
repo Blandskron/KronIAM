@@ -1,7 +1,7 @@
 # KronIAM
 KronIAM es una plataforma open source de identidad y gestión de acceso, desarrollada en Django y autohospedable mediante contenedores. Centraliza usuarios, organizaciones, autenticación y acceso a aplicaciones mediante estándares abiertos, con consola administrativa, APIs documentadas y herramientas de integración.
 
-> **Estado: en desarrollo.** Hay una imagen para probar en tu equipo, no para usuarios reales. Gestiona personas y roles; todavía no conecta aplicaciones.
+> **Estado: en desarrollo.** Hay una imagen para probar en tu equipo, no para usuarios reales. Gestiona personas y roles; el inicio de sesión en otras aplicaciones está en construcción.
 
 Con Docker en marcha:
 

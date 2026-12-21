@@ -60,9 +60,15 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 
 **Claims mínimos.** Por defecto `sub`. Correo y nombre solo con su alcance. Los roles van en un claim propio y **solo los de la aplicación que pide el token**. Nunca `is_superuser`, otras organizaciones ni la lista completa de permisos.
 
-**Claves de firma.** RS256, 3072 bits. La nueva se publica antes de firmar y la antigua se conserva hasta que caduque lo firmado. En v1 rotar es `kroniam keys rotate` y reiniciar. Ante una fuga, un modo de emergencia retira la anterior de inmediato.
+**Autorización de aplicaciones.** Solo código con PKCE S256. No hay `plain`, implícito, contraseña ni renovación, y los flujos que trae la biblioteca no están montados ([server.py](../oidc/server.py)). El cliente y el retorno se comprueban antes que nada; si fallan, no se redirige a ninguna parte. El retorno es exacto carácter a carácter, con `https`, y `http` solo en la propia máquina. El código dura 60 s, se guarda como SHA-256 y, de varios canjes simultáneos, vale uno. Al canjearlo y en `userinfo` se vuelve a comprobar que la persona, la aplicación y la organización siguen activas.
 
-**Secretos.** Clave maestra en `/data/keys` o montada. Cifrado AES-256-GCM de `cryptography`, con identificador de clave en cada valor y ligado a su campo: copiado a otro, no se descifra ([crypto.py](../core/crypto.py)). De los secretos de cliente y claves de API solo se guardan el hash y un prefijo visible. Las claves de API son aleatorias de 256 bits, así que basta un hash rápido; las contraseñas no.
+**Consentimiento.** Se pide la primera vez y cuando la aplicación quiere más. Nombra la aplicación, su organización, los datos y el destino. Se retira en la cuenta, lo que anula códigos y tokens de esa aplicación, pero no la sesión que ella mantenga.
+
+**Salida del sitio.** Chrome aplica `form-action 'self'` a toda la cadena de redirecciones de un formulario. En vez de relajar la CSP, tras el acceso y el permiso se responde con una página que continúa sola y lleva un enlace ([http.py](../core/http.py)).
+
+**Claves de firma.** RS256, 3072 bits. La nueva se publica antes de firmar y la antigua se conserva hasta que caduque lo firmado. Está en la base, cifrada con la clave maestra ([ADR-17](06-decisiones.md#adr-17)), y `kroniam keys rotate` la cambia sin reiniciar: la nueva firma a las 2 horas, el doble de lo que se puede guardar en caché la lista, y la anterior se publica una hora más. Con `--compromised` la anterior deja de publicarse en el acto ([signing.py](../core/signing.py)).
+
+**Secretos.** Clave maestra en `/data/keys` o montada. Cifrado AES-256-GCM de `cryptography`, con identificador de clave en cada valor y ligado a su campo: copiado a otro, no se descifra ([crypto.py](../core/crypto.py)). De un secreto de cliente solo se guarda el hash, y se ve una vez; son 128 caracteres aleatorios, así que el hash es rápido ([hashers.py](../applications/hashers.py)). De las claves de API, el hash y un prefijo visible. Las claves de API son aleatorias de 256 bits, así que basta un hash rápido; las contraseñas no.
 
 **MFA.** Alta con reautenticación. Diez códigos de recuperación de un uso, mostrados una vez. Un administrador puede retirar el MFA de otro: cierra sus sesiones, le avisa y queda auditado. Un TOTP no se acepta dos veces; el registro está en la base, no en la memoria del proceso.
 

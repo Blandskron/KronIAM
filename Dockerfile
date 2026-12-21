@@ -14,6 +14,8 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-default-groups --no-install-project
 COPY . .
 RUN uv sync --locked --no-default-groups --no-editable
+# jwcrypto instala sus pruebas, con claves privadas de ejemplo.
+RUN find /opt/kroniam -path '*/jwcrypto/*' -name 'tests*' -delete
 ARG VERSION
 RUN test "$VERSION" = "$(/opt/kroniam/bin/python -c 'from importlib.metadata import version; print(version("kroniam"))')"
 

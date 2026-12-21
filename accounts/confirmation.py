@@ -10,7 +10,7 @@ from functools import wraps
 from typing import Any
 
 from django import forms
-from django.http import HttpRequest, HttpResponse, HttpResponseBase, HttpResponseRedirect
+from django.http import HttpRequest, HttpResponse, HttpResponseBase
 from django.shortcuts import render
 
 from accounts import services
@@ -18,6 +18,7 @@ from accounts.services import AccessError, TooManyLoginsError
 from accounts.sessions import AUTHENTICATED_AT
 from core.access import View
 from core.forms import KronForm
+from core.http import after_form
 
 CONSOLE_IDLE = timedelta(minutes=30)
 RECENT = timedelta(minutes=10)
@@ -60,8 +61,11 @@ def recent_password_required(view: View) -> View:
     return wrapper
 
 
-def confirm(request: HttpRequest) -> HttpResponse | None:
-    """Página que pide la contraseña, o ``None`` si llega bien y el envío puede continuar."""
+def confirm(request: HttpRequest, then: str | None = None) -> HttpResponse | None:
+    """Página que pide la contraseña, o ``None`` si llega bien y el envío puede continuar.
+
+    Si no se enviaba nada, sigue en ``then`` o vuelve a pedir la misma página.
+    """
     method = request.POST.get(METHOD_FIELD, request.method)
     form = ConfirmForm(request.POST if PASSWORD_FIELD in request.POST else None)
     status, retry_after = 200, 0
@@ -73,7 +77,9 @@ def confirm(request: HttpRequest) -> HttpResponse | None:
             if isinstance(error, TooManyLoginsError):
                 status, retry_after = 429, error.retry_after
         else:
-            return None if method == "POST" else HttpResponseRedirect(request.get_full_path())
+            if method == "POST":
+                return None
+            return after_form(request, then or request.get_full_path())
     own = {PASSWORD_FIELD, METHOD_FIELD, "csrfmiddlewaretoken"}
     pending = [
         (name, value)

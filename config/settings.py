@@ -7,6 +7,8 @@ from pathlib import Path
 from core import keys
 from core.config import load
 from core.logs import logging_config
+from oidc.settings import VALUES as OAUTH2_PROVIDER_VALUES
+from oidc.settings import ProviderSettings
 
 KRONIAM = load(os.environ)
 
@@ -34,6 +36,10 @@ INSTALLED_APPS = [
     "accounts",
     "organizations",
     "authorization",
+    "applications",
+    "oidc",
+    # Solo sus modelos y migraciones: las páginas y los extremos son de ``oidc``.
+    "oauth2_provider",
     "account_portal",
     "api",
     # Solo los estáticos de Swagger UI y ReDoc.
@@ -109,8 +115,12 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_USER_MODEL = "accounts.User"
 
 # Argon2id con los parámetros de Django, por encima del mínimo de OWASP. Sin
-# alternativas: no hay contraseñas antiguas que leer.
-PASSWORD_HASHERS = ["accounts.hashers.BoundedArgon2Hasher"]
+# alternativas: no hay contraseñas antiguas que leer. El segundo es solo de los secretos
+# de cliente; las contraseñas se guardan siempre con el primero.
+PASSWORD_HASHERS = [
+    "accounts.hashers.BoundedArgon2Hasher",
+    "applications.hashers.ClientSecretHasher",
+]
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -123,6 +133,11 @@ AUTH_PASSWORD_VALIDATORS = [
         "OPTIONS": {"user_attributes": ("email", "display_name")},
     },
 ]
+
+# Una vez migrada la base, estos dos nombres no se pueden cambiar.
+OAUTH2_PROVIDER_APPLICATION_MODEL = "applications.Client"
+OAUTH2_PROVIDER_GRANT_MODEL = "oidc.AuthorizationCode"
+OAUTH2_PROVIDER = ProviderSettings(OAUTH2_PROVIDER_VALUES)
 
 LOGGING = logging_config(KRONIAM.log_level)
 

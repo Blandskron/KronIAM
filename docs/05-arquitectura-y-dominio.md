@@ -32,14 +32,14 @@ Cada módulo es una carpeta en la raíz del repositorio. `config/` los compone: 
 
 | Módulo | Responsabilidad | Puede depender de |
 |---|---|---|
-| `core` | Configuración, reloj, cifrado, límites de intentos, errores, plantilla base y estáticos | — |
+| `core` | Configuración, reloj, cifrado, claves de firma, límites de intentos, errores, plantilla base y estáticos | — |
 | `audit` | Eventos | core |
 | `accounts` | Usuario, correo, identidad externa, sesiones | core, audit |
 | `organizations` | Organización, membresía, invitación | core, accounts, audit |
 | `authorization` | Permisos, roles, asignaciones, decisión | core, accounts, organizations, audit |
 | `installation` | Estado de instalación, código de arranque, recuperación | todos los anteriores |
-| `applications` | Aplicación y cliente OAuth | core, organizations, authorization, audit |
-| `oidc` | Integración con DOT: claims, claves, consentimiento | accounts, applications, authorization |
+| `applications` | Aplicación, cliente OAuth y qué organizaciones la usan | core, accounts, organizations, authorization, audit |
+| `oidc` | Integración con DOT: autorización, tokens, claims, descubrimiento, consentimiento | core, accounts, applications, authorization, installation, audit |
 | `capabilities` | Centro de configuración | core, audit |
 | `machine` (E6) | Cuentas de servicio, agentes, claves de API | applications, authorization |
 | `delegation` (E7) | Delegación y aprobaciones | machine, authorization |
@@ -59,7 +59,7 @@ Reglas:
 |---|---|---|---|
 | Python | 3.14 | [Correcciones activas, soporte hasta 2030-10](https://devguide.python.org/versions/); Agnara exige ≥ 3.14 | En uso |
 | Django | 5.2 LTS (5.2.20 al consultar) | [Soporte hasta abril de 2028](https://www.djangoproject.com/download/); [Python 3.14 desde 5.2.8](https://docs.djangoproject.com/en/5.2/faq/install/) | En uso |
-| Proveedor OIDC | django-oauth-toolkit 3.4.2 | [Cambios 3.4](https://raw.githubusercontent.com/django-oauth/django-oauth-toolkit/3.4.2/CHANGELOG.md) | [Probado](17-prueba-dot.md); entra en T3-02 |
+| Proveedor OIDC | django-oauth-toolkit 3.4.2 | [Cambios 3.4](https://raw.githubusercontent.com/django-oauth/django-oauth-toolkit/3.4.2/CHANGELOG.md) | En uso, con `oauthlib` 4.0 y `jwcrypto` 1.6. Lo que se le cambia está en [17](17-prueba-dot.md) |
 | Cuentas, MFA, social | django-allauth 65.23.2 | [MFA](https://docs.allauth.org/en/latest/mfa/introduction.html) | T4-01 |
 | API | DRF 3.18.3 y drf-spectacular 0.30.0 con *sidecar* | Sin su explorador: sus estáticos no se publican | En uso |
 | Contraseñas | Argon2id (`argon2-cffi` 25.1.0) | OWASP | En uso |
@@ -80,7 +80,9 @@ erDiagram
   Organization ||--o{ Group : contiene
   Membership }o--o{ Group : integra
   Organization ||--o{ Application : posee
-  Application ||--o{ OAuthClient : usa
+  Application ||--o{ Client : usa
+  Organization ||--o{ ApplicationAccess : usa
+  Application ||--o{ ApplicationAccess : se_da
   Application ||--o{ Role : define
   Role }o--o{ Permission : incluye
   Role ||--o{ RoleAssignment : asigna
@@ -105,10 +107,10 @@ erDiagram
 | **Role**, **RoleAssignment** | Ámbito `platform`, `organization` o `application`. Asignación: sujeto, rol, ámbito, quién la concedió y caducidad opcional. Los roles del sistema no se editan | E1 (tablas), E2 (roles del sistema), E3 (de aplicación) |
 | **Permission** | Código estable `aplicación:recurso:acción`. Los de KronIAM se declaran en código ([catalog.py](../authorization/catalog.py)), sin tabla; los de aplicación los crea su administrador | E2 y E3 |
 | **UserSession** | Sesión de servidor, hora de la contraseña, dirección y navegador. La última actividad sale de la sesión de Django; el método llega con el MFA (E4) | E2 |
-| **Application** | Producto registrado; pertenece a una organización. Declara su identificador de recurso (audiencia). Otra tabla dice qué organizaciones la usan; un rol de aplicación se asigna a un usuario en una de ellas | E3 |
-| **OAuthClient** | Modelo intercambiable de DOT ligado a la aplicación. Una aplicación puede tener web, móvil y servicio | E3 |
-| **SigningKey** | `kid`, algoritmo, estado `next`, `active`, `retiring`, `retired`. La clave privada vive en el volumen | E3 |
-| **Consent** | Usuario, cliente, alcances, fecha y revocación | E3 |
+| **Application**, **ApplicationAccess** | Producto registrado; pertenece a una organización. Declara un código único en la instancia y su identificador de recurso (audiencia). La segunda tabla dice qué organizaciones la usan, incluida la dueña; un rol de aplicación se asigna a un usuario en una de ellas | E3 |
+| **Client** | Modelo intercambiable de DOT ligado a la aplicación, que puede tener varios: hoy, web con secreto o frontend sin él. Retornos exactos | E3 |
+| **SigningKey** | `kid`, clave privada cifrada con la maestra y desde cuándo firma. Siguiente, activa o retirándose se deduce de las fechas | E3 |
+| **Consent** | Único por (usuario, cliente): alcances y fecha. Retirarlo borra la fila y lo emitido; la auditoría lo conserva | E3 |
 | **ExternalIdentity** | Única por (emisor, `sub` externo). El correo es informativo, nunca clave | E4 |
 | **CapabilityConfig** | Capacidad, ámbito, revisión, datos y secretos cifrados | E4 |
 | **Group** | Pertenece a una organización. No concede nada por sí mismo: recibe roles | E5 |
@@ -125,7 +127,7 @@ erDiagram
 | Organización | `Tenant` y áreas | `Tenant` con plan | — | `Organization` sin datos comerciales; las áreas se modelan como grupos |
 | Pertenencia | `TenantMembership` | `TenantMembership` | — | `Membership` |
 | Permisos | Listas en código | `Permission`, `TenantRole` | `Group` de Django | `Permission`, `Role`, `RoleAssignment` |
-| Clientes | — | Cuentas de servicio | — | `Application` y `OAuthClient` |
+| Clientes | — | Cuentas de servicio | — | `Application` y `Client` |
 
 Es una equivalencia **conceptual**. No se fusionan tablas ni bases, y no hay migración automática desde los proyectos anteriores. Migrar uno sería un trabajo aparte con su propio análisis.
 
@@ -155,8 +157,12 @@ Es una equivalencia **conceptual**. No se fusionan tablas ni bases, y no hay mig
 | `kroniam:members:read` | Sí | Sí | Sí | Sí |
 | `kroniam:members:manage` | Sí | — | Sí | Sí |
 | `kroniam:roles:assign` | Sí | — | Sí | — |
+| `kroniam:applications:read` | Sí | Sí | Sí | Sí |
+| `kroniam:applications:manage` | Sí | — | Sí | Sí |
 
 - *Users* son las cuentas de la instancia; *members*, la pertenencia a una organización. Suspender una cuenta afecta a todas sus organizaciones, así que no lo puede hacer quien administra una.
+- Una aplicación la administra quien tiene el permiso en su organización dueña. Darla a otra lo exige en las dos.
+- **Suposición:** en una aplicación entra quien es miembro activo de una organización activa que la usa ([services.py](../applications/services.py)). Consecuencia: el propietario de la plataforma tampoco entra si no es miembro, y retirar la membresía corta el acceso en la petición siguiente.
 - **Suposición:** un rol de plataforma vale también dentro de cada organización, aunque esté suspendida. Consecuencia: el propietario puede reactivarla, y el auditor ve los miembros de todas.
 - Los roles del sistema no se editan: su contenido sale del código y la fila de la base solo sirve para asignarlos. Un rol que no está en el catálogo no concede nada.
 

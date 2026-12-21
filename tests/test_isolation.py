@@ -9,6 +9,7 @@ from architecture import packages
 from django.apps import apps
 
 from accounts.models import User
+from applications.models import Application, ApplicationAccess
 from audit.models import AuditEvent
 from authorization.models import RoleAssignment
 from authorization.services import system_role
@@ -23,6 +24,7 @@ ROOT = Path(__file__).parent.parent
 
 # Únicos archivos que pueden cruzar organizaciones, y por qué.
 CROSSING = {
+    "applications/services.py": "basta con que una organización de la persona la use",
     "authorization/services.py": "la decisión mira a la vez la plataforma y la organización",
     "authorization/people.py": "solo quien administra la plataforma ve o cambia todos los roles",
     "console/admin.py": "Django Admin diagnostica toda la instancia, solo para propietarios",
@@ -104,7 +106,7 @@ def test_every_model_with_organization_uses_the_manager() -> None:
                 continue
             assert isinstance(model._default_manager, OrganizationManager), model
             checked.add(model)
-    assert {Membership, RoleAssignment} <= checked
+    assert {Membership, RoleAssignment, Application, ApplicationAccess} <= checked
 
 
 def test_only_declared_files_cross_organizations() -> None:

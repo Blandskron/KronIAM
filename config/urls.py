@@ -12,5 +12,6 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("", include("accounts.urls")),
     path("account/", include("account_portal.urls")),
     path("api/", include("api.urls")),
+    path("", include("oidc.urls")),
     path("", include("console.urls")),
 ]

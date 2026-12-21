@@ -59,7 +59,8 @@ def server(log: Path, **extra: str) -> Iterator[int]:
                 try:
                     get(port, "/health/live")
                     break
-                except OSError:
+                # En un puerto libre Windows puede conectar consigo mismo.
+                except OSError, http.client.HTTPException:
                     assert process.poll() is None, "el servidor terminó"
                     time.sleep(0.1)
             yield port

@@ -26,6 +26,7 @@ SAMPLES = {
     "uuid:assignment_id": PERSON,
     "uuid:session_id": PERSON,
     "uuid:event_id": PERSON,
+    "uuid:consent_id": PERSON,
 }
 
 
@@ -80,6 +81,8 @@ def test_public_endpoints_are_the_expected_ones() -> None:
     assert {url for url, kind in OWN if kind == PUBLIC} == {
         *("/health/live", "/health/ready", "/theme/", "/setup/"),
         *("/login/", "/logout/", "/recover/x/", "/django-admin/login/"),
+        *("/.well-known/openid-configuration", "/.well-known/oauth-authorization-server"),
+        *("/oauth/authorize", "/oauth/token", "/oauth/userinfo", "/oauth/jwks.json"),
     }
 
 

@@ -1,13 +1,16 @@
 """Pruebas de la imagen real. Necesitan Docker y ``KRONIAM_TEST_IMAGE=kroniam:<versión>``."""
 
+import html
 import http.client
 import json
+import re
 import socket
 import time
 import urllib.error
 import urllib.request
 import uuid
 from pathlib import Path
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import build_image
 import check_image
@@ -15,6 +18,8 @@ import pytest
 from containers import IMAGE, POSTGRES, Lab, docker, state, wait_healthy
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
+from jwcrypto import jwt
+from relying import CALLBACK, REGISTER, VERIFIER, challenge
 from running import Browser
 
 PASSWORD = "caballo grapa correcto bateria"
@@ -256,3 +261,41 @@ def test_local_backup_restores_in_an_empty_volume(lab: Lab, tmp_path: Path) -> N
     assert get(published(second), "/setup/")[0] == 404
     login = Browser(published(second)).post("/login/", email="ana@x.org", password=PASSWORD)
     assert "Hola" in login
+
+
+# T3-03, T3-04
+
+
+def test_an_application_uses_it_to_log_in(lab: Lab) -> None:
+    container = lab.run("--publish=127.0.0.1::8000", *HARDENED, f"--volume={lab.volume()}:/data")
+    wait_healthy(container)
+    create_owner(container)
+    port = published(container)
+    browser = Browser(port)
+    code = REGISTER.format(origin=browser.base, callback=CALLBACK)
+    registered = docker("exec", container, "kroniam", "shell", "--command", code)
+    client_id, secret = registered.split()[-2:]
+
+    browser.post("/login/", email="ana@x.org", password=PASSWORD)
+    query = {"client_id": client_id, "response_type": "code", "redirect_uri": CALLBACK}
+    query |= {"scope": "openid", "code_challenge": challenge(), "code_challenge_method": "S256"}
+    page = browser.post(f"/oauth/authorize?{urlencode(query)}", decision="allow")
+    link = re.search(r'<a href="([^"]+)">Continuar', page)
+    assert link
+    answer = parse_qs(urlsplit(html.unescape(link[1])).query)
+    assert answer["iss"] == [browser.base]
+
+    form = {"grant_type": "authorization_code", "code": answer["code"][0]}
+    form |= {"client_id": client_id, "client_secret": secret, "redirect_uri": CALLBACK}
+    body = urlencode(form | {"code_verifier": VERIFIER}).encode()
+    with urllib.request.urlopen(
+        f"http://localhost:{port}/oauth/token", body, timeout=20
+    ) as response:
+        token = jwt.JWT(jwt=json.load(response)["id_token"])
+    kid = json.loads(token.token.objects["protected"])["kid"]
+
+    # Los dos procesos del servidor ven la clave nueva sin reiniciar.
+    new = docker("exec", container, "kroniam", "keys", "rotate").split()[0]
+    for _ in range(12):
+        keys = json.loads(get(port, "/oauth/jwks.json")[1])["keys"]
+        assert [key["kid"] for key in keys] == [kid, new]

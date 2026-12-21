@@ -2,12 +2,14 @@
 
 import re
 from pathlib import Path
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import pytest
 from axe_playwright_python.sync_playwright import Axe  # type: ignore[import-untyped]
 from kroniam_test_settings import TEST_DB
-from playwright.sync_api import Browser, Page, expect
-from running import kroniam, migrate, server
+from playwright.sync_api import Browser, Page, Route, expect
+from relying import REGISTER, VERIFIER, challenge
+from running import free_port, kroniam, migrate, server
 
 PASSWORD = "caballo grapa correcto bateria"
 WCAG = {"runOnly": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]}
@@ -319,4 +321,97 @@ def test_audit_and_api_documentation(chrome: Browser, tmp_path: Path) -> None:
         logo = "https://cdn.redoc.ly/"
         unexpected = [problem for problem in problems if logo not in problem]
         assert not unexpected, "\n".join(unexpected)
+        page.close()
+
+
+def test_entering_an_application(chrome: Browser, tmp_path: Path) -> None:
+    data = {"KRONIAM_DATA_DIR": str(tmp_path)}
+    assert migrate(**data).returncode == 0
+    secret_file = tmp_path / "password"
+    secret_file.write_text(PASSWORD, encoding="utf-8")
+    created = kroniam(
+        *("create-owner", "--email", "ana@x.org", "--password-file", str(secret_file)), **data
+    )
+    assert created.returncode == 0, created.stderr
+
+    with server(tmp_path / "log", **data) as port:
+        origin = f"http://127.0.0.1:{port}"
+        # Otro origen, donde no hay nadie: basta con ver que Chrome intenta llegar.
+        callback = f"http://127.0.0.1:{free_port()}/callback"
+        code = REGISTER.format(origin=origin, callback=callback)
+        registered = kroniam("shell", "--command", code, **data)
+        assert registered.returncode == 0, registered.stderr
+        client_id, secret = registered.stdout.split()[-2:]
+        address = f"{origin}/oauth/authorize?" + urlencode(
+            {
+                "client_id": client_id,
+                "response_type": "code",
+                "redirect_uri": callback,
+                "scope": "openid profile email",
+                "state": "s1",
+                "code_challenge": challenge(),
+                "code_challenge_method": "S256",
+            }
+        )
+        page = chrome.new_page(reduced_motion="reduce")
+        problems = watch(page, origin)
+        arrived: list[dict[str, str]] = []
+
+        def application(route: Route) -> None:
+            query = parse_qs(urlsplit(route.request.url).query)
+            arrived.append({name: values[0] for name, values in query.items()})
+            route.fulfill(body="<title>Notas</title>", content_type="text/html")
+
+        page.route(callback + "**", application)
+
+        # Contraseña, permiso y vuelta, sin que la CSP corte el camino.
+        page.goto(address)
+        fill(page, email="ana@x.org", password=PASSWORD)
+        page.keyboard.press("Enter")
+        expect(page.get_by_role("heading", level=1)).to_have_text("Entrar en Notas")
+        assert_accessible(page, tmp_path)
+        tab_to(page, "decision")
+        page.keyboard.press("Tab")
+        expect(page.locator(":focus")).to_have_text("Cancelar")
+        page.keyboard.press("Enter")
+        expect(page).to_have_title("Notas")
+        page.goto(address)
+        tab_to(page, "decision")
+        expect(page.locator(":focus")).to_have_text("Permitir")
+        page.keyboard.press("Enter")
+        expect(page).to_have_title("Notas")
+        # Con el permiso dado vuelve directamente, también al salir desde el acceso.
+        page.context.clear_cookies()
+        page.goto(address)
+        fill(page, email="ana@x.org", password=PASSWORD)
+        page.keyboard.press("Enter")
+        expect(page).to_have_title("Notas")
+        assert [answer.get("error", "code") for answer in arrived] == [
+            "access_denied",
+            "code",
+            "code",
+        ]
+        assert {(answer["state"], answer["iss"]) for answer in arrived} == {("s1", origin)}
+
+        # La aplicación canjea el código de servidor a servidor.
+        form: dict[str, str | float | bool] = {
+            "grant_type": "authorization_code",
+            "client_id": client_id,
+            "client_secret": secret,
+            "code": arrived[-1]["code"],
+            "redirect_uri": callback,
+            "code_verifier": VERIFIER,
+        }
+        assert page.request.post(f"{origin}/oauth/token", form=form).json()["id_token"]
+
+        # Lo ve y lo retira en su cuenta.
+        page.goto(f"{origin}/account/")
+        expect(page.get_by_role("heading", name="Aplicaciones con permiso")).to_be_visible()
+        assert_accessible(page, tmp_path)
+        tab_to(page, "Retirar permiso")
+        page.keyboard.press("Enter")
+        expect(page.get_by_text("Permiso retirado")).to_be_visible()
+        expect(page.get_by_role("heading", name="Aplicaciones con permiso")).to_have_count(0)
+
+        assert [problem for problem in problems if not problem.startswith(callback)] == []
         page.close()

@@ -8,7 +8,7 @@ Los hechos no se pueden cambiar ni borrar desde KronIAM. Quien administra la bas
 
 ## Programar el mantenimiento
 
-Borra las sesiones, los enlaces y los contadores de intentos caducados, y los hechos de auditoría que superan su plazo. Se puede ejecutar con KronIAM en marcha y repetir sin problema:
+Borra las sesiones, los enlaces, los tokens y los contadores de intentos caducados, y los hechos de auditoría que superan su plazo. Se puede ejecutar con KronIAM en marcha y repetir sin problema:
 
 ```bash
 docker exec kroniam kroniam maintenance run

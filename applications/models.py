@@ -1,0 +1,153 @@
+import uuid
+from functools import cached_property
+from typing import ClassVar, Self
+
+from django.core.validators import RegexValidator
+from django.db import models
+from jwcrypto import jwk
+from oauth2_provider.models import AbstractApplication
+
+from applications.uris import only_this_machine, validate_redirects, validate_resource
+from core import signing
+from organizations.models import Organization, OrganizationManager
+
+
+class Application(models.Model):
+    """Producto que usa KronIAM. Pertenece a una organización y puede darse a otras."""
+
+    class Status(models.TextChoices):
+        ACTIVE = "active", "Activa"
+        DISABLED = "disabled", "Desactivada"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(
+        Organization, on_delete=models.PROTECT, related_name="applications"
+    )
+    # Prefijo de sus permisos (``código:recurso:acción``), así que es único en la instancia.
+    code = models.CharField(
+        "código",
+        max_length=63,
+        unique=True,
+        validators=[
+            RegexValidator(r"\A[a-z][a-z0-9-]*\Z", "Usa minúsculas, cifras y guiones."),
+            RegexValidator(r"\Akroniam\Z", "Está reservado.", inverse_match=True),
+        ],
+    )
+    name = models.CharField("nombre", max_length=150)
+    # La audiencia de sus tokens. Sin él, la aplicación no ofrece ninguna API.
+    resource = models.CharField(
+        "identificador de recurso", max_length=255, blank=True, validators=[validate_resource]
+    )
+    status = models.CharField("estado", max_length=16, choices=Status, default=Status.ACTIVE)
+    created_at = models.DateTimeField("creada", auto_now_add=True)
+
+    objects: ClassVar[OrganizationManager[Self]] = OrganizationManager()
+
+    class Meta:
+        verbose_name = "aplicación"
+        verbose_name_plural = "aplicaciones"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(
+                fields=["resource"],
+                condition=~models.Q(resource=""),
+                name="application_unique_resource",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(status__in=["active", "disabled"]),
+                name="application_status_valid",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class ApplicationAccess(models.Model):
+    """La organización usa la aplicación. La dueña también tiene su fila."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name="accesses")
+    organization = models.ForeignKey(
+        Organization, on_delete=models.PROTECT, related_name="application_accesses"
+    )
+    created_at = models.DateTimeField("creado", auto_now_add=True)
+
+    objects: ClassVar[OrganizationManager[Self]] = OrganizationManager()
+
+    class Meta:
+        verbose_name = "uso de una aplicación"
+        verbose_name_plural = "usos de aplicaciones"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(
+                fields=["application", "organization"], name="application_access_unique"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.application_id} en {self.organization_id}"
+
+
+class ClientManager(models.Manager["Client"]):
+    """Trae la aplicación y su organización: hacen falta para saber si se puede usar."""
+
+    def get_queryset(self) -> models.QuerySet[Client]:
+        return super().get_queryset().select_related("application__organization")
+
+
+class Client(AbstractApplication):  # type: ignore[misc]
+    """Cliente OAuth de una aplicación, que puede tener varios: web, móvil o servicio.
+
+    Es el modelo «Application» de DOT. Su organización es la de la aplicación.
+    """
+
+    application = models.ForeignKey(Application, on_delete=models.PROTECT, related_name="clients")
+    enabled = models.BooleanField("activo", default=True)
+
+    objects: ClassVar[ClientManager] = ClientManager()
+
+    class Meta:
+        verbose_name = "cliente"
+        verbose_name_plural = "clientes"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            # Lo demás de DOT no se ofrece. Las cuentas de servicio amplían la primera.
+            models.CheckConstraint(
+                condition=models.Q(authorization_grant_type="authorization-code"),
+                name="client_grant_type_allowed",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(algorithm="RS256"), name="client_signs_with_rs256"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(hash_client_secret=True), name="client_secret_is_hashed"
+            ),
+        ]
+
+    def clean(self) -> None:
+        super().clean()
+        validate_redirects(self.redirect_uris.split())
+
+    def is_usable(self, request: object) -> bool:
+        """DOT lo pregunta al cargar el cliente y al aceptar cada token suyo."""
+        application = self.application
+        return (
+            self.enabled
+            and application.status == Application.Status.ACTIVE
+            and application.organization.status == Organization.Status.ACTIVE
+        )
+
+    def redirect_uri_allowed(self, uri: str) -> bool:
+        """Carácter a carácter. DOT admite cualquier puerto en 127.0.0.1."""
+        return uri in self.redirect_uris.split()
+
+    def post_logout_redirect_uri_allowed(self, uri: str) -> bool:
+        return uri in self.post_logout_redirect_uris.split()
+
+    def get_allowed_schemes(self) -> list[str]:
+        """``http`` solo si no sale de la propia máquina."""
+        local = only_this_machine(self.redirect_uris.split())
+        return ["https", "http"] if local else ["https"]
+
+    @cached_property
+    def jwk_key(self) -> jwk.JWK:
+        """La misma durante toda la petición: DOT la pide una vez para ``kid`` y otra al firmar."""
+        return signing.active()

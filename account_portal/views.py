@@ -16,6 +16,7 @@ from authorization.catalog import Permission
 from authorization.services import is_allowed
 from core.access import session_required
 from core.forms import KronForm
+from oidc.services import grants, revoke_consent
 
 
 class NameForm(KronForm):
@@ -52,7 +53,8 @@ def home(request: HttpRequest) -> HttpResponse:
         return redirect("account")
     current = request.session.session_key
     sessions = [(s, device(s.user_agent), s.session_id == current) for s in open_sessions(user)]
-    return _render(request, "home", {"form": form, "sessions": sessions})
+    context = {"form": form, "sessions": sessions, "grants": grants(user)}
+    return _render(request, "home", context)
 
 
 @session_required
@@ -92,6 +94,14 @@ def close_session(request: HttpRequest, session_id: UUID) -> HttpResponse:
 def close_other_sessions(request: HttpRequest) -> HttpResponse:
     services.revoke_sessions(request)
     messages.success(request, "Se han cerrado tus otras sesiones.")
+    return redirect("account")
+
+
+@session_required
+@require_POST
+def revoke(request: HttpRequest, consent_id: UUID) -> HttpResponse:
+    revoke_consent(services.logged_in(request), consent_id)
+    messages.success(request, "Permiso retirado. La aplicación volverá a pedirlo.")
     return redirect("account")
 
 

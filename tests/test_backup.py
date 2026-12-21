@@ -63,7 +63,26 @@ def empty(tmp_path: Path) -> Path:
     return folder
 
 
-def test_restores_users_but_not_sessions_nor_links(tmp_path: Path, empty: Path) -> None:
+# Una persona entra en una aplicación y queda un código sin canjear.
+ENTER = """
+from datetime import timedelta
+from django.utils import timezone
+from oauth2_provider.models import AccessToken
+from accounts.models import User
+from applications.services import ClientKind, add_client, register
+from core import signing
+from oidc.models import AuthorizationCode
+from organizations.models import Organization
+ana, later = User.objects.get(), timezone.now() + timedelta(days=1)
+notes = register(ana, Organization.objects.get(), "notas", "Notas")
+client, _ = add_client(ana, notes, "Web", ClientKind.WEB, ["https://app.example.org/"])
+AuthorizationCode.objects.create(user=ana, application=client, code="x", expires=later)
+AccessToken.objects.create(user=ana, application=client, token="x", expires=later)
+signing.active()
+"""
+
+
+def test_restores_users_but_not_what_was_open(tmp_path: Path, empty: Path) -> None:
     data = install(tmp_path)
     env = {"KRONIAM_DATA_DIR": str(data)}
     with server(tmp_path / "log1", **env) as port:
@@ -71,6 +90,8 @@ def test_restores_users_but_not_sessions_nor_links(tmp_path: Path, empty: Path) 
         assert "Hola" in browser.post("/login/", email="ana@x.org", password=PASSWORD)
         link = kroniam("recover", "owner", "--email", "ana@x.org", **env).stdout.strip()
         assert get(port, link) == 200
+        entered = kroniam("shell", "--command", ENTER, **env)
+        assert entered.returncode == 0, entered.stderr
         # Con el servidor en marcha.
         code, output = run("create", tmp_path / "copia", data, tmp_path / "b")
         assert code == 0, output
@@ -96,6 +117,15 @@ def test_restores_users_but_not_sessions_nor_links(tmp_path: Path, empty: Path) 
         with closing(sqlite3.connect(empty / backup.DATABASE)) as database:
             query = "SELECT count(*) FROM audit_auditevent WHERE action = 'backup.restored'"
             assert database.execute(query).fetchone() == (1,)
+            for table, rows in (
+                ("oidc_authorizationcode", 0),
+                ("oauth2_provider_accesstoken", 0),
+                # Las aplicaciones y la clave con la que se firma sí vuelven.
+                ("applications_client", 1),
+                ("core_signingkey", 1),
+            ):
+                count = database.execute(f"SELECT count(*) FROM {table}")  # noqa: S608
+                assert count.fetchone() == (rows,), table
 
 
 def test_copy_during_writes_is_consistent(tmp_path: Path) -> None:

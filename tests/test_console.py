@@ -5,11 +5,15 @@ from pathlib import Path
 
 from django.db import connection
 from django.test import Client
+from relying import App
 
 from accounts.models import User
 from audit.models import AuditEvent
 from authorization.models import RoleAssignment
 from console.admin import site
+from core import signing
+from core.models import SigningKey
+from oidc.models import Consent
 
 ROOT = Path(__file__).parent.parent
 KDS = ROOT / "core" / "static" / "kds"
@@ -54,7 +58,10 @@ def test_system_page_shows_the_real_state(owner_client: Client) -> None:
     assert ("Base SQLite" in home) == (connection.vendor == "sqlite")
 
 
-def test_django_admin_is_read_only(owner_client: Client) -> None:
+def test_django_admin_is_read_only(owner_client: Client, owner: User) -> None:
+    application = App.create(owner, owner).client
+    Consent.objects.create(user=owner, client=application, scope="openid")
+    signing.active()
     events = AuditEvent.objects.count()
     for model in site._registry:
         base = f"/django-admin/{model._meta.app_label}/{model._meta.model_name}/"
@@ -76,6 +83,17 @@ def test_django_admin_shows_no_secrets(owner_client: Client, owner: User) -> Non
     assert owner.email in page
     assert owner.password.startswith("argon2")
     assert "argon2" not in page
+    # Tampoco el resumen del secreto de un cliente ni la clave de firma, aunque esté cifrada.
+    client = App.create(owner, owner).client
+    signing.active()
+    key = SigningKey.objects.get()
+    page = owner_client.get(
+        f"/django-admin/applications/client/{client.pk}/change/"
+    ).content.decode()
+    assert client.client_id in page
+    assert "client_secret$" not in page
+    page = owner_client.get(f"/django-admin/core/signingkey/{key.pk}/change/").content.decode()
+    assert key.private_key not in page
     # La contraseña no se cambia sin auditoría, y se sale por el camino de siempre.
     for path in ("password_change/", "password_change/done/"):
         assert owner_client.get(f"/django-admin/{path}").status_code == 404

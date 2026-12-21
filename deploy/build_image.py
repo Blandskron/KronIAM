@@ -19,7 +19,8 @@ def reference() -> str:
 
 def main() -> int:
     tag = reference()
-    command = ["docker", "build", "--provenance=false", "--tag", tag]
+    # ``--load``: algunos constructores dejan el resultado solo en su caché.
+    command = ["docker", "build", "--load", "--provenance=false", "--tag", tag]
     command += ["--build-arg", f"VERSION={tag.partition(':')[2]}", str(ROOT)]
     result = subprocess.run(command)
     if result.returncode == 0:

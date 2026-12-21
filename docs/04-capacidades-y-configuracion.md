@@ -27,7 +27,7 @@ Una capacidad puede ser estructural y estar oculta: las organizaciones existen e
 | Auditoría esencial | Seguridad | Sí | Activa | No | I, O | — | No | Datos personales | E1, E2 |
 | Controles mínimos (CSRF, límites, cookies, cabeceras) | Seguridad | Sí | Activa | **No, tampoco en modo simple** | I | — | — | Bloqueo legítimo | E1 |
 | Registro de aplicaciones y proveedor OIDC | Integración | Sí | Activa | No | O, A | Roles, claves | No | Redirecciones abiertas | E3 |
-| Claves de firma y JWKS | Seguridad | Sí | Activa | No | I | Volumen | Rotar exige reinicio en v1 | Fuga | E3 |
+| Claves de firma y JWKS | Seguridad | Sí | Activa | No | I | Base, cifradas | Se rotan sin reiniciar | Fuga | E3 |
 
 ### OIDC y OAuth necesarios para llamarlo proveedor de identidad
 
@@ -127,7 +127,7 @@ Si coinciden archivo y variable para el mismo dato, el arranque **falla con mens
 
 | Solo despliegue, exige reinicio | En caliente desde la consola |
 |---|---|
-| Base de datos, directorio de datos, clave maestra, proxies de confianza, puerto interno, claves de firma | Proveedores, correo, registro, políticas de MFA y sesión, organizaciones, aplicaciones |
+| Base de datos, directorio de datos, clave maestra, proxies de confianza, puerto interno | Proveedores, correo, registro, políticas de MFA y sesión, organizaciones, aplicaciones |
 | URL pública e issuer: consola con asistente propio, y reinicio | |
 
 ### Reglas

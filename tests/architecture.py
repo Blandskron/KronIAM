@@ -12,16 +12,22 @@ ALLOWED: dict[str, set[str]] = {
     "accounts": {"core", "audit"},
     "organizations": {"core", "accounts", "audit"},
     "authorization": {"core", "accounts", "organizations", "audit"},
-    "account_portal": {"core", "accounts", "authorization"},
     "api": {"core", "accounts", "audit", "authorization"},
     "installation": {"core", "audit", "accounts", "organizations", "authorization"},
-    "console": {"core", "audit", "accounts", "organizations", "authorization", "installation"},
+    "applications": {"core", "audit", "accounts", "organizations", "authorization"},
+    "oidc": {"core", "audit", "accounts", "authorization", "applications", "installation"},
+    "account_portal": {"core", "accounts", "authorization", "oidc"},
+    "console": {"core", "audit", "accounts", "organizations", "authorization", "installation"}
+    | {"applications", "oidc"},
 }
 # Compone la aplicación: puede importar todo y ningún módulo puede importarlo.
 ALLOWED["config"] = set(ALLOWED)
 
 # Paquetes externos admitidos. Todo lo demás se rechaza.
-THIRD_PARTY = {"cryptography", "django", "drf_spectacular", "psycopg", "rest_framework"}
+THIRD_PARTY = {
+    *("cryptography", "django", "drf_spectacular", "jwcrypto", "oauth2_provider", "oauthlib"),
+    *("psycopg", "rest_framework"),
+}
 
 
 def packages(root: Path) -> set[str]:

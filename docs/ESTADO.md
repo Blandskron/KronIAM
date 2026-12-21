@@ -5,10 +5,10 @@
 ## Dónde estamos
 
 - E0 (inventario y diseño): **hecha**, pendiente de que el propietario la revise.
-- Producto: se instala desde el navegador o la terminal, se entra con contraseña y se ve el estado de la instancia en la consola. El acceso de administrador se recupera con `kroniam recover`. Hay una imagen de desarrollo en Docker Hub, `blandskron/kroniam:0.1.0.dev1`. Se copia y se restaura cifrada en SQLite, y con una guía en PostgreSQL. Los permisos y el aislamiento entre organizaciones se deciden en el servidor. El propietario da de alta, suspende y da de baja a personas y reparte roles desde la consola. Cada persona gestiona su nombre, su contraseña y sus sesiones. La auditoría se consulta en la consola y por una API de solo lectura. **E2 está completa.** Todavía no hay aplicaciones.
+- Producto: se instala desde el navegador o la terminal, se entra con contraseña y se ve el estado de la instancia en la consola. El acceso de administrador se recupera con `kroniam recover`. Hay una imagen de desarrollo en Docker Hub, `blandskron/kroniam:0.1.0.dev1`. Se copia y se restaura cifrada en SQLite, y con una guía en PostgreSQL. Los permisos y el aislamiento entre organizaciones se deciden en el servidor. El propietario da de alta, suspende y da de baja a personas y reparte roles desde la consola. Cada persona gestiona su nombre, su contraseña y sus sesiones. La auditoría se consulta en la consola y por una API de solo lectura. **E2 está completa.** Una aplicación registrada puede usar KronIAM como inicio de sesión con OpenID Connect, código y PKCE, y la persona da y retira su permiso. Todavía no hay forma de registrarla desde la consola ni la terminal (bloque 13), ni roles, renovación o introspección (bloque 12).
 - Referencias: retiradas del árbol; siguen en el commit `9443bb1`.
-- Siguiente: **bloque 11** (T3-02, T3-03 y T3-04, aplicaciones y autorización). La [prueba de django-oauth-toolkit](17-prueba-dot.md) confirma la elección y reparte lo que falta entre las tareas. Está en el [roadmap](13-roadmap.md#bloques-hasta-la-versión-10). Del primer hito solo falta la [prueba con personas](14-backlog-hito-1.md).
-- `0.1.0.dev1`, publicada el 2026-12-21, corresponde al commit `df85c31`. El siguiente cambio de código pasa a `0.3.0.dev0`; se propone publicar `0.3.0.dev1` al cerrar el bloque 13 ([versiones](18-sistemas-consumidores.md#versiones-de-la-imagen)). Frente a `dev0`, añade Personas, la cuenta personal, la auditoría y la API, y corrige el aviso que se perdía al cambiar la contraseña con la sesión abierta.
+- Siguiente: **bloque 12** (T3-05, T3-06 y T3-10, ciclo de los tokens). Está en el [roadmap](13-roadmap.md#bloques-hasta-la-versión-10). Del primer hito solo falta la [prueba con personas](14-backlog-hito-1.md).
+- `0.1.0.dev1`, publicada el 2026-12-21, corresponde al commit `df85c31`. El código va por `0.3.0.dev0`, sin publicar; se propone publicar `0.3.0.dev1` al cerrar el bloque 13 ([versiones](18-sistemas-consumidores.md#versiones-de-la-imagen)). Frente a `dev0`, añade Personas, la cuenta personal, la auditoría y la API, y corrige el aviso que se perdía al cambiar la contraseña con la sesión abierta.
 
 ## Tablero
 
@@ -32,7 +32,7 @@
 |---|---|
 | **Hechos** | DOT 3.4.2 funciona con el usuario propio y el issuer en la raíz, con [carencias conocidas](17-prueba-dot.md); siete referencias inspeccionadas; 117 de 118 pruebas pasan en las tres que se pudieron ejecutar; licencias, versiones y especificaciones con fuente y fecha |
 | **Hipótesis** | Objetivo de tiempo M4; TOTP cifrado en allauth; compatibilidad real con Agnara |
-| **Decisiones** | [ADR-01 a ADR-16](06-decisiones.md) |
+| **Decisiones** | [ADR-01 a ADR-17](06-decisiones.md) |
 
 ## No verificado
 
@@ -40,6 +40,7 @@
 - La interfaz con un lector de pantalla y en Firefox o Safari.
 - Productos comparados: solo documentación, sin instalarlos.
 - Uso real de la clave de Identity Bridge.
+- El proveedor con una biblioteca OIDC de terceros (T3-08) y con la suite de conformidad (T3-11).
 
 ## Decisiones del propietario
 
@@ -68,3 +69,4 @@ Las pruebas se ejecutan en Windows con SQLite y PostgreSQL 18.3. La CI añade Li
 | T2-05, T2-06 | Sesiones visibles y revocables, cuenta personal y contraseña de nuevo antes de lo sensible, sin perder lo enviado; en Chrome solo con teclado | `1da15bc` | La siguiente |
 | T2-08, T2-10 | Auditoría con filtros, conservación y `maintenance run`; API v1 con cada respuesta comprobada contra su esquema, y Swagger UI y ReDoc locales en Chrome sin infringir la CSP | `df85c31` | [Verde](https://github.com/Blandskron/KronIAM/actions/runs/50866599752), con PostgreSQL 18 y 19, Django 6 y la imagen en `amd64` y `arm64` |
 | T3-01 | [Prueba de DOT](17-prueba-dot.md): 56 casos en SQLite, PostgreSQL y Django 6. ADR-03 confirmada. Sin cambios en el producto | `b119fae` | Pendiente |
+| T3-02, T3-03, T3-04 | Aplicaciones con retornos exactos y secreto con hash; código con PKCE y consentimiento, en Chrome solo con teclado y sin infringir la CSP; de cuatro canjes simultáneos vale uno; la clave de firma rota con el servidor en marcha y los ID Token vigentes siguen valiendo ([test_oidc.py](../tests/test_oidc.py), [test_applications.py](../tests/test_applications.py)) | Este | Pendiente |

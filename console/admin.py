@@ -10,12 +10,15 @@ from django.http import Http404, HttpRequest, HttpResponse
 from accounts.confirmation import confirm, console_is_idle
 from accounts.models import User
 from accounts.views import logout
+from applications.models import Application, ApplicationAccess, Client
 from audit.models import AuditEvent
 from authorization.models import Role, RoleAssignment
 from authorization.services import is_platform_owner
 from core.access import public
 from core.http import local_path
+from core.models import SigningKey
 from installation.models import InstallationState
+from oidc.models import Consent
 from organizations.models import Membership, Organization, OrganizationManager
 
 if TYPE_CHECKING:
@@ -94,6 +97,14 @@ show(Organization, "name", "slug", "status", "is_default", "created_at")
 show(Membership, "user", "organization", "status", "created_at")
 show(Role, "code", "name", "scope", "is_system", "created_at")
 show(RoleAssignment, "role", "user", "scope", "organization", "granted_by", "expires_at")
+show(Application, "code", "name", "organization", "resource", "status", "created_at")
+show(ApplicationAccess, "application", "organization", "created_at")
+show(
+    Client,
+    *("client_id", "name", "application", "client_type", "redirect_uris", "enabled", "created"),
+)
+show(Consent, "user", "client", "scope", "granted_at")
+show(SigningKey, "kid", "signs_from", "created_at")
 show(
     AuditEvent,
     *("created_at", "action", "outcome", "actor_type", "actor_id", "subject_id"),

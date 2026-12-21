@@ -2,7 +2,7 @@
 
 Haz una copia antes de cada actualización, guárdala fuera del servidor y **prueba a restaurarla**. Las órdenes sirven en Bash y PowerShell y suponen que instalaste con la [guía](instalar.md).
 
-Al restaurar, todo vuelve a la fecha de la copia. Las sesiones y los enlaces anteriores dejan de valer. Repite los cambios posteriores, como contraseñas nuevas o personas suspendidas.
+Al restaurar, todo vuelve a la fecha de la copia. Las sesiones, los enlaces y los tokens anteriores dejan de valer. Repite los cambios posteriores, como contraseñas nuevas o personas suspendidas.
 
 ## SQLite: copiar
 
@@ -33,13 +33,13 @@ La primera orden pone la copia en el volumen; la segunda pide su contraseña y r
 Primero la base y después las claves. **Hacen falta ambas.**
 
 ```bash
-docker exec kroniam-db pg_dump -U postgres -Fc -f /tmp/kroniam.dump --exclude-table-data=django_session --exclude-table-data=accounts_usersession --exclude-table-data=accounts_passwordlink kroniam
+docker exec kroniam-db pg_dump -U postgres -Fc -f /tmp/kroniam.dump --exclude-table-data=django_session --exclude-table-data=accounts_usersession --exclude-table-data=accounts_passwordlink --exclude-table-data=oidc_authorizationcode --exclude-table-data=oauth2_provider_accesstoken --exclude-table-data=oauth2_provider_refreshtoken --exclude-table-data=oauth2_provider_idtoken kroniam
 docker cp kroniam-db:/tmp/kroniam.dump .
 docker cp kroniam:/data/keys .
 docker cp kroniam:/data/instance.json .
 ```
 
-`--exclude-table-data` deja fuera las sesiones y los enlaces vigentes. **Estos archivos no van cifrados** y juntos dan acceso a todo: cífralos antes de sacarlos del servidor. Si montas las claves con `KRONIAM_MASTER_KEY_FILE` y `KRONIAM_SECRET_KEY_FILE`, copia también esos archivos.
+`--exclude-table-data` deja fuera las sesiones, los enlaces y los tokens vigentes. **Estos archivos no van cifrados** y juntos dan acceso a todo: cífralos antes de sacarlos del servidor. Si montas las claves con `KRONIAM_MASTER_KEY_FILE` y `KRONIAM_SECRET_KEY_FILE`, copia también esos archivos.
 
 ## PostgreSQL: restaurar
 

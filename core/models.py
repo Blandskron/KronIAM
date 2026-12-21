@@ -15,3 +15,21 @@ class AttemptCounter(models.Model):
 
     def __str__(self) -> str:
         return self.key
+
+
+class SigningKey(models.Model):
+    """Clave de firma. La maneja ``core.signing``."""
+
+    # Huella RFC 7638 de la clave pública.
+    kid = models.CharField(primary_key=True, max_length=43, editable=False)
+    # JWK cifrado con la clave maestra.
+    private_key = models.TextField(editable=False)
+    signs_from = models.DateTimeField("firma desde")
+    created_at = models.DateTimeField("creada", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "clave de firma"
+        verbose_name_plural = "claves de firma"
+
+    def __str__(self) -> str:
+        return self.kid

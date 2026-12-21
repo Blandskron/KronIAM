@@ -37,6 +37,7 @@ Todas están **aceptadas para planificar** y son reversibles hasta implementarse
 - **Porque** la especificación MCP obliga al cliente a enviar `resource` y al servidor a comprobar la audiencia. Añadirlo por cuenta propia sería escribir protocolo.
 - **Atención:** en 3.4 los ajustes `COMPLIANT_BCP_RFC9700_*` valen `False`. KronIAM los fija a `True` y una prueba lo comprueba.
 - **Confirmada** el 2026-12-21 con la [prueba de DOT](17-prueba-dot.md) en los dos motores. Siete carencias se cerraron heredando de sus clases; otras siete quedan asignadas a su tarea y ninguna parece exigir bifurcarlo.
+- **En uso** desde T3-02. De DOT se usan sus modelos, su validador y su enlace con `oauthlib`; las vistas y la lista de flujos son propias, porque las suyas ofrecen más de lo que KronIAM admite ([server.py](../oidc/server.py), [views.py](../oidc/views.py)).
 - **Revisar si** cerrar una carencia exige bifurcar DOT, o si `allauth.idp` documenta RFC 8707. El módulo `oidc` aísla la biblioteca para poder cambiarla.
 
 Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth-toolkit/3.4.2/CHANGELOG.md), [allauth.idp](https://docs.allauth.org/en/latest/idp/openid-connect/configuration.html).
@@ -137,6 +138,15 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 - **Coste:** en HTTP, los tokens viajan sin cifrar por esa red. Se documenta que debe ser privada y no publicarse.
 - **Descartado:** aceptar cualquier `Host`; dos issuers; compartir la red del contenedor o editar `hosts`, que funciona en un equipo pero no se puede pedir a todos.
 - **Por confirmar en T3-13:** que una biblioteca OIDC de terceros acepte un descubrimiento leído de una dirección distinta del issuer.
+
+## ADR-17
+
+**La clave de firma vive en la base, cifrada con la clave maestra.** Sustituye al plan inicial, que la guardaba en el volumen y exigía reiniciar al rotarla.
+
+- **Porque** todos los procesos y réplicas ven la misma sin coordinarse, y rotar surte efecto sin reiniciar. También funciona con la clave maestra montada y sin volumen de escritura.
+- **Qué no cambia:** quien obtenga solo la base no puede firmar; hace falta la clave maestra, que nunca está en ella.
+- **Consecuencia:** entra en las copias. Al restaurar una anterior a una rotación por fuga vuelve la clave filtrada, y hay que rotar otra vez ([operación](09-imagen-y-operacion.md#claves-de-firma)).
+- **Descartado:** un archivo por clave, que obliga a recargar DOT en cada proceso; derivarla de la maestra, que impediría rotarlas por separado.
 
 ## Pendientes del propietario
 
