@@ -5,7 +5,7 @@ Estado: funcionan el asistente, `setup-code`, `create-owner`, `recover` y la ini
 ## Recorrido de la persona
 
 ```bash
-docker run -d --name kroniam -p 8080:8000 -v kroniam-data:/data blandskron/kroniam:0.1.0.dev0
+docker run -d --name kroniam -p 8080:8000 -v kroniam-data:/data blandskron/kroniam:0.1.0.dev1
 docker exec kroniam kroniam setup-code
 ```
 

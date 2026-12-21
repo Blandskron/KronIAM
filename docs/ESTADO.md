@@ -5,10 +5,10 @@
 ## Dónde estamos
 
 - E0 (inventario y diseño): **hecha**, pendiente de que el propietario la revise.
-- Producto: se instala desde el navegador o la terminal, se entra con contraseña y se ve el estado de la instancia en la consola. El acceso de administrador se recupera con `kroniam recover`. Hay una imagen de desarrollo en Docker Hub, `blandskron/kroniam:0.1.0.dev0`. Se copia y se restaura cifrada en SQLite, y con una guía en PostgreSQL. Los permisos y el aislamiento entre organizaciones se deciden en el servidor. El propietario da de alta, suspende y da de baja a personas y reparte roles desde la consola. Cada persona gestiona su nombre, su contraseña y sus sesiones. La auditoría se consulta en la consola y por una API de solo lectura. **E2 está completa.** Todavía no hay aplicaciones.
+- Producto: se instala desde el navegador o la terminal, se entra con contraseña y se ve el estado de la instancia en la consola. El acceso de administrador se recupera con `kroniam recover`. Hay una imagen de desarrollo en Docker Hub, `blandskron/kroniam:0.1.0.dev1`. Se copia y se restaura cifrada en SQLite, y con una guía en PostgreSQL. Los permisos y el aislamiento entre organizaciones se deciden en el servidor. El propietario da de alta, suspende y da de baja a personas y reparte roles desde la consola. Cada persona gestiona su nombre, su contraseña y sus sesiones. La auditoría se consulta en la consola y por una API de solo lectura. **E2 está completa.** Todavía no hay aplicaciones.
 - Referencias: retiradas del árbol; siguen en el commit `9443bb1`.
 - Siguiente: **bloque 10** (T3-01, prueba de django-oauth-toolkit) del [roadmap](13-roadmap.md#bloques-hasta-la-versión-10). Del primer hito solo falta la [prueba con personas](14-backlog-hito-1.md).
-- El código va en `0.1.0.dev1`, sin publicar: añade Personas, la cuenta personal, la auditoría y la API, y corrige el aviso que se perdía al cambiar la contraseña con la sesión abierta.
+- `0.1.0.dev1`, publicada el 2026-12-21, corresponde al commit `df85c31`. El siguiente cambio de código pasa a `0.1.0.dev2`. Frente a `dev0`, añade Personas, la cuenta personal, la auditoría y la API, y corrige el aviso que se perdía al cambiar la contraseña con la sesión abierta.
 
 ## Tablero
 
@@ -37,7 +37,6 @@
 ## No verificado
 
 - M4: que otra persona instale con la guía, y cuánto tarda.
-- Los bloques 6 a 9 en la CI.
 - La interfaz con un lector de pantalla y en Firefox o Safari.
 - Productos comparados: solo documentación, sin instalarlos.
 - Uso real de la clave de Identity Bridge.
@@ -64,7 +63,7 @@ Las pruebas se ejecutan en Windows con SQLite y PostgreSQL 18.3. La CI añade Li
 | T1-12, T1-13, T1-15 | Imagen sin privilegios y de solo lectura; control de capas, SBOM y vulnerabilidades; los puertos 8000, 8080 y 9123 con el mismo artefacto | `e1b2872` | [Imagen verde](https://github.com/Blandskron/KronIAM/actions/runs/50723407116) en `amd64` y `arm64` |
 | T1-14 | Copia cifrada con el servidor en marcha, comprobación y restauración en vacío; guía de PostgreSQL seguida de principio a fin por una prueba | `3840035` | [Roja](https://github.com/Blandskron/KronIAM/actions/runs/50723407116): una prueba creaba en Linux una clave con permisos abiertos. Corregida en T1-16 |
 | T1-16, sin las personas | Guías de E1 seguidas en Chrome con sus órdenes literales, en SQLite y PostgreSQL; M2 p95 3,4 s y M3 p95 2,8 s | `26452fe` | [Verde](https://github.com/Blandskron/KronIAM/actions/runs/50727769003), con las guías y la corrección de T1-14 |
-| T2-01, T2-07, T2-09 | Catálogo de permisos y una sola decisión, que deniega por defecto; toda consulta de datos de una organización exige decir cuál; las rutas sin clasificar rompen la suite | `fb9a07d` | Pendiente |
-| T2-02, T2-03, T2-04 | Alta con enlace de un uso, suspensión, baja y roles desde la consola, en Chrome solo con teclado; con seis procesos a la vez siempre queda un propietario, y sin el turno la prueba falla | `1e4c192` | Pendiente |
-| T2-05, T2-06 | Sesiones visibles y revocables, cuenta personal y contraseña de nuevo antes de lo sensible, sin perder lo enviado; en Chrome solo con teclado | `1da15bc` | Pendiente |
-| T2-08, T2-10 | Auditoría con filtros, conservación y `maintenance run`; API v1 con cada respuesta comprobada contra su esquema, y Swagger UI y ReDoc locales en Chrome sin infringir la CSP | `git log --grep=T2-08` | Pendiente |
+| T2-01, T2-07, T2-09 | Catálogo de permisos y una sola decisión, que deniega por defecto; toda consulta de datos de una organización exige decir cuál; las rutas sin clasificar rompen la suite | `fb9a07d` | La siguiente |
+| T2-02, T2-03, T2-04 | Alta con enlace de un uso, suspensión, baja y roles desde la consola, en Chrome solo con teclado; con seis procesos a la vez siempre queda un propietario, y sin el turno la prueba falla | `1e4c192` | La siguiente |
+| T2-05, T2-06 | Sesiones visibles y revocables, cuenta personal y contraseña de nuevo antes de lo sensible, sin perder lo enviado; en Chrome solo con teclado | `1da15bc` | La siguiente |
+| T2-08, T2-10 | Auditoría con filtros, conservación y `maintenance run`; API v1 con cada respuesta comprobada contra su esquema, y Swagger UI y ReDoc locales en Chrome sin infringir la CSP | `df85c31` | [Verde](https://github.com/Blandskron/KronIAM/actions/runs/50866599752), con PostgreSQL 18 y 19, Django 6 y la imagen en `amd64` y `arm64` |
