@@ -1,6 +1,6 @@
 # 12. Interfaces y documentación
 
-Estado: funcionan el inicio de la consola, Personas, Sistema, la cuenta personal, Django Admin y la base visual ([core/templates](../core/templates/core/base.html)). Lo demás es `PROPUESTA`.
+Estado: funcionan el inicio de la consola, Aplicaciones, Personas, Sistema, la cuenta personal, Django Admin y la base visual ([core/templates](../core/templates/core/base.html)). Lo demás es `PROPUESTA`.
 
 ## Tres superficies
 
@@ -17,7 +17,7 @@ Un usuario normal que abre `/console/` recibe 404. Cada vista declara su acceso 
 ### Mapa inicial de la consola
 
 - **Inicio:** estado real de la instancia y siguiente paso recomendado.
-- **Aplicaciones** (E3): registrar, credenciales, retornos, roles, guía con valores ya rellenados.
+- **Aplicaciones** (E3, [hecho](../console/applications.py)): registrar de tipo web, frontend o API; issuer y descubrimiento con botón de copia; el secreto se ve una vez y pide la contraseña reciente; retornos, activar y desactivar; roles y a quién se conceden, con caducidad. Falta la guía con valores ya rellenados (T3-08).
 - **Personas** (E2): alta, suspensión, baja, roles y cierre de sesiones.
 - **Capacidades** (E4): activas arriba; el resto tras "Añadir capacidad".
 - **Auditoría** (E2) y **Sistema** (E1): versión, base, URL pública, copia y mantenimiento.

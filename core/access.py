@@ -46,3 +46,14 @@ def ask_to_log_in(request: HttpRequest, then: str | None = None) -> HttpResponse
     """
     safe = request.method in {"GET", "HEAD"}
     return redirect_to_login(then or (request.get_full_path() if safe else "/"))
+
+
+def internal[V: View](view: V) -> V:
+    """Atiende también por la dirección interna (ADR-16): solo lo que va entre servidores."""
+    view.internal = True  # type: ignore[attr-defined]
+    return view
+
+
+def via_internal(request: HttpRequest) -> bool:
+    """Si llegó por la dirección interna. Lo decide ``InternalAddressMiddleware``."""
+    return bool(getattr(request, "internal", False))

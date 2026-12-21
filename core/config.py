@@ -52,6 +52,9 @@ class Config:
     master_key: str | None = field(repr=False)
     secret_key: str | None = field(repr=False)
     setup_code: str | None = field(repr=False)
+    # Para otros contenedores (ADR-16). Solo atiende lo que va de servidor a servidor.
+    internal_url: str | None = None
+    internal_host: str | None = None
 
 
 def _read(env: Mapping[str, str], name: str) -> str | None:
@@ -137,6 +140,26 @@ def parse_public_url(value: str | None) -> tuple[str | None, str | None]:
     return f"{parts.scheme}://{host}{suffix}", host
 
 
+def parse_internal_url(value: str | None) -> tuple[str | None, str | None]:
+    """Como la pública, pero admite ``http://`` con cualquier nombre: es una red privada."""
+    if value is None:
+        return None, None
+    try:
+        parts = urlsplit(value)
+        host, port = _host(parts.hostname or ""), parts.port
+    except ValueError:
+        raise ValueError("KRONIAM_INTERNAL_URL no contiene un host válido.") from None
+    if parts.scheme not in DEFAULT_PORTS:
+        raise ValueError("KRONIAM_INTERNAL_URL debe empezar por http:// o https://.")
+    if "@" in parts.netloc or parts.path not in {"", "/"} or "?" in value or "#" in value:
+        raise ValueError(
+            "KRONIAM_INTERNAL_URL solo admite esquema, host y puerto, "
+            "por ejemplo http://kroniam:8000."
+        )
+    suffix = "" if port in {None, DEFAULT_PORTS[parts.scheme]} else f":{port}"
+    return f"{parts.scheme}://{host}{suffix}", host
+
+
 def _trusted_proxies(value: str | None) -> tuple[Network, ...]:
     networks: list[Network] = []
     for item in filter(None, (part.strip() for part in (value or "").split(","))):
@@ -209,6 +232,7 @@ def load(env: Mapping[str, str]) -> Config:
     found = len(problems)
     public_url, host = get("KRONIAM_PUBLIC_URL", parse_public_url, (None, None))
     url_is_valid = len(problems) == found
+    internal_url, internal_host = get("KRONIAM_INTERNAL_URL", parse_internal_url, (None, None))
     proxies = get("KRONIAM_TRUSTED_PROXIES", _trusted_proxies, ())
     log_level = get("KRONIAM_LOG_LEVEL", _log_level, "INFO")
     port = get("KRONIAM_PORT", _port, 8000)
@@ -226,10 +250,14 @@ def load(env: Mapping[str, str]) -> Config:
             problems.append("El perfil production exige KRONIAM_PUBLIC_URL con https://.")
         if database_is_valid and not database["ENGINE"].endswith("postgresql"):
             problems.append("El perfil production exige PostgreSQL en KRONIAM_DATABASE_URL.")
+    public_hosts = LOCAL_HOSTS if host is None or host in LOCAL_HOSTS else (host,)
+    if internal_host is not None and internal_host in public_hosts:
+        # Por el host se distingue qué dirección se usa: tienen que ser distintos.
+        problems.append("KRONIAM_INTERNAL_URL debe usar un nombre distinto del público.")
     if problems:
         raise ConfigurationError(problems)
 
-    allowed_hosts = LOCAL_HOSTS if host is None or host in LOCAL_HOSTS else (host,)
+    allowed_hosts = public_hosts + ((internal_host,) if internal_host else ())
     return Config(
         profile=profile,
         data_dir=data_dir,
@@ -244,6 +272,8 @@ def load(env: Mapping[str, str]) -> Config:
         master_key=master_key,
         secret_key=secret_key,
         setup_code=setup_code,
+        internal_url=internal_url,
+        internal_host=internal_host,
     )
 
 

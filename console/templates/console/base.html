@@ -3,6 +3,7 @@
 <a class="app-brand" href="{% url 'console' %}">KronIAM</a>
 <nav class="k-nav" aria-label="Consola">
   <a href="{% url 'console' %}"{% if request.resolver_match.url_name == "console" %} aria-current="page"{% endif %}>Inicio</a>
+  <a href="{% url 'applications' %}"{% if "/applications/" in request.path %} aria-current="page"{% endif %}>Aplicaciones</a>
   <a href="{% url 'people' %}"{% if "/people/" in request.path %} aria-current="page"{% endif %}>Personas</a>
   <a href="{% url 'audit' %}"{% if "/audit/" in request.path %} aria-current="page"{% endif %}>Auditoría</a>
   <a href="{% url 'console-system' %}"{% if request.resolver_match.url_name == "console-system" %} aria-current="page"{% endif %}>Sistema</a>

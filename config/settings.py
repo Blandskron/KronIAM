@@ -54,6 +54,7 @@ MIDDLEWARE = [
     "core.middleware.ProxyHeadersMiddleware",
     "core.middleware.RequestLogMiddleware",
     "core.middleware.HostMiddleware",
+    "core.middleware.InternalAddressMiddleware",
     "core.middleware.SecurityHeadersMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",

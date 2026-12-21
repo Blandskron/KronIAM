@@ -415,3 +415,71 @@ def test_entering_an_application(chrome: Browser, tmp_path: Path) -> None:
 
         assert [problem for problem in problems if not problem.startswith(callback)] == []
         page.close()
+
+
+def test_registering_an_application_with_the_keyboard(chrome: Browser, tmp_path: Path) -> None:
+    data = {"KRONIAM_DATA_DIR": str(tmp_path)}
+    assert migrate(**data).returncode == 0
+    secret_file = tmp_path / "password"
+    secret_file.write_text(PASSWORD, encoding="utf-8")
+    created = kroniam(
+        *("create-owner", "--email", "ana@x.org", "--password-file", str(secret_file)), **data
+    )
+    assert created.returncode == 0, created.stderr
+
+    with server(tmp_path / "log", **data) as port:
+        origin = f"http://127.0.0.1:{port}"
+        confirm = f"InstallationState.objects.update(public_url={origin!r})"
+        code = f"from installation.models import InstallationState; {confirm}"
+        assert kroniam("shell", "--command", code, **data).returncode == 0
+        page = chrome.new_page(reduced_motion="reduce")
+        problems = watch(page, origin)
+        page.goto(f"{origin}/console/applications/")
+        fill(page, email="ana@x.org", password=PASSWORD)
+        page.keyboard.press("Enter")
+        expect(page).to_have_url(f"{origin}/console/applications/")
+        assert_accessible(page, tmp_path)
+
+        tab_to(page, "Registrar aplicación")
+        page.keyboard.press("Enter")
+        page.wait_for_url("**/new/")
+        fill(page, name="Notas de un departamento con nombre largo", code="notas")
+        page.keyboard.press("Enter")
+        expect(page.get_by_role("heading", level=1)).to_contain_text("Notas de un")
+        expect(page.locator("#issuer")).to_have_text(origin)
+        assert_accessible(page, tmp_path)
+
+        # Cliente web: el secreto se ve una vez, con su botón de copia.
+        tab_to(page, "Añadir cliente")
+        page.keyboard.press("Enter")
+        page.wait_for_url("**/clients/new/")
+        fill(page, name="Web")
+        tab_to(page, "kind")
+        page.keyboard.press("Space")
+        fill(page, redirects="https://notas.example.org/callback")
+        tab_to(page, "Añadir")
+        page.keyboard.press("Enter")
+        expect(page.locator("#client-secret")).to_be_visible()
+        assert_accessible(page, tmp_path)
+        tab_to(page, "Copiar")
+        page.keyboard.press("Enter")
+        expect(page.locator(":focus")).not_to_have_text("Copiar")
+        tab_to(page, "Ver el cliente")
+        page.keyboard.press("Enter")
+        expect(page.locator("#redirect-1")).to_have_text("https://notas.example.org/callback")
+        assert_accessible(page, tmp_path)
+
+        # Rol y a quién se concede.
+        page.goto(page.url.split("clients/")[0])
+        fill(page, name="Editor", code="editor")
+        tab_to(page, "Crear rol")
+        page.keyboard.press("Enter")
+        expect(page.get_by_text("Rol creado")).to_be_visible()
+        fill(page, email="ana@x.org")
+        tab_to(page, "role")
+        page.keyboard.type("Editor")
+        tab_to(page, "Conceder rol")
+        page.keyboard.press("Enter")
+        expect(page.get_by_text("Rol concedido")).to_be_visible()
+        assert_accessible(page, tmp_path)
+    assert not problems, problems

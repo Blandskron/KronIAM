@@ -1,0 +1,101 @@
+{% extends "console/base.html" %}
+{% load static %}
+{% block head %}<script src="{% static 'kroniam/copy.js' %}" defer></script>{% endblock %}
+{% block title %}{{ application.name }}{% endblock %}
+{% block content %}
+<h1 class="app-wrap">{{ application.name }}</h1>
+<table class="k-table app-wrap" aria-label="Datos de la aplicación">
+  <tbody>
+    <tr><th scope="row">Código</th><td>{{ application.code }}</td></tr>
+    <tr><th scope="row">Estado</th><td>{{ application.get_status_display }}</td></tr>
+    <tr><th scope="row">Identificador de su API</th><td>{% if application.resource %}<code>{{ application.resource }}</code>{% else %}No ofrece API{% endif %}</td></tr>
+  </tbody>
+</table>
+
+<section class="k-card k-stack" aria-labelledby="connect-title">
+  <h2 id="connect-title">Para configurarla</h2>
+  {% if issuer %}
+  <p>Issuer</p>
+  <div class="k-row"><code class="app-code app-wrap" id="issuer">{{ issuer }}</code><button class="k-button" data-variant="secondary" type="button" data-copy="issuer" hidden>Copiar</button></div>
+  <p>Descubrimiento</p>
+  <div class="k-row"><code class="app-code app-wrap" id="discovery">{{ discovery }}</code><button class="k-button" data-variant="secondary" type="button" data-copy="discovery" hidden>Copiar</button></div>
+  {% if internal %}
+  <p>Desde otro contenedor de la misma red, los extremos entre servidores responden en <code>{{ internal }}</code>. El issuer no cambia.</p>
+  {% endif %}
+  {% if application.resource %}<p>Para validar tokens de su API, pide <code>resource={{ application.resource }}</code> y consúltalos en la introspección con un cliente de tipo API o web.</p>{% endif %}
+  {% else %}
+  <p class="k-alert" data-status="warning">Falta la URL pública: sin ella no hay issuer. Defínela con KRONIAM_PUBLIC_URL.</p>
+  {% endif %}
+</section>
+
+<section class="k-card k-stack" aria-labelledby="clients-title">
+  <h2 id="clients-title">Clientes</h2>
+  {% if clients %}
+  <table class="k-table app-wrap" aria-labelledby="clients-title">
+    <thead><tr><th scope="col">Nombre</th><th scope="col">Tipo</th><th scope="col">Estado</th></tr></thead>
+    <tbody>
+      {% for client in clients %}
+      <tr>
+        <td><a href="{% url 'application-client' application.pk client.pk %}">{{ client.name }}</a></td>
+        <td>{{ client.get_kind_display }}</td>
+        <td>{% if client.enabled %}Activo{% else %}Desactivado{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>Ninguno. Sin un cliente, la aplicación no puede usar KronIAM.</p>
+  {% endif %}
+  {% if can_manage %}<p><a class="k-button" href="{% url 'application-client-new' application.pk %}">Añadir cliente</a></p>{% endif %}
+</section>
+
+<section class="k-card k-stack" aria-labelledby="roles-title">
+  <h2 id="roles-title">Roles</h2>
+  <p class="app-muted">Los define la aplicación y los recibe en el claim roles. No dan permisos en KronIAM.</p>
+  {% if roles %}
+  <ul>{% for role in roles %}<li>{{ role.name }} · <code>{{ role.code }}</code></li>{% endfor %}</ul>
+  {% else %}
+  <p>Ninguno.</p>
+  {% endif %}
+  {% if can_manage %}
+  <form class="k-stack" method="post" action="{% url 'application-roles' application.pk %}" novalidate>
+    {% csrf_token %}
+    {{ role_form }}
+    <button class="k-button" data-variant="secondary">Crear rol</button>
+  </form>
+  {% endif %}
+</section>
+
+<section class="k-card k-stack" aria-labelledby="grants-title">
+  <h2 id="grants-title">A quién se conceden</h2>
+  {% for assignment, in_force in assignments %}
+  <form class="k-row" method="post" action="{% url 'application-grant-revoke' application.pk assignment.pk %}">
+    {% csrf_token %}
+    <span>{{ assignment.user.email }} · {{ assignment.role.name }}{% if assignment.expires_at %} · {% if in_force %}hasta{% else %}caducó el{% endif %} {{ assignment.expires_at|date:"Y-m-d H:i" }} UTC{% endif %}</span>
+    {% if can_assign %}<button class="k-button" data-variant="secondary" aria-label="Retirar {{ assignment.role.name }} a {{ assignment.user.email }}">Retirar</button>{% endif %}
+  </form>
+  {% empty %}<p>A nadie.</p>{% endfor %}
+  {% if grant_form %}
+  <form class="k-stack" method="post" action="{% url 'application-grants' application.pk %}" novalidate>
+    {% csrf_token %}
+    {{ grant_form }}
+    <button class="k-button" data-variant="secondary">Conceder rol</button>
+  </form>
+  {% elif can_assign %}<p>Crea antes un rol.</p>{% endif %}
+</section>
+
+{% if can_manage %}
+<section class="k-card k-stack" aria-labelledby="status-title">
+  <h2 id="status-title">Estado</h2>
+  <form method="post" action="{% url 'application-active' application.pk %}">
+    {% csrf_token %}
+    {% if application.status == "active" %}
+    <p>Al desactivarla nadie entra y sus tokens dejan de valer. Se conserva todo lo demás.</p>
+    <button class="k-button" data-variant="secondary" name="active" value="0">Desactivar aplicación</button>
+    {% else %}
+    <button class="k-button" data-variant="secondary" name="active" value="1">Activar aplicación</button>
+    {% endif %}
+  </form>
+</section>
+{% endif %}
+{% endblock %}

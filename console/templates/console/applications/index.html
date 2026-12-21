@@ -1,0 +1,23 @@
+{% extends "console/base.html" %}
+{% block title %}Aplicaciones{% endblock %}
+{% block content %}
+<h1 id="applications-title">Aplicaciones</h1>
+<p>Las que usan KronIAM para iniciar sesión o para validar los tokens de su API.</p>
+{% if can_manage %}<p><a class="k-button" href="{% url 'applications-new' %}">Registrar aplicación</a></p>{% endif %}
+{% if applications %}
+<table class="k-table app-wrap" aria-labelledby="applications-title">
+  <thead><tr><th scope="col">Nombre</th><th scope="col">Código</th><th scope="col">Estado</th></tr></thead>
+  <tbody>
+    {% for application in applications %}
+    <tr>
+      <td><a href="{% url 'application' application.pk %}">{{ application.name }}</a></td>
+      <td>{{ application.code }}</td>
+      <td>{{ application.get_status_display }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>Todavía no hay ninguna.{% if can_manage %} Registra la primera para que pueda iniciar sesión con KronIAM.{% endif %}</p>
+{% endif %}
+{% endblock %}

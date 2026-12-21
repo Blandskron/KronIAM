@@ -1,0 +1,14 @@
+{% extends "console/base.html" %}
+{% block title %}Registrar aplicación{% endblock %}
+{% block content %}
+<div class="app-narrow app-stack">
+  <h1>Registrar aplicación</h1>
+  <p>Después le añadirás sus clientes: la web, el frontend o la API que usan KronIAM.</p>
+  <form class="k-card k-stack" method="post" novalidate>
+    {% csrf_token %}
+    {{ form }}
+    <button class="k-button">Registrar</button>
+  </form>
+  <p><a href="{% url 'applications' %}">Volver a Aplicaciones</a></p>
+</div>
+{% endblock %}

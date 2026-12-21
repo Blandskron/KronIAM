@@ -25,6 +25,7 @@ ROOT = Path(__file__).parent.parent
 # Únicos archivos que pueden cruzar organizaciones, y por qué.
 CROSSING = {
     "applications/services.py": "basta con que una organización de la persona la use",
+    "applications/manifest.py": "el código de una aplicación es único en toda la instancia",
     "authorization/services.py": "la decisión mira a la vez la plataforma y la organización",
     "authorization/people.py": "solo quien administra la plataforma ve o cambia todos los roles",
     "console/admin.py": "Django Admin diagnostica toda la instancia, solo para propietarios",

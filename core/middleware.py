@@ -6,7 +6,10 @@ from ipaddress import ip_address
 
 from django.conf import settings
 from django.http import HttpRequest, HttpResponse, HttpResponsePermanentRedirect
+from django.http.request import split_domain_port
 from django.middleware import common
+from django.shortcuts import render
+from django.urls import Resolver404, resolve
 
 from core.config import Network, is_trusted
 from core.logs import request_id
@@ -98,6 +101,37 @@ class HostMiddleware:
     def __call__(self, request: HttpRequest) -> HttpResponse:
         if request.path not in HEALTH_PATHS:
             request.get_host()
+        return self.get_response(request)
+
+
+class InternalAddressMiddleware:
+    """Por la dirección interna solo responde lo marcado con ``core.access.internal``.
+
+    Acceso, permiso y consola siguen solo en la pública: la interna viaja sin cifrar por una
+    red privada y ningún navegador debería usarla.
+    """
+
+    def __init__(self, get_response: GetResponse) -> None:
+        self.get_response = get_response
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        internal = settings.KRONIAM.internal_host
+        if internal is None or request.path in HEALTH_PATHS:
+            return self.get_response(request)
+        domain, _ = split_domain_port(request.get_host())
+        if domain != internal.strip("[]") and f"[{domain}]" != internal:
+            return self.get_response(request)
+        request.internal = True  # type: ignore[attr-defined]
+        try:
+            view = resolve(request.path_info).func
+        except Resolver404:
+            view = None
+        if not getattr(view, "internal", False):
+            context = {
+                "title": "No disponible por esta dirección",
+                "text": "Esta dirección es solo para otros servidores. Usa la pública.",
+            }
+            return render(request, "core/message.html", context, status=400)
         return self.get_response(request)
 
 

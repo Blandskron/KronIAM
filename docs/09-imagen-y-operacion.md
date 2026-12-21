@@ -21,7 +21,17 @@ Estado: funcionan la imagen local ([Dockerfile](../Dockerfile)), la configuraci�
 | Puerto publicado en `localhost` | Actualizar la URL pública | Actualizar también el issuer en cada cliente |
 | URL pública o issuer | Asistente y reinicio | Migración planificada: inventario de clientes, ventana, actualización de cada uno y nuevo inicio de sesión. **Sin doble issuer en v1** |
 
-**Trampa habitual:** si la aplicación cliente vive en otro contenedor, `localhost:8080` es ella misma. Hoy, llamar a KronIAM por el nombre del contenedor devuelve 400. T3-13 añade una [dirección interna](06-decisiones.md#adr-16) sin cambiar el issuer, y T3-08 la usa en la guía local.
+**Trampa habitual:** si la aplicación cliente vive en otro contenedor, `localhost:8080` es ella misma. Para ella existe la [dirección interna](06-decisiones.md#adr-16): con `KRONIAM_INTERNAL_URL=http://kroniam:8000` y ese alias en una red de Docker solo para servidores, la aplicación lee el descubrimiento, las claves y los tokens por ella, y el issuer sigue siendo el público. Acceso, consentimiento y consola responden 400 por esa dirección: el navegador va siempre a la pública. Por HTTP, los tokens viajan sin cifrar: la red debe ser privada y su puerto no se publica.
+
+Una aplicación se registra también por terminal, con un manifiesto TOML sin secretos que se puede repetir:
+
+```bash
+docker compose exec kroniam kroniam register-application /data/notas.toml
+```
+
+El manifiesto declara `code`, `name`, `resource` opcional, `organization` opcional (si falta, la predeterminada), `[[roles]]` con `code` y `name`, y `[[clients]]` con `name`, `kind` (`web`, `frontend` o `api`), `redirect_uris`, `post_logout_redirect_uris` y `secret_file`. Si ese archivo existe, su contenido es el secreto (32 caracteres o más); si no, se genera uno y se escribe allí una sola vez, legible solo por su dueño. Repetirlo dice qué cambió o «Sin cambios.». Lo que no está en el manifiesto se conserva y se avisa; `--prune` retira esos roles y desactiva esos clientes. `--renew-secret <cliente>` crea otro secreto. Todo queda auditado con `actor=cli`.
+
+`create-owner` sale con código 3 si la instancia ya está inicializada, distinto del 1 de cualquier fallo; con `--exists-ok`, sale con 0 sin cambiar nada.
 
 ## Variables
 
@@ -31,6 +41,7 @@ Cada una admite también la forma `*_FILE`, con la ruta de un archivo montado. D
 |---|---|---|
 | `KRONIAM_PROFILE` | `local` | `local` o `production` |
 | `KRONIAM_PUBLIC_URL` | Sin definir | Esquema, host y puerto, sin ruta. Obligatoria en producción |
+| `KRONIAM_INTERNAL_URL` | Sin definir | Dirección para otros contenedores, por ejemplo `http://kroniam:8000`. Admite HTTP y un nombre distinto del público. Por ella solo responden los extremos entre servidores |
 | `KRONIAM_DATABASE_URL` | SQLite en el directorio de datos | `postgresql://usuario:clave@host:puerto/base`. Admite `sslmode`, `sslrootcert`, `sslcert`, `sslkey` y `connect_timeout` |
 | `KRONIAM_DATA_DIR` | `/data` | Directorio persistente |
 | `KRONIAM_TRUSTED_PROXIES` | Ninguno | IP o redes CIDR separadas por comas |

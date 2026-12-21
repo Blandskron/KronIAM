@@ -67,7 +67,7 @@ Tomadas de las guías de KDS; se revisan en cada pantalla.
 | Verificación (bloque 24) | Tras E4, antes de 1.0 | Comprobarlo antes obligaría a repetirlo |
 
 - **Coste:** 28 puntos. `0.4.0` espera 8 más y `0.5.0`, otros 15. La 0.3 no se mueve.
-- **Hasta el bloque 22** las pantallas nuevas, como Aplicaciones (T3-07), usan la base actual y se pasan después. Es poco trabajo: comparten plantilla.
+- **Hasta el bloque 22** las pantallas nuevas, como Aplicaciones (T3-07, ya hecha), usan la base actual y se pasan después. Es poco trabajo: comparten plantilla.
 - Si el logotipo vectorial o su permiso se retrasan, T9-02 puede avanzar sola.
 
 ## Fuera de alcance

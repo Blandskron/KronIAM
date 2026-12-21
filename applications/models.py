@@ -3,6 +3,7 @@ from functools import cached_property
 from typing import ClassVar, Self
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
 from jwcrypto import jwk
@@ -101,7 +102,18 @@ class Client(AbstractApplication):  # type: ignore[misc]
     Es el modelo «Application» de DOT. Su organización es la de la aplicación.
     """
 
+    class Kind(models.TextChoices):
+        """Quien se ejecuta en un servidor guarda un secreto; quien llega a la persona, no.
+
+        Una API no inicia sesión: solo se identifica para consultar tokens.
+        """
+
+        WEB = "web", "Web"
+        FRONTEND = "frontend", "Frontend"
+        API = "api", "API"
+
     application = models.ForeignKey(Application, on_delete=models.PROTECT, related_name="clients")
+    kind = models.CharField("tipo", max_length=16, choices=Kind, default=Kind.WEB)
     enabled = models.BooleanField("activo", default=True)
 
     objects: ClassVar[ClientManager] = ClientManager()
@@ -121,10 +133,28 @@ class Client(AbstractApplication):  # type: ignore[misc]
             models.CheckConstraint(
                 condition=models.Q(hash_client_secret=True), name="client_secret_is_hashed"
             ),
+            models.CheckConstraint(
+                condition=models.Q(kind="frontend", client_type="public")
+                | models.Q(kind__in=["web", "api"], client_type="confidential"),
+                name="client_kind_matches_type",
+            ),
         ]
 
     def clean(self) -> None:
-        super().clean()
+        api = self.kind == self.Kind.API
+        try:
+            super().clean()
+        except ValidationError as error:
+            problems = error.message_dict
+            if api:
+                # DOT exige un retorno a todo cliente de código; una API no lo usa.
+                problems.pop("redirect_uris", None)
+            if problems:
+                raise ValidationError(problems) from None
+        if api and (self.redirect_uris.strip() or self.post_logout_redirect_uris.strip()):
+            raise ValidationError(
+                {"redirect_uris": ["Una API no inicia sesión: no lleva retornos."]}
+            )
         validate_redirects(self.redirect_uris.split())
         logouts = self.post_logout_redirect_uris.split()
         validate_redirects(logouts, "post_logout_redirect_uris")

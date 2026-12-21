@@ -1,0 +1,390 @@
+"""Aplicaciones: registrarlas, sus clientes, sus roles y a quién se conceden."""
+
+from collections.abc import Callable
+from datetime import UTC, datetime, time, timedelta
+from typing import Any
+from uuid import UUID
+
+from django import forms
+from django.conf import settings
+from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.http import Http404, HttpRequest, HttpResponse
+from django.shortcuts import redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST, require_safe
+
+from accounts.confirmation import recent_password_required
+from accounts.forms import EmailField
+from accounts.models import User
+from accounts.views import form_view
+from applications import roles
+from applications import services as registry
+from applications.models import Application, ApplicationRoleAssignment, Client
+from authorization.access import permission_required
+from authorization.catalog import Permission
+from authorization.people import NotMemberError, PeopleError
+from authorization.services import is_allowed
+from core.forms import KronForm
+from installation.services import public_url
+from organizations.models import Organization
+
+KINDS = [
+    (Client.Kind.WEB, "Web: se ejecuta en un servidor y guarda un secreto"),
+    (Client.Kind.FRONTEND, "Frontend: se ejecuta en el navegador o el móvil, sin secreto"),
+    (Client.Kind.API, "API: no inicia sesión, solo consulta tokens con su secreto"),
+]
+
+
+def _uris(label: str, help_text: str) -> forms.CharField:
+    return forms.CharField(
+        label=label,
+        required=False,
+        help_text=help_text,
+        widget=forms.Textarea(attrs={"rows": 3, "autocomplete": "off"}),
+    )
+
+
+class ApplicationForm(KronForm):
+    name = forms.CharField(label="Nombre", max_length=150)
+    code = forms.CharField(
+        label="Código",
+        max_length=63,
+        help_text="Minúsculas, cifras y guiones. Es único y no cambia.",
+        widget=forms.TextInput(attrs={"autocomplete": "off"}),
+    )
+    resource = forms.CharField(
+        label="Identificador de su API",
+        max_length=255,
+        required=False,
+        help_text="Una URL https, por ejemplo https://api.notas.example.org. "
+        "Solo si ofrece una API que acepte tokens de KronIAM.",
+        widget=forms.TextInput(attrs={"autocomplete": "off"}),
+    )
+
+
+class ClientForm(KronForm):
+    name = forms.CharField(label="Nombre", max_length=255)
+    kind = forms.ChoiceField(label="Tipo", choices=KINDS, widget=forms.RadioSelect)
+    redirects = _uris("Retornos tras entrar", "Uno por línea, exactos. No se usan en una API.")
+    logouts = _uris("Retornos tras salir", "Uno por línea. Opcional.")
+
+
+class RedirectsForm(KronForm):
+    redirects = _uris("Retornos tras entrar", "Uno por línea, exactos.")
+    logouts = _uris("Retornos tras salir", "Uno por línea. Opcional.")
+
+
+class RoleForm(KronForm):
+    name = forms.CharField(label="Nombre", max_length=150)
+    code = forms.CharField(
+        label="Código",
+        max_length=63,
+        help_text="Lo que recibe la aplicación en el claim roles, por ejemplo editor.",
+        widget=forms.TextInput(attrs={"autocomplete": "off"}),
+    )
+
+
+class GrantForm(KronForm):
+    email = EmailField(label="Correo de la persona", widget=forms.EmailInput())
+    role = forms.ChoiceField(label="Rol")
+    until = forms.DateField(
+        label="Hasta el día",
+        required=False,
+        help_text="Incluido, en UTC. Vacío: sin caducidad.",
+        widget=forms.DateInput(attrs={"type": "date"}),
+    )
+
+    def __init__(self, *args: Any, choices: list[tuple[str, str]], **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["role"].choices = [("", "Elige un rol"), *choices]  # type: ignore[attr-defined]
+
+
+# Aplicaciones
+
+
+@permission_required(Permission.APPLICATIONS_READ)
+@require_safe
+def index(request: HttpRequest) -> HttpResponse:
+    context = {
+        "applications": registry.applications(_actor(request), _organization()),
+        "can_manage": _can_manage(request),
+    }
+    return render(request, "console/applications/index.html", context)
+
+
+@permission_required(Permission.APPLICATIONS_MANAGE)
+@form_view
+def new(request: HttpRequest) -> HttpResponse:
+    form = ApplicationForm(request.POST or None)
+    if form.is_valid():
+        try:
+            application = registry.register(_actor(request), _organization(), **form.cleaned_data)
+        except ValidationError as error:
+            _add_errors(form, error)
+        else:
+            messages.success(request, "Aplicación registrada. Añade ahora un cliente.")
+            return redirect("application", application.pk)
+    return render(request, "console/applications/new.html", {"form": form})
+
+
+@permission_required(Permission.APPLICATIONS_READ)
+@require_safe
+def detail(request: HttpRequest, application_id: UUID) -> HttpResponse:
+    actor, application = _actor(request), _application(request, application_id)
+    organization = _organization()
+    defined = roles.listing(actor, application)
+    can_assign = is_allowed(actor, Permission.ROLES_ASSIGN, organization)
+    choices = [(role.code, role.name) for role in defined]
+    issuer = public_url()
+    context = {
+        "application": application,
+        "clients": registry.clients(actor, application),
+        "roles": defined,
+        "assignments": [
+            (row, row.expires_at is None or row.expires_at > timezone.now())
+            for row in roles.assignments(actor, application, organization)
+        ],
+        "issuer": issuer,
+        "discovery": f"{issuer}/.well-known/openid-configuration" if issuer else None,
+        "internal": settings.KRONIAM.internal_url,
+        "can_manage": _can_manage(request),
+        "can_assign": can_assign,
+        "client_form": ClientForm(),
+        "role_form": RoleForm(),
+        "grant_form": GrantForm(choices=choices) if can_assign and choices else None,
+    }
+    return render(request, "console/applications/detail.html", context)
+
+
+@permission_required(Permission.APPLICATIONS_MANAGE)
+@require_POST
+def set_active(request: HttpRequest, application_id: UUID) -> HttpResponse:
+    application = _application(request, application_id)
+    active = request.POST.get("active") == "1"
+    registry.set_active(_actor(request), application, active)
+    if active:
+        messages.success(request, "Aplicación activada.")
+    else:
+        messages.success(request, "Aplicación desactivada: nadie entra y sus tokens no valen.")
+    return redirect("application", application.pk)
+
+
+# Clientes
+
+
+@permission_required(Permission.APPLICATIONS_MANAGE)
+@recent_password_required
+@form_view
+def add_client(request: HttpRequest, application_id: UUID) -> HttpResponse:
+    application = _application(request, application_id)
+    form = ClientForm(request.POST or None)
+    if form.is_valid():
+        data = form.cleaned_data
+        try:
+            client, secret = registry.add_client(
+                _actor(request),
+                application,
+                data["name"],
+                Client.Kind(data["kind"]),
+                _lines(data["redirects"]),
+                _lines(data["logouts"]),
+            )
+        except ValidationError as error:
+            _add_errors(form, error)
+        else:
+            return _show_secret(request, client, secret)
+    context = {"application": application, "form": form}
+    return render(request, "console/applications/new_client.html", context)
+
+
+@permission_required(Permission.APPLICATIONS_READ)
+@require_safe
+def client(request: HttpRequest, application_id: UUID, client_id: int) -> HttpResponse:
+    application = _application(request, application_id)
+    current = _client(request, application, client_id)
+    initial = {
+        "redirects": "\n".join(current.redirect_uris.split()),
+        "logouts": "\n".join(current.post_logout_redirect_uris.split()),
+    }
+    return _client_page(request, application, current, RedirectsForm(initial=initial))
+
+
+@permission_required(Permission.APPLICATIONS_MANAGE)
+@recent_password_required
+@require_POST
+def redirects(request: HttpRequest, application_id: UUID, client_id: int) -> HttpResponse:
+    """Cambia adónde vuelve la persona: pide la contraseña reciente, como el secreto."""
+    application = _application(request, application_id)
+    current = _client(request, application, client_id)
+    form = RedirectsForm(request.POST)
+    if form.is_valid():
+        data = form.cleaned_data
+        try:
+            registry.set_redirects(
+                _actor(request), current, _lines(data["redirects"]), _lines(data["logouts"])
+            )
+        except ValidationError as error:
+            _add_errors(form, error)
+        else:
+            messages.success(request, "Retornos guardados.")
+            return redirect("application-client", application.pk, current.pk)
+    return _client_page(request, application, current, form)
+
+
+def _client_page(
+    request: HttpRequest, application: Application, current: Client, form: RedirectsForm
+) -> HttpResponse:
+    context = {
+        "application": application,
+        "client": current,
+        "form": form if current.kind != Client.Kind.API else None,
+        "can_manage": _can_manage(request),
+    }
+    return render(request, "console/applications/client.html", context)
+
+
+@permission_required(Permission.APPLICATIONS_MANAGE)
+@recent_password_required
+@require_POST
+def renew_secret(request: HttpRequest, application_id: UUID, client_id: int) -> HttpResponse:
+    application = _application(request, application_id)
+    current = _client(request, application, client_id)
+    try:
+        secret = registry.renew_secret(_actor(request), current)
+    except ValueError as error:
+        messages.error(request, str(error))
+        return redirect("application-client", application.pk, current.pk)
+    return _show_secret(request, current, secret)
+
+
+@permission_required(Permission.APPLICATIONS_MANAGE)
+@require_POST
+def set_client_enabled(request: HttpRequest, application_id: UUID, client_id: int) -> HttpResponse:
+    application = _application(request, application_id)
+    current = _client(request, application, client_id)
+    enabled = request.POST.get("enabled") == "1"
+    registry.set_client_enabled(_actor(request), current, enabled)
+    messages.success(request, "Cliente activado." if enabled else "Cliente desactivado.")
+    return redirect("application-client", application.pk, current.pk)
+
+
+# Roles
+
+
+@permission_required(Permission.APPLICATIONS_MANAGE)
+@require_POST
+def define_role(request: HttpRequest, application_id: UUID) -> HttpResponse:
+    application = _application(request, application_id)
+    form = RoleForm(request.POST)
+    if form.is_valid():
+        try:
+            roles.define(_actor(request), application, **form.cleaned_data)
+        except ValidationError as error:
+            messages.error(request, " ".join(error.messages))
+        else:
+            messages.success(request, "Rol creado.")
+    else:
+        messages.error(request, "Escribe el nombre y el código del rol.")
+    return redirect("application", application.pk)
+
+
+@permission_required(Permission.ROLES_ASSIGN)
+@recent_password_required
+@require_POST
+def grant(request: HttpRequest, application_id: UUID) -> HttpResponse:
+    actor, application = _actor(request), _application(request, application_id)
+    defined = {role.code: role for role in roles.listing(actor, application)}
+    form = GrantForm(request.POST, choices=[(code, code) for code in defined])
+    if not form.is_valid():
+        messages.error(request, "Revisa el correo, el rol y la fecha.")
+        return redirect("application", application.pk)
+    data = form.cleaned_data
+    person = User.objects.filter(email=data["email"]).first()
+    until = data["until"]
+    expires_at = datetime.combine(until + timedelta(days=1), time(), UTC) if until else None
+
+    def change() -> None:
+        if person is None:
+            raise NotMemberError
+        roles.grant(actor, defined[data["role"]], person, _organization(), expires_at)
+
+    return _apply(request, application, change, "Rol concedido.")
+
+
+@permission_required(Permission.ROLES_ASSIGN)
+@recent_password_required
+@require_POST
+def revoke(request: HttpRequest, application_id: UUID, assignment_id: UUID) -> HttpResponse:
+    actor, application = _actor(request), _application(request, application_id)
+    rows = ApplicationRoleAssignment.objects.in_organization(_organization())
+    assignment = rows.filter(pk=assignment_id, role__application=application).first()
+    if assignment is None:
+        raise Http404
+    return _apply(request, application, lambda: roles.revoke(actor, assignment), "Rol retirado.")
+
+
+# Comunes
+
+
+def _actor(request: HttpRequest) -> User:
+    if not isinstance(request.user, User):
+        raise Http404
+    return request.user
+
+
+def _organization() -> Organization:
+    """La única que muestra la consola hasta que se puedan crear más (E5)."""
+    return Organization.objects.get(is_default=True)
+
+
+def _can_manage(request: HttpRequest) -> bool:
+    return is_allowed(request.user, Permission.APPLICATIONS_MANAGE, _organization())
+
+
+def _application(request: HttpRequest, application_id: UUID) -> Application:
+    found = registry.application(_actor(request), _organization(), application_id)
+    if found is None:
+        raise Http404
+    return found
+
+
+def _client(request: HttpRequest, application: Application, client_id: int) -> Client:
+    found = registry.clients(_actor(request), application).filter(pk=client_id).first()
+    if found is None:
+        raise Http404
+    return found
+
+
+def _lines(value: str) -> list[str]:
+    return [line.strip() for line in value.splitlines() if line.strip()]
+
+
+def _add_errors(form: forms.Form, error: ValidationError) -> None:
+    """Los errores del modelo, junto a su campo del formulario."""
+    fields = {"redirect_uris": "redirects", "post_logout_redirect_uris": "logouts"}
+    if not hasattr(error, "error_dict"):
+        form.add_error(None, error)
+        return
+    for name, problems in error.message_dict.items():
+        target = fields.get(name, name)
+        form.add_error(target if target in form.fields else None, problems)
+
+
+def _apply(
+    request: HttpRequest, application: Application, change: Callable[[], None], done: str
+) -> HttpResponse:
+    try:
+        change()
+    except (PeopleError, ValidationError) as error:
+        text = str(error) if isinstance(error, PeopleError) else " ".join(error.messages)
+        messages.error(request, text)
+    else:
+        messages.success(request, done)
+    return redirect("application", application.pk)
+
+
+def _show_secret(request: HttpRequest, current: Client, secret: str) -> HttpResponse:
+    """El secreto solo se ve en esta respuesta: se guarda su hash."""
+    context = {"application": current.application, "client": current, "secret": secret}
+    return render(request, "console/applications/secret.html", context)

@@ -1,0 +1,48 @@
+{% extends "console/base.html" %}
+{% load static %}
+{% block head %}<script src="{% static 'kroniam/copy.js' %}" defer></script>{% endblock %}
+{% block title %}{{ client.name }}{% endblock %}
+{% block content %}
+<h1 class="app-wrap">{{ client.name }}</h1>
+<p><a href="{% url 'application' application.pk %}">Volver a {{ application.name }}</a></p>
+<table class="k-table app-wrap" aria-label="Datos del cliente">
+  <tbody>
+    <tr><th scope="row">Tipo</th><td>{{ client.get_kind_display }}</td></tr>
+    <tr><th scope="row">Identificador</th><td><code id="client-id">{{ client.client_id }}</code> <button class="k-button" data-variant="secondary" type="button" data-copy="client-id" hidden>Copiar</button></td></tr>
+    <tr><th scope="row">Estado</th><td>{% if client.enabled %}Activo{% else %}Desactivado: no inicia sesión ni consulta tokens{% endif %}</td></tr>
+    <tr><th scope="row">Secreto</th><td>{% if client.kind == "frontend" %}No tiene: usa PKCE{% else %}Guardado solo como hash{% endif %}</td></tr>
+  </tbody>
+</table>
+{% if form %}
+<section class="k-card k-stack" aria-labelledby="redirects-title">
+  <h2 id="redirects-title">Retornos</h2>
+  {% for uri in client.redirect_uris.split %}
+  <div class="k-row"><code class="app-code app-wrap" id="redirect-{{ forloop.counter }}">{{ uri }}</code><button class="k-button" data-variant="secondary" type="button" data-copy="redirect-{{ forloop.counter }}" hidden>Copiar</button></div>
+  {% endfor %}
+  {% for uri in client.post_logout_redirect_uris.split %}
+  <div class="k-row"><code class="app-code app-wrap" id="logout-{{ forloop.counter }}">{{ uri }}</code><span class="app-muted">tras salir</span><button class="k-button" data-variant="secondary" type="button" data-copy="logout-{{ forloop.counter }}" hidden>Copiar</button></div>
+  {% endfor %}
+  {% if can_manage %}
+  <form class="k-stack" method="post" action="{% url 'application-client-redirects' application.pk client.pk %}" novalidate>
+    {% csrf_token %}
+    {{ form }}
+    <button class="k-button" data-variant="secondary">Guardar retornos</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+{% if can_manage %}
+<section class="k-card k-stack" aria-labelledby="actions-title">
+  <h2 id="actions-title">Acciones</h2>
+  <div class="k-row">
+    {% if client.kind != "frontend" %}
+    <form method="post" action="{% url 'application-client-secret' application.pk client.pk %}">{% csrf_token %}<button class="k-button" data-variant="secondary">Crear otro secreto</button></form>
+    {% endif %}
+    <form method="post" action="{% url 'application-client-enabled' application.pk client.pk %}">{% csrf_token %}
+      {% if client.enabled %}<button class="k-button" data-variant="secondary" name="enabled" value="0">Desactivar</button>{% else %}<button class="k-button" data-variant="secondary" name="enabled" value="1">Activar</button>{% endif %}
+    </form>
+  </div>
+  {% if client.kind != "frontend" %}<p class="app-muted">Un secreto nuevo invalida el anterior en el acto: la aplicación deja de funcionar hasta que lo cambies en ella.</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

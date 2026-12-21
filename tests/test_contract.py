@@ -9,12 +9,15 @@ from django.test import Client
 from django.urls import URLPattern, URLResolver, get_resolver, path
 
 from accounts.models import User
+from applications.models import Application
+from applications.models import Client as OAuthClient
 from audit.models import AuditEvent
 from authorization.catalog import SYSTEM_ROLES, Permission
 from authorization.models import RoleAssignment, Scope
 from authorization.services import system_role
 from console.admin import site
 from core.access import PUBLIC, SESSION
+from organizations.models import Organization
 
 # Django Admin: solo propietarios. Sus vistas las protege ``DiagnosticSite``.
 OWNER = "owner"
@@ -27,6 +30,8 @@ SAMPLES = {
     "uuid:session_id": PERSON,
     "uuid:event_id": PERSON,
     "uuid:consent_id": PERSON,
+    "uuid:application_id": PERSON,
+    "int:client_id": "1",
 }
 
 
@@ -110,6 +115,16 @@ def test_endpoints_with_each_role(client: Client, person: User, role: str | None
         RoleAssignment.objects.create(user=person, role=system_role(role))
     User.objects.create_user("ficha@x.org", id=PERSON)
     AuditEvent.objects.create(id=PERSON, action="x.y", outcome="success", actor_type="cli")
+    home = Organization.objects.get(is_default=True)
+    sample = Application.objects.create(id=PERSON, organization=home, code="c", name="C")
+    OAuthClient.objects.create(
+        id=1,
+        application=sample,
+        client_type=OAuthClient.CLIENT_CONFIDENTIAL,
+        authorization_grant_type=OAuthClient.GRANT_AUTHORIZATION_CODE,
+        algorithm=OAuthClient.RS256_ALGORITHM,
+        redirect_uris="https://c.example.org/",
+    )
     client.force_login(person)
 
     restricted = [(url, kind) for url, kind in OWN if kind not in {PUBLIC, SESSION}]

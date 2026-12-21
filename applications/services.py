@@ -5,7 +5,7 @@ su evento de auditoría.
 """
 
 from collections.abc import Iterable
-from enum import Enum
+from uuid import UUID
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -19,18 +19,27 @@ from authorization.catalog import Permission
 from authorization.services import require
 from organizations.models import Membership, Organization
 
+ClientKind = Client.Kind
 
-class ClientKind(Enum):
-    """Quien se ejecuta en un servidor guarda un secreto; quien llega a la persona, no puede."""
 
-    WEB = Client.CLIENT_CONFIDENTIAL
-    FRONTEND = Client.CLIENT_PUBLIC
+def client_type(kind: str) -> str:
+    return str(Client.CLIENT_PUBLIC if kind == ClientKind.FRONTEND else Client.CLIENT_CONFIDENTIAL)
 
 
 def applications(actor: User, organization: Organization) -> QuerySet[Application]:
     """Las que pertenecen a la organización."""
     require(actor, Permission.APPLICATIONS_READ, organization)
     return Application.objects.in_organization(organization).order_by("name")
+
+
+def application(actor: User, organization: Organization, pk: UUID) -> Application | None:
+    """Una de las que pertenecen a la organización, si ``actor`` puede verlas."""
+    return applications(actor, organization).filter(pk=pk).first()
+
+
+def clients(actor: User, application: Application) -> QuerySet[Client]:
+    require(actor, Permission.APPLICATIONS_READ, application.organization)
+    return Client.objects.filter(application=application).order_by("created")
 
 
 def can_enter(user: User, application: Application) -> bool:
@@ -119,7 +128,8 @@ def add_client(
     client = Client(
         application=current,
         name=name,
-        client_type=kind.value,
+        kind=kind,
+        client_type=client_type(kind),
         # También el frontend tiene uno, que nadie conoce: vacío valdría como contraseña.
         client_secret=secret,
         authorization_grant_type=Client.GRANT_AUTHORIZATION_CODE,
@@ -130,7 +140,7 @@ def add_client(
     client.full_clean()
     client.save(force_insert=True)
     record_change("client.created", actor, current, client=client)
-    return client, secret if kind is ClientKind.WEB else ""
+    return client, "" if kind == ClientKind.FRONTEND else secret
 
 
 @transaction.atomic

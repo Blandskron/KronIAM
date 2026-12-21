@@ -31,6 +31,21 @@ class NotUsedError(PeopleError):
     message = "La organización no usa esta aplicación."
 
 
+def listing(actor: User, application: Application) -> list[ApplicationRole]:
+    require(actor, Permission.APPLICATIONS_READ, application.organization)
+    return list(ApplicationRole.objects.filter(application=application).order_by("code"))
+
+
+def assignments(
+    actor: User, application: Application, organization: Organization
+) -> list[ApplicationRoleAssignment]:
+    """Las concedidas en la organización, también las caducadas."""
+    require(actor, Permission.APPLICATIONS_READ, organization)
+    rows = ApplicationRoleAssignment.objects.in_organization(organization)
+    found = rows.filter(role__application=application).select_related("role", "user")
+    return list(found.order_by("user__email", "role__code"))
+
+
 @transaction.atomic
 def define(actor: User, application: Application, code: str, name: str) -> ApplicationRole:
     """Lo hace quien administra la aplicación, en su organización dueña."""

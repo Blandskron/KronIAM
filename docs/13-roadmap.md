@@ -23,7 +23,7 @@ flowchart LR
 | E0 | Leer y ejecutar este plan | — | hecho |
 | E1 | Instalar, crear el administrador, entrar, reiniciar y restaurar | 0.1 | 1 pendiente de 77 |
 | E2 | Gestionar personas y roles que se aplican en el servidor | 0.2 | hecho |
-| E3 | Usar KronIAM como inicio de sesión de otra aplicación | 0.3 | 36 |
+| E3 | Usar KronIAM como inicio de sesión de otra aplicación | 0.3 | 21 |
 | E5, primera parte | Separar organizaciones, delegar su administración y consultar sus miembros | 0.4 | 26 |
 | E4 | Activar correo, Google y MFA desde la consola | 0.5 → 1.0 | 71 |
 | E5, segunda parte | Invitar y fijar políticas por organización | 1.1 | 10 |
@@ -49,12 +49,11 @@ E9 no va al final: se reparte entre las demás ([bloques 22 a 24](#bloques-hasta
 
 ## Bloques hasta la versión 1.0
 
-Se trabaja por bloques desde el 2026-12-20. Las 34 tareas pendientes (162 puntos) caben en 13 bloques, **en el orden de la tabla** y sin romper dependencias; el número solo identifica al bloque. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
+Se trabaja por bloques desde el 2026-12-20. Las 31 tareas pendientes (147 puntos) caben en 12 bloques, **en el orden de la tabla** y sin romper dependencias; el número solo identifica al bloque. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
 
 | Bloque | Etapa | Entrega | Tareas | Puntos | Versión al cerrarlo |
 |---|---|---|---|---|---|
 | 5 | E1 | Prueba con personas; la organiza el propietario y no bloquea lo demás | T1-16 | 1 | — |
-| 13 | E3 | Registro de aplicaciones y red interna | T3-07, T3-12, T3-13 | 15 | `0.3.0.dev1` |
 | 14 | E3 | Ejemplos y dos arquitecturas | T3-08, T3-09, T3-14 | 13 | — |
 | 15 | E3 | Conformidad OIDC | T3-11 | 8 | `0.3.0` |
 | 22 | E9 | Identidad y piezas de interfaz | T9-01, T9-02 | 8 | — |
@@ -94,16 +93,13 @@ Todas sus tareas están hechas; la evidencia, en [ESTADO](ESTADO.md#hecho). La A
 - **Riesgos:** [carencias de DOT](17-prueba-dot.md#carencias-y-dónde-se-cierran), repartidas entre las tareas y parte de sus criterios; issuer distinto entre contenedores (T3-08).
 - **Documentación:** protocolo, producción y cuatro quickstarts.
 
-T3-01 a T3-06 y T3-10 están hechas; la evidencia, en [ESTADO](ESTADO.md#hecho).
+T3-01 a T3-07, T3-10, T3-12 y T3-13 están hechas; la evidencia, en [ESTADO](ESTADO.md#hecho).
 
 | ID | Tarea y resultado | Depende | Componentes | Criterios de aceptación | Est. |
 |---|---|---|---|---|---|
-| T3-07 | Registrar aplicación desde la consola | — | console | Tipos web, frontend y API; muestra issuer y retornos con copia; definir roles y asignarlos | 5 |
-| T3-08 | Quickstart Django, red local y medición M5 | T3-07, T3-13 | ejemplos | Funciona con la aplicación en contenedor y fuera de él; biblioteca OIDC de terceros; tiempo registrado | 5 |
+| T3-08 | Quickstart Django, red local y medición M5 | — | ejemplos | Funciona con la aplicación en contenedor y fuera de él; biblioteca OIDC de terceros; tiempo registrado | 5 |
 | T3-09 | Quickstarts FastAPI, frontend y uno que no sea Python | T3-08 | ejemplos | Cada uno corre en CI contra la imagen; el del navegador canjea su código en `/oauth/token` desde otro origen (CORS), que hoy no se permite | 5 |
 | T3-11 | Suite de conformidad OIDC y guía de producción | T3-09, T3-14 | oidc, operación | Resultado publicado íntegro, con fallos si los hay; Compose con TLS probado. **Pasarla no es estar certificado** | 8 |
-| T3-12 | Registrar una aplicación desde la terminal | — | applications, installation | Un manifiesto sin secretos declara aplicación, roles y clientes; repetirlo no cambia nada y dice qué cambió; no retira nada sin pedirlo. El secreto se lee de un archivo o se escribe una vez en uno protegido. `create-owner` distingue "ya inicializada" de un fallo. Auditado con `actor=cli`; probado en los dos motores y sobre la imagen | 5 |
-| T3-13 | Dirección interna para contenedores | — | core, oidc | [ADR-16](06-decisiones.md#adr-16): por ella solo responden los extremos entre servidores y el issuer no cambia; consola y acceso, 400. Navegador y API en red Docker separada, sobre la imagen | 5 |
 | T3-14 | Publicar `amd64` y `arm64` bajo una etiqueta | — | operación | Un índice con las dos imágenes que probó la CI, cada una con su SBOM; metadatos OCI; la etiqueta de licencia espera a P-01. El script no publica sin confirmación | 3 |
 
 ## E4. Capacidades progresivas y versión 1.0
@@ -208,7 +204,7 @@ T3-01 a T3-06 y T3-10 están hechas; la evidencia, en [ESTADO](ESTADO.md#hecho).
 
 - **Objetivo observable:** el asistente, el acceso, la cuenta, la consola y las herramientas técnicas muestran KronIAM by BLANDSKRON con las mismas piezas; el tema elegido en una vale en todas.
 - **Excluye:** SPA, marca por organización, tema guardado en la cuenta, rediseño de herramientas de terceros.
-- **Depende de:** T3-07, para no rehacer Aplicaciones; lo demás es independiente.
+- **Depende de:** nada pendiente: T3-07, la página de Aplicaciones, ya está hecha.
 - **Ya hecho, no se repite:** tokens y tipografías de KDS, detección del tema del sistema, elección manual con cookie y axe en ambos temas ([punto de partida](19-evolucion-visual.md#de-dónde-se-parte)).
 - **Riesgos:** KDS es alfa; falta el logotipo vectorial (P-04).
 - **Documentación:** [19](19-evolucion-visual.md) y [ADR-18](06-decisiones.md#adr-18).
@@ -221,5 +217,5 @@ Criterio común: ninguna prueba de recorrido, permiso o CSP se relaja, y todo fo
 | T9-02 | Piezas de interfaz y actualización de KDS | — | core | Botón, campo, aviso, estado, tabla, lista vacía, paginación, cabecera de página y confirmación como plantillas propias; una prueba impide clases `k-*` nuevas fuera de ellas, con la lista de pantallas pendientes a la vista. Una orden descarga una versión exacta de KDS, comprueba su integridad y rehace la copia, sin Node | 5 |
 | T9-03 | Un solo tema en todas las superficies | T9-02 | core, console, api | Selector compacto con sistema, claro y oscuro, usable con teclado y sin JavaScript; la elección sobrevive a salir y reiniciar el navegador. Django Admin, Swagger UI y ReDoc la siguen, sin selector propio; si una herramienta no admite el oscuro, se fija en claro y se documenta. La CSP no cambia | 5 |
 | T9-04 | Asistente, acceso, permiso, cuenta y errores | T9-01, T9-02 | installation, accounts, oidc, account_portal, core | Todas usan las piezas y salen de la lista de pendientes; el permiso sigue mostrando aplicación, organización, datos y destino sin desplegar nada; mismo texto exista o no la cuenta; 320 px sin desbordar | 5 |
-| T9-05 | Consola | T9-01, T9-02, T3-07 | console | Navegación que admite las secciones previstas sin rehacerse y muestra solo lo permitido; tablas legibles a 320 px; estados con texto; lo irreversible pide confirmación y se distingue de lo demás. La lista de pendientes queda vacía | 5 |
+| T9-05 | Consola | T9-01, T9-02 | console | Navegación que admite las secciones previstas sin rehacerse y muestra solo lo permitido; tablas legibles a 320 px; estados con texto; lo irreversible pide confirmación y se distingue de lo demás. La lista de pendientes queda vacía | 5 |
 | T9-06 | Verificación visual y accesible | T9-03, T9-04, T9-05 | operación | Recorridos en Chrome, Firefox y WebKit en la CI; capturas de referencia de cada pantalla en ambos temas y en móvil y escritorio, que fallan si cambian sin aceptarlo; zoom al 400 %, contraste forzado y movimiento reducido; revisión manual con NVDA registrada, con sus fallos. **No se declara conformidad WCAG** | 5 |

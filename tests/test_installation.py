@@ -421,6 +421,17 @@ def test_create_owner_from_a_file(password_file: str) -> None:
 
 
 @pytest.mark.django_db
+def test_create_owner_tells_already_initialized_apart(password_file: str) -> None:
+    command("create_owner", "--email", "ana@x.org", "--password-file", password_file)
+    with pytest.raises(CommandError) as caught:
+        command("create_owner", "--email", "eva@x.org", "--password-file", password_file)
+    assert caught.value.returncode == 3
+    out, _ = command("create_owner", "--email", "eva@x.org", "--exists-ok")
+    assert "ya está inicializada" in out
+    assert not User.objects.filter(email="eva@x.org").exists()
+
+
+@pytest.mark.django_db
 def test_create_owner_asks_for_the_password() -> None:
     with (
         patch("sys.stdin.isatty", return_value=True),

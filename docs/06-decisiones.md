@@ -131,14 +131,14 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 
 ## ADR-16
 
-**Una dirección interna explícita para los contenedores.** `KRONIAM_INTERNAL_URL`, sin definir por defecto, por ejemplo `http://kroniam:8000`. La implementa T3-13.
+**Una dirección interna explícita para los contenedores.** `KRONIAM_INTERNAL_URL`, sin definir por defecto, por ejemplo `http://kroniam:8000`. Implementada en T3-13 ([prueba](../tests/test_internal.py) y [sobre la imagen](../tests/test_image.py)).
 
-- **Porque** el navegador llega por `http://localhost:8080` y otro contenedor no puede: para él, `localhost` es él mismo. Hoy, llamar por el nombre del servicio devuelve 400.
-- **Qué cambia:** por esa dirección solo responden descubrimiento, JWKS, `token`, `introspect`, `revoke`, `userinfo` y la API con token. Acceso, consentimiento y consola siguen solo en la pública.
+- **Porque** el navegador llega por `http://localhost:8080` y otro contenedor no puede: para él, `localhost` es él mismo. Sin ella, llamar por el nombre del servicio devuelve 400.
+- **Qué cambia:** por esa dirección solo responden descubrimiento, JWKS, `token`, `introspect`, `revoke` y `userinfo`; cada vista lo declara con `core.access.internal`. La API con token se añadirá cuando exista (T5-08); hasta entonces, la API responde 400 por ella. Acceso, consentimiento y consola siguen solo en la pública. Su nombre no puede coincidir con el público.
 - **Qué no cambia:** el issuer y `authorization_endpoint` son siempre los públicos (ADR-12). El descubrimiento pedido por la dirección interna muestra los demás extremos con ella, tomada de la configuración y no de `Host`.
 - **Coste:** en HTTP, los tokens viajan sin cifrar por esa red. Se documenta que debe ser privada y no publicarse.
 - **Descartado:** aceptar cualquier `Host`; dos issuers; compartir la red del contenedor o editar `hosts`, que funciona en un equipo pero no se puede pedir a todos.
-- **Por confirmar en T3-13:** que una biblioteca OIDC de terceros acepte un descubrimiento leído de una dirección distinta del issuer.
+- **Por confirmar en T3-08:** que una biblioteca OIDC de terceros acepte un descubrimiento leído de una dirección distinta del issuer. OpenID Connect Discovery pide que el issuer coincida con la URL de la que se leyó, así que una biblioteca estricta puede rechazarlo. **Suposición:** se acepta, o la biblioteca permite fijar los extremos a mano. **Si no:** la guía de T3-08 configura los extremos internos uno a uno, y el issuer sigue siendo el público. T3-13 no incluye una biblioteca de terceros: su guía de ejemplo es T3-08.
 
 ## ADR-17
 

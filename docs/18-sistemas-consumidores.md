@@ -6,10 +6,10 @@ El análisis de una integración real dejó diez solicitudes, MP-01 a MP-10. Aqu
 
 | Solicitud | Hoy | En el roadmap | Qué se añade | Versión |
 |---|---|---|---|---|
-| MP-01 Proveedor OIDC | Código con PKCE, consentimiento, descubrimiento, claves, roles, audiencia, renovación, revocación, introspección y salida, hechos. El registro es por código hasta el bloque 13 | Resto: T3-11 | Nada | 0.3 |
-| MP-02 Introspección, audiencia y red de contenedores | Otro contenedor que llama por `http://kroniam:8000` recibe **400** | Audiencia e introspección, sí. La red era solo una advertencia | [ADR-16](06-decisiones.md#adr-16), T3-13 y el [contrato](#contrato-de-introspección) | 0.3 |
-| MP-03 Aplicaciones, roles y claims | Aplicaciones, clientes, qué organizaciones las usan y sus roles por organización, hechos. Falta la consola | T3-07 | Qué organizaciones usan cada aplicación, y roles por organización, desde la primera migración | 0.3 |
-| MP-04 Provisión por terminal | `create-owner` ya inicializa sin navegador. No hay registro de aplicaciones | Faltaba | T3-12 | 0.3 |
+| MP-01 Proveedor OIDC | Código con PKCE, consentimiento, descubrimiento, claves, roles, audiencia, renovación, revocación, introspección y salida, hechos, y registro desde consola y terminal | Resto: T3-11 | Nada | 0.3 |
+| MP-02 Introspección, audiencia y red de contenedores | Hechas. Por `KRONIAM_INTERNAL_URL` responden los extremos entre servidores, con el mismo issuer | Audiencia e introspección, sí. La red era solo una advertencia | [ADR-16](06-decisiones.md#adr-16), T3-13 y el [contrato](#contrato-de-introspección) | 0.3 |
+| MP-03 Aplicaciones, roles y claims | Aplicaciones, clientes, qué organizaciones las usan y sus roles por organización, hechos, también en la consola | T3-07 | Qué organizaciones usan cada aplicación, y roles por organización, desde la primera migración | 0.3 |
+| MP-04 Provisión por terminal | `create-owner` inicializa sin navegador y distingue «ya inicializada»; `register-application` aplica un manifiesto | Faltaba | T3-12 | 0.3 |
 | MP-05 Correo, recuperación y autorregistro | Sin código | T4-02 a T4-04. El registro abierto se mencionaba, sin tarea | T4-13 | 0.5 |
 | MP-06 Google | Sin código | T4-01 y T4-06, con las mismas reglas | Nada; se adelanta | 0.5 |
 | MP-07 Organizaciones y directorio | Tablas, permisos y consultas aisladas. La API solo admite sesión de consola | T5-01 a T5-07. Faltaba el directorio | T5-08; se adelanta la etapa | 0.4 |
@@ -19,7 +19,7 @@ El análisis de una integración real dejó diez solicitudes, MP-01 a MP-10. Aqu
 
 ### Lo comprobado sobre el arranque automático
 
-Con `KRONIAM_PUBLIC_URL` definida, `create-owner --password-file` basta: `/health/ready` responde 200, `/setup/` responde 404 y el acceso queda listo. Repetirlo no cambia nada, pero sale con código 1, igual que cualquier otro fallo, así que un script no los distingue. T3-12 lo corrige.
+Con `KRONIAM_PUBLIC_URL` definida, `create-owner --password-file` basta: `/health/ready` responde 200, `/setup/` responde 404 y el acceso queda listo. Repetirlo no cambia nada y sale con código 3, distinto del 1 de cualquier fallo; con `--exists-ok`, con 0. Después, `register-application` registra la aplicación desde un manifiesto ([operación](09-imagen-y-operacion.md)).
 
 ## Versiones de la imagen
 

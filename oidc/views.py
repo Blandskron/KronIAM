@@ -9,6 +9,7 @@ from functools import lru_cache, wraps
 from typing import Any
 from urllib.parse import urlsplit
 
+from django.conf import settings
 from django.db import transaction
 from django.http import (
     Http404,
@@ -38,7 +39,7 @@ from accounts.views import form_view
 from applications.models import Client
 from applications.services import can_enter
 from core import signing
-from core.access import ask_to_log_in, public
+from core.access import ask_to_log_in, internal, public, via_internal
 from core.http import leave
 from installation.services import public_url
 from oidc import services
@@ -71,26 +72,29 @@ def core() -> Any:
 # Descubrimiento
 
 
+@internal
 @public
 @require_safe
 @issuer_required
 def metadata(request: HttpRequest) -> HttpResponse:
     """OpenID Connect Discovery y RFC 8414, que comparten nombres: un solo contenido."""
     issuer = public_url() or ""
+    # Por la dirección interna, los extremos entre servidores se anuncian con ella (ADR-16).
+    servers = (via_internal(request) and settings.KRONIAM.internal_url) or issuer
+    browser = {"authorization_endpoint": "oidc-authorize", "end_session_endpoint": "oidc-logout"}
     names = {
-        "authorization_endpoint": "oidc-authorize",
         "token_endpoint": "oidc-token",
         "userinfo_endpoint": "oidc-userinfo",
         "jwks_uri": "oidc-jwks",
         "revocation_endpoint": "oidc-revoke",
         "introspection_endpoint": "oidc-introspect",
-        "end_session_endpoint": "oidc-logout",
     }
     secret = ["client_secret_basic", "client_secret_post"]
     return _shared(
         {
             "issuer": issuer,
-            **{name: issuer + reverse(view) for name, view in names.items()},
+            **{name: issuer + reverse(view) for name, view in browser.items()},
+            **{name: servers + reverse(view) for name, view in names.items()},
             "response_types_supported": ["code"],
             "response_modes_supported": ["query"],
             "grant_types_supported": ["authorization_code", "refresh_token"],
@@ -119,6 +123,7 @@ def metadata(request: HttpRequest) -> HttpResponse:
     )
 
 
+@internal
 @public
 @require_safe
 @issuer_required
@@ -295,6 +300,7 @@ def _untrusted(request: HttpRequest, error: errors.OAuth2Error) -> HttpResponse:
 # Entre servidores
 
 
+@internal
 @public
 @csrf_exempt
 @require_POST
@@ -308,6 +314,7 @@ def token(request: HttpRequest) -> HttpResponse:
     return _answer(headers, body, status)
 
 
+@internal
 @public
 @csrf_exempt
 @form_view
@@ -320,6 +327,7 @@ def userinfo(request: HttpRequest) -> HttpResponse:
     return _answer(headers, body, status)
 
 
+@internal
 @public
 @csrf_exempt
 @require_POST
@@ -330,6 +338,7 @@ def revoke(request: HttpRequest) -> HttpResponse:
     return _answer(headers, body, status)
 
 
+@internal
 @public
 @csrf_exempt
 @require_POST

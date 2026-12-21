@@ -5,11 +5,13 @@ import http.client
 import json
 import re
 import socket
+import subprocess
 import time
 import urllib.error
 import urllib.request
 import uuid
 from pathlib import Path
+from typing import Any
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 import build_image
@@ -299,3 +301,127 @@ def test_an_application_uses_it_to_log_in(lab: Lab) -> None:
     for _ in range(12):
         keys = json.loads(get(port, "/oauth/jwks.json")[1])["keys"]
         assert [key["kid"] for key in keys] == [kid, new]
+
+
+# T3-13
+
+PROBE = """
+import json, sys, urllib.error, urllib.request
+answers = {}
+for name, url, host in json.loads(sys.argv[1]):
+    request = urllib.request.Request(url, headers={"Host": host} if host else {})
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            answers[name] = [response.status, response.read().decode()]
+    except urllib.error.HTTPError as error:
+        answers[name] = [error.code, ""]
+    except OSError as error:
+        answers[name] = [0, type(error).__name__]
+print(json.dumps(answers))
+"""
+
+
+def probe(lab: Lab, network: str, requests: list[tuple[str, str, str]]) -> dict[str, list[Any]]:
+    """Peticiones desde otro contenedor de la red, como haría un servidor o un navegador."""
+    options = (f"--network={network}", "--entrypoint=python", *HARDENED)
+    container = lab.run(*options, command=("-c", PROBE, json.dumps(requests)))
+    assert docker("wait", container).strip() == "0", docker("logs", container)
+    result: dict[str, list[Any]] = json.loads(docker("logs", container))
+    return result
+
+
+def test_servers_reach_it_by_the_internal_address(lab: Lab) -> None:
+    browsers, servers = lab.network(), lab.network()
+    issuer, internal = "https://id.example.org", "http://kroniam:8000"
+    environment = (
+        "--env",
+        f"KRONIAM_PUBLIC_URL={issuer}",
+        "--env",
+        f"KRONIAM_INTERNAL_URL={internal}",
+    )
+    container = lab.run(
+        f"--network={browsers}",
+        "--network-alias=id.example.org",
+        *environment,
+        *HARDENED,
+        f"--volume={lab.volume()}:/data",
+    )
+    docker("network", "connect", "--alias=kroniam", servers, container)
+    wait_healthy(container)
+    create_owner(container)
+
+    inside = probe(
+        lab,
+        servers,
+        [
+            ("discovery", f"{internal}/.well-known/openid-configuration", ""),
+            ("jwks", f"{internal}/oauth/jwks.json", ""),
+            ("login", f"{internal}/login/", ""),
+            ("console", f"{internal}/console/", ""),
+            ("public", "http://id.example.org:8000/login/", "id.example.org"),
+        ],
+    )
+    assert inside["discovery"][0] == 200
+    metadata = json.loads(inside["discovery"][1])
+    assert metadata["issuer"] == issuer
+    assert metadata["authorization_endpoint"] == f"{issuer}/oauth/authorize"
+    assert metadata["token_endpoint"] == f"{internal}/oauth/token"
+    assert metadata["jwks_uri"] == f"{internal}/oauth/jwks.json"
+    assert inside["jwks"][0] == 200
+    assert inside["login"][0] == 400
+    assert inside["console"][0] == 400
+    # La red de los servidores no alcanza la dirección pública.
+    assert inside["public"][0] == 0
+
+    outside = probe(
+        lab,
+        browsers,
+        [
+            ("internal", f"{internal}/.well-known/openid-configuration", ""),
+            ("discovery", "http://id.example.org:8000/.well-known/openid-configuration", ""),
+        ],
+    )
+    # Los navegadores no ven la dirección interna, y por la pública todo sigue igual.
+    assert outside["internal"][0] == 0
+    assert outside["discovery"][0] == 200
+    assert json.loads(outside["discovery"][1])["token_endpoint"] == f"{issuer}/oauth/token"
+
+
+# T3-12
+
+APPLICATION = """
+code = "notas"
+name = "Notas"
+
+[[roles]]
+code = "editor"
+name = "Editor"
+
+[[clients]]
+name = "web"
+kind = "web"
+redirect_uris = ["https://notas.example.org/callback"]
+secret_file = "web.secret"
+"""
+
+
+def test_an_application_is_registered_from_the_terminal(lab: Lab) -> None:
+    container = lab.run(*HARDENED, "--network=none", f"--volume={lab.volume()}:/data")
+    wait_healthy(container)
+    register = ("kroniam", "register-application", "/tmp/notas.toml")
+    # Antes de inicializar, un fallo; después, «ya inicializada» se distingue de él.
+    assert "create-owner" in docker("exec", container, *register, check=False)
+    create_owner(container)
+    again = ("kroniam", "create-owner", "--email", "eva@x.org", "--password-file", "/tmp/p")
+    result = subprocess.run(["docker", "exec", container, *again], capture_output=True, check=False)
+    assert result.returncode == 3
+    exists_ok = docker("exec", container, *again, "--exists-ok")
+    assert "ya está inicializada" in exists_ok
+
+    docker("exec", "-i", container, "sh", "-c", "cat > /tmp/notas.toml", stdin=APPLICATION)
+    first = docker("exec", container, *register)
+    assert "Aplicación notas registrada." in first
+    assert docker("exec", container, "stat", "-c", "%a", "/tmp/web.secret").strip() == "600"
+    secret = docker("exec", container, "cat", "/tmp/web.secret").strip()
+    assert secret not in first
+    assert docker("exec", container, *register).splitlines()[0] == "Sin cambios."

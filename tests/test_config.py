@@ -126,6 +126,32 @@ def test_invalid_public_url_is_rejected(value: str) -> None:
     assert len(problems({"KRONIAM_PUBLIC_URL": value})) == 1
 
 
+def test_the_internal_address_is_another_host() -> None:
+    config = load({"KRONIAM_INTERNAL_URL": "http://kroniam:8000/", **PRODUCTION})
+    assert (config.internal_url, config.internal_host) == ("http://kroniam:8000", "kroniam")
+    assert config.allowed_hosts == ("id.example.org", "kroniam")
+    assert load({}).internal_url is None
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["kroniam:8000", "ftp://kroniam", "http://kroniam/oauth", "http://*", "http://a@kroniam"],
+)
+def test_invalid_internal_url_is_rejected(value: str) -> None:
+    assert len(problems({"KRONIAM_INTERNAL_URL": value})) == 1
+
+
+@pytest.mark.parametrize(
+    ("public", "internal"),
+    [(None, "http://localhost:8000"), ("https://id.example.org", "http://id.example.org:8000")],
+)
+def test_the_internal_address_cannot_share_the_public_name(
+    public: str | None, internal: str
+) -> None:
+    env = {"KRONIAM_INTERNAL_URL": internal} | ({"KRONIAM_PUBLIC_URL": public} if public else {})
+    assert problems(env) == ["KRONIAM_INTERNAL_URL debe usar un nombre distinto del público."]
+
+
 @pytest.mark.parametrize("value", ["*", "0.0.0.0/0", "::/0", "10.0.0.1/8", "proxy", "10.0.0.1 ::1"])
 def test_invalid_proxies_are_rejected(value: str) -> None:
     assert len(problems({"KRONIAM_TRUSTED_PROXIES": value})) == 1

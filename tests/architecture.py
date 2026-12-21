@@ -13,7 +13,8 @@ ALLOWED: dict[str, set[str]] = {
     "organizations": {"core", "accounts", "audit"},
     "authorization": {"core", "accounts", "organizations", "audit"},
     "api": {"core", "accounts", "audit", "authorization"},
-    "installation": {"core", "audit", "accounts", "organizations", "authorization"},
+    "installation": {"core", "audit", "accounts", "organizations", "authorization"}
+    | {"applications"},
     "applications": {"core", "audit", "accounts", "organizations", "authorization"},
     "oidc": {"core", "audit", "accounts", "authorization", "applications", "installation"},
     "account_portal": {"core", "accounts", "authorization", "oidc"},
