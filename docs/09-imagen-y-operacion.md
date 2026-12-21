@@ -1,6 +1,6 @@
 # 09. Imagen, persistencia y operación
 
-Estado: funcionan la imagen local ([Dockerfile](../Dockerfile)), la configuración, los registros, la salud, las claves y la copia. También el mantenimiento. El Compose de producción sigue siendo `PROPUESTA`. Publicada para probar: `blandskron/kroniam:0.1.0.dev1` en Docker Hub, solo `linux/amd64`, el 2026-12-21, con digest `sha256:c713605d09195ec514871375ca3ec69e6b487b735c26ce21712d2803e320f04d`. No lleva firma ni procedencia.
+Estado: funcionan la imagen local ([Dockerfile](../Dockerfile)), la configuración, los registros, la salud, las claves y la copia. También el mantenimiento. El Compose de producción sigue siendo `PROPUESTA`. Publicada para probar: `blandskron/kroniam:0.3.0.dev1` en Docker Hub, solo `linux/amd64`, el 2026-12-21, con digest `sha256:8498c8994ca7f792c44ca73eaa65248674e04ceab943c0178e51e7b129e7cfa6`. La anterior, `0.1.0.dev1`, sigue disponible. No lleva firma ni procedencia.
 
 ## Seis conceptos distintos
 
