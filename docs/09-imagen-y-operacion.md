@@ -21,7 +21,7 @@ Estado: funcionan la imagen local ([Dockerfile](../Dockerfile)), la configuraci�
 | Puerto publicado en `localhost` | Actualizar la URL pública | Actualizar también el issuer en cada cliente |
 | URL pública o issuer | Asistente y reinicio | Migración planificada: inventario de clientes, ventana, actualización de cada uno y nuevo inicio de sesión. **Sin doble issuer en v1** |
 
-**Trampa habitual:** si la aplicación cliente vive en otro contenedor, `localhost:8080` es ella misma. Navegador y servidor deben ver el mismo issuer. T3-08 debe resolverlo y probarlo en la guía local.
+**Trampa habitual:** si la aplicación cliente vive en otro contenedor, `localhost:8080` es ella misma. Hoy, llamar a KronIAM por el nombre del contenedor devuelve 400. T3-13 añade una [dirección interna](06-decisiones.md#adr-16) sin cambiar el issuer, y T3-08 la usa en la guía local.
 
 ## Variables
 
@@ -69,7 +69,7 @@ docker exec kroniam kroniam setup-code
 | Parada | SIGTERM termina las peticiones en curso, con 25 s de margen |
 | Registros | JSON por salida estándar, sin secretos ni cuerpos. Una línea por petición, con el patrón de la ruta y no la ruta real. El registro de accesos de Gunicorn está apagado |
 | Etiquetas | `0.1.0` inmutable; `0.1` y `latest` móviles, al publicar. La construcción falla si la etiqueta y el paquete no coinciden |
-| Arquitecturas | `linux/amd64` y `linux/arm64`, probadas en la CI. Solo está publicada `amd64` |
+| Arquitecturas | `linux/amd64` y `linux/arm64`, probadas en la CI. Solo está publicada `amd64`; las dos, con T3-14 |
 
 Lo demuestra [test_image.py](../tests/test_image.py), con contenedores reales. Una publicación expuesta a Internet necesita un proxy delante: limita clientes lentos y termina TLS.
 

@@ -127,11 +127,22 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 
 - **Porque** desde el primer usuario existe algo irrecuperable: la clave maestra y las cuentas.
 
+## ADR-16
+
+**Una dirección interna explícita para los contenedores.** `KRONIAM_INTERNAL_URL`, sin definir por defecto, por ejemplo `http://kroniam:8000`. La implementa T3-13.
+
+- **Porque** el navegador llega por `http://localhost:8080` y otro contenedor no puede: para él, `localhost` es él mismo. Hoy, llamar por el nombre del servicio devuelve 400.
+- **Qué cambia:** por esa dirección solo responden descubrimiento, JWKS, `token`, `introspect`, `revoke`, `userinfo` y la API con token. Acceso, consentimiento y consola siguen solo en la pública.
+- **Qué no cambia:** el issuer y `authorization_endpoint` son siempre los públicos (ADR-12). El descubrimiento pedido por la dirección interna muestra los demás extremos con ella, tomada de la configuración y no de `Host`.
+- **Coste:** en HTTP, los tokens viajan sin cifrar por esa red. Se documenta que debe ser privada y no publicarse.
+- **Descartado:** aceptar cualquier `Host`; dos issuers; compartir la red del contenedor o editar `hosts`, que funciona en un equipo pero no se puede pedir a todos.
+- **Por confirmar en T3-13:** que una biblioteca OIDC de terceros acepte un descubrimiento leído de una dirección distinta del issuer.
+
 ## Pendientes del propietario
 
 | ID | Decisión | Recomendación | Bloquea |
 |---|---|---|---|
-| P-01 | Licencia del repositorio | Apache-2.0: concesión expresa de patentes, y es la de Agnara | Publicar; copiar código de referencias sin licencia |
+| P-01 | Licencia del repositorio | Apache-2.0: concesión expresa de patentes, y es la de Agnara | Publicar `0.3.0` y las siguientes estables; copiar código de referencias sin licencia |
 | P-02 | Registro y nombre de la imagen | Docker Hub, `blandskron/kroniam`: el propietario publicó ahí la primera imagen el 2026-12-21. Falta decidir si también GHCR | Nada |
 | P-03 | ¿Se usó alguna vez la clave de Identity Bridge? | Tratarla como comprometida | Nada del producto |
 | P-04 | Uso de logotipos de KronDesignSystem | Empezar solo con texto | La marca, no E1 |

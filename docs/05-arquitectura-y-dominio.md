@@ -105,7 +105,7 @@ erDiagram
 | **Role**, **RoleAssignment** | Ámbito `platform`, `organization` o `application`. Asignación: sujeto, rol, ámbito, quién la concedió y caducidad opcional. Los roles del sistema no se editan | E1 (tablas), E2 (roles del sistema), E3 (de aplicación) |
 | **Permission** | Código estable `aplicación:recurso:acción`. Los de KronIAM se declaran en código ([catalog.py](../authorization/catalog.py)), sin tabla; los de aplicación los crea su administrador | E2 y E3 |
 | **UserSession** | Sesión de servidor, hora de la contraseña, dirección y navegador. La última actividad sale de la sesión de Django; el método llega con el MFA (E4) | E2 |
-| **Application** | Producto registrado; pertenece a una organización. Declara su identificador de recurso (audiencia) | E3 |
+| **Application** | Producto registrado; pertenece a una organización. Declara su identificador de recurso (audiencia). Otra tabla dice qué organizaciones la usan; un rol de aplicación se asigna a un usuario en una de ellas | E3 |
 | **OAuthClient** | Modelo intercambiable de DOT ligado a la aplicación. Una aplicación puede tener web, móvil y servicio | E3 |
 | **SigningKey** | `kid`, algoritmo, estado `next`, `active`, `retiring`, `retired`. La clave privada vive en el volumen | E3 |
 | **Consent** | Usuario, cliente, alcances, fecha y revocación | E3 |
@@ -162,7 +162,7 @@ Es una equivalencia **conceptual**. No se fusionan tablas ni bases, y no hay mig
 
 ### Multitenencia sin migración destructiva
 
-Toda entidad propia de una organización lleva su clave **no nula** desde que se crea y apunta a la organización por defecto. Activar varias organizaciones en E5 solo muestra la interfaz y permite crear más: no reescribe filas.
+Toda entidad propia de una organización lleva su clave **no nula** desde que se crea y apunta a la organización por defecto. Activar varias organizaciones en 0.4 solo muestra la interfaz y permite crear más: no reescribe filas.
 
 El aislamiento se aplica en tres sitios:
 

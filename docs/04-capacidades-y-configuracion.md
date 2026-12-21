@@ -55,6 +55,7 @@ Todas nacen **desactivadas**.
 | Verificación de correo | Identidad | I | Correo | Los nuevos deben verificar | No borra verificaciones previas | No | Usuarios fuera | E4 |
 | Recuperación por correo | Autenticación | I | Correo | Enlace de un uso | Queda la CLI o un administrador | No | Toma por el buzón | E4 |
 | Código por correo | Autenticación | I | Correo | Alternativa a contraseña | Quien solo use esto debe fijar otro método antes | No | No es un segundo factor si la contraseña se recupera por ese mismo correo | E4 |
+| Registro abierto | Identidad | I | Verificación de correo | Cualquiera puede crear una cuenta, sin roles de administración | Las cuentas creadas se conservan | No | Altas masivas, enumeración | E4 |
 | Enlace mágico | Autenticación | I | Correo | Igual | Igual | No | Escáneres que abren enlaces | E8 |
 | TOTP y códigos de recuperación | MFA | I, O | Clave de cifrado | Registro por usuario; política obligatoria opcional | Las inscripciones se conservan | No | Bloqueo | E4 |
 | Passkeys / WebAuthn | MFA y acceso | I | HTTPS y dominio estable | Resistente a suplantación | Se conservan | No; **cambiar de dominio las invalida** | Dominio mal elegido | E4 |
