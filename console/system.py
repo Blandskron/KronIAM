@@ -7,6 +7,7 @@ import django
 from django.conf import settings
 from django.db import connection
 
+from audit.models import AuditEvent
 from core.config import Profile
 from installation.models import InstallationState
 from installation.services import public_url
@@ -28,6 +29,7 @@ def facts() -> list[tuple[str, str]]:
         ("Perfil", "Producción" if config.profile is Profile.PRODUCTION else "Local"),
         ("Base de datos", _database()),
         ("Dirección", f"{url} ({origin})" if url else "Sin confirmar"),
+        ("Última copia", _last_backup()),
         ("Correo", "Sin configurar"),
         ("Django", django.get_version()),
         ("Inicializada", f"{state.initialized_at:%Y-%m-%d %H:%M} UTC"),
@@ -65,6 +67,13 @@ def notices() -> list[Notice]:
             )
         )
     return found
+
+
+def _last_backup() -> str:
+    if connection.vendor != "sqlite":
+        return "La hace el operador con pg_dump"
+    event = AuditEvent.objects.filter(action="backup.created").order_by("-id").first()
+    return f"{event.created_at:%Y-%m-%d %H:%M} UTC" if event else "Ninguna"
 
 
 def _database() -> str:

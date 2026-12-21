@@ -1,6 +1,6 @@
 # 09. Imagen, persistencia y operación
 
-Estado: funcionan la imagen local ([Dockerfile](../Dockerfile)), la configuración, los registros, la salud y las claves. La copia, el mantenimiento y el Compose de producción siguen siendo `PROPUESTA`. **No se ha publicado ninguna imagen.**
+Estado: funcionan la imagen local ([Dockerfile](../Dockerfile)), la configuración, los registros, la salud, las claves y la copia. El mantenimiento y el Compose de producción siguen siendo `PROPUESTA`. **No se ha publicado ninguna imagen.**
 
 ## Seis conceptos distintos
 
@@ -134,14 +134,60 @@ La consola indica siempre el perfil activo. Con `KRONIAM_PROFILE=production`, el
 
 | Operación | Contrato |
 |---|---|
-| `kroniam backup create` | Copia coherente de base SQLite y claves, cifrada con contraseña del operador. Usa la API de copia de SQLite, no copia el archivo en caliente |
-| PostgreSQL | `pg_dump` del operador y copia de `/data/keys`; ambas imprescindibles |
-| `kroniam backup verify` | Comprueba versión, integridad y que la clave descifra |
-| `kroniam backup restore` | Solo sobre instalación vacía; revoca sesiones y tokens |
+| `kroniam backup create` | SQLite: copia coherente de base, claves e identidad, con el servidor en marcha. Comprueba el resultado antes de darlo por bueno |
+| `kroniam backup verify` | Comprueba contraseña, integridad, versión y que base, claves e identidad se corresponden |
+| `kroniam backup restore` | Solo en un volumen vacío. Borra sesiones y enlaces, y migra una copia de una versión anterior |
+| PostgreSQL | `pg_dump` del operador y copia de las claves; ambas imprescindibles |
 | Actualizar | Copia, nueva etiqueta, migración, salud |
 | Volver atrás | **Restaurar la copia.** No se prometen migraciones inversas |
 
-Se revoca todo al restaurar porque un token retirado después de la copia volvería a ser válido.
+- La copia va cifrada con una contraseña de 15 caracteres como mínimo: Argon2id y AES-256-GCM ([sealed.py](../core/sealed.py)). Sin ella no se puede abrir. No la guardes junto a la copia.
+- Una copia alterada o una contraseña errónea se rechazan antes de escribir nada.
+- Al restaurar se borran los accesos vigentes, porque uno retirado después de la copia volvería a valer. Lo demás vuelve a como estaba: **repite los cambios posteriores**, como contraseñas cambiadas o personas suspendidas.
+- La orden usa espacio temporal en `/data`: hasta tres veces el tamaño de la base al crear.
+
+Los ejemplos sirven en Bash y PowerShell.
+
+### SQLite
+
+Copiar. Las órdenes piden la contraseña; en una tarea programada, usa `--password-file`:
+
+```bash
+docker exec -it kroniam kroniam backup create /data/kroniam.kronbackup
+docker cp kroniam:/data/kroniam.kronbackup .
+docker exec kroniam rm /data/kroniam.kronbackup
+```
+
+Restaurar en un volumen nuevo. La primera orden deja la copia en el volumen con el propietario correcto:
+
+```bash
+docker run --rm --user 0 --entrypoint install -v kroniam-nuevo:/data -v "${PWD}:/copia:ro" kroniam:0.1.0.dev0 -o 10001 -g 10001 -m 600 /copia/kroniam.kronbackup /data/
+docker run --rm -it -v kroniam-nuevo:/data kroniam:0.1.0.dev0 backup restore /data/kroniam.kronbackup
+docker run -d --name kroniam-nuevo -p 8080:8000 -v kroniam-nuevo:/data kroniam:0.1.0.dev0
+```
+
+### PostgreSQL
+
+En los ejemplos, `kroniam-db` es el contenedor de PostgreSQL y `kroniam`, el nombre de la base. Copiar, **primero la base y después las claves**:
+
+```bash
+docker exec kroniam-db pg_dump -U postgres -Fc -f /tmp/kroniam.dump --exclude-table-data=django_session --exclude-table-data=accounts_passwordlink kroniam
+docker cp kroniam-db:/tmp/kroniam.dump .
+docker cp kroniam:/data/keys .
+docker cp kroniam:/data/instance.json .
+```
+
+Las opciones `--exclude-table-data` dejan fuera las sesiones y los enlaces vigentes. **Estos archivos no van cifrados**: juntos dan acceso a todo. Cífralos antes de sacarlos del servidor. Si montas las claves con `KRONIAM_MASTER_KEY_FILE` y `KRONIAM_SECRET_KEY_FILE`, copia esos archivos.
+
+Restaurar en una base vacía y un volumen nuevo, antes de arrancar KronIAM:
+
+```bash
+docker cp kroniam.dump kroniam-db-nueva:/tmp/kroniam.dump
+docker exec kroniam-db-nueva pg_restore -U postgres -d kroniam --no-owner --exit-on-error --single-transaction /tmp/kroniam.dump
+docker run --rm --user 0 --entrypoint sh -v kroniam-nuevo:/data -v "${PWD}:/copia:ro" kroniam:0.1.0.dev0 -c "cp -r /copia/keys /copia/instance.json /data/ && chown -R 10001:10001 /data/keys /data/instance.json && chmod 700 /data/keys && chmod 600 /data/keys/* /data/instance.json"
+```
+
+Después, arranca KronIAM con ese volumen y la URL de la base nueva. [test_image.py](../tests/test_image.py) sigue las dos guías completas con contenedores reales.
 
 ## Mantenimiento
 

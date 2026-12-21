@@ -1,11 +1,15 @@
 """Servidor y órdenes reales, cada uno en su proceso."""
 
 import http.client
+import http.cookiejar
 import os
+import re
 import socket
 import subprocess
 import sys
 import time
+import urllib.parse
+import urllib.request
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -76,3 +80,23 @@ def kroniam(*arguments: str, **extra: str) -> subprocess.CompletedProcess[str]:
         encoding="utf-8",
         timeout=60,
     )
+
+
+class Browser:
+    """Cliente con cookies que rellena formularios."""
+
+    def __init__(self, port: int) -> None:
+        self.base = f"http://localhost:{port}"
+        jar = http.cookiejar.CookieJar()
+        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+
+    def get(self, path: str) -> str:
+        with self.opener.open(self.base + path, timeout=20) as response:
+            return str(response.read().decode())
+
+    def post(self, path: str, **data: str) -> str:
+        token = re.search(r'name="csrfmiddlewaretoken" value="(\w+)"', self.get(path))
+        assert token
+        form = urllib.parse.urlencode(data | {"csrfmiddlewaretoken": token[1]}).encode()
+        with self.opener.open(self.base + path, form, timeout=20) as response:
+            return str(response.read().decode())

@@ -12,9 +12,9 @@ from installation.services import InstallationError
 
 
 @contextmanager
-def readable_errors() -> Iterator[None]:
+def readable_errors(*, needs_keys: bool = True) -> Iterator[None]:
     """Convierte los fallos previstos en un mensaje, sin traza."""
-    if settings.KRONIAM_KEYS is None:
+    if needs_keys and settings.KRONIAM_KEYS is None:
         raise CommandError(MISSING)
     try:
         yield

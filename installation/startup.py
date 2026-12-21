@@ -2,11 +2,12 @@
 
 import logging
 import time
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 
 from django.db import OperationalError, connection
 from django.db.migrations.loader import MigrationLoader
+from django.db.migrations.recorder import MigrationRecorder
 
 logger = logging.getLogger("kroniam.startup")
 
@@ -68,10 +69,15 @@ def migration_lock(timeout: float = MIGRATION_TIMEOUT) -> Iterator[None]:
                 cursor.execute("SELECT pg_advisory_unlock(%s)", [MIGRATION_LOCK])
 
 
+def unknown_migrations(applied: Iterable[tuple[str, str]]) -> set[tuple[str, str]]:
+    """Migraciones aplicadas que esta versión no conoce: son de otra más nueva."""
+    known = MigrationLoader(None, ignore_no_migrations=True).disk_migrations
+    return set(applied) - known.keys()
+
+
 def require_known_schema() -> None:
     """Una versión antigua no debe escribir en la base que ya migró otra más nueva."""
-    loader = MigrationLoader(connection)
-    if loader.applied_migrations.keys() - loader.disk_migrations.keys():
+    if unknown_migrations(MigrationRecorder(connection).applied_migrations()):
         raise StartupError(
             "La base de datos pertenece a una versión más nueva de KronIAM. "
             "Usa esa versión, o restaura la copia anterior a la actualización."

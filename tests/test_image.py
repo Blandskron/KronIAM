@@ -1,15 +1,12 @@
 """Pruebas de la imagen real. Necesitan Docker y ``KRONIAM_TEST_IMAGE=kroniam:<versión>``."""
 
 import http.client
-import http.cookiejar
 import json
 import os
-import re
 import socket
 import subprocess
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 import uuid
 from collections.abc import Iterator
@@ -20,6 +17,9 @@ import check_image
 import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
+from running import Browser
+
+from installation import backup
 
 IMAGE = os.environ.get("KRONIAM_TEST_IMAGE", "")
 POSTGRES = (
@@ -114,26 +114,6 @@ def get(port: int, path: str) -> tuple[int, str]:
     except urllib.error.HTTPError as error:
         with error:
             return error.code, error.read().decode()
-
-
-class Browser:
-    """Cliente con cookies que rellena formularios."""
-
-    def __init__(self, port: int) -> None:
-        self.base = f"http://localhost:{port}"
-        jar = http.cookiejar.CookieJar()
-        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
-
-    def get(self, path: str) -> str:
-        with self.opener.open(self.base + path, timeout=20) as response:
-            return str(response.read().decode())
-
-    def post(self, path: str, **data: str) -> str:
-        token = re.search(r'name="csrfmiddlewaretoken" value="(\w+)"', self.get(path))
-        assert token
-        form = urllib.parse.urlencode(data | {"csrfmiddlewaretoken": token[1]}).encode()
-        with self.opener.open(self.base + path, form, timeout=20) as response:
-            return str(response.read().decode())
 
 
 def create_owner(container: str) -> None:
@@ -317,3 +297,105 @@ def test_same_image_on_any_port_keeps_its_data(lab: Lab) -> None:
     code = "from importlib.metadata import version; print(version('kroniam'))"
     assert docker("exec", second, "python", "-c", code).strip() == version
     assert f"<td>{version}</td>" in browser.get("/console/system/")
+
+
+# T1-14
+
+
+def test_local_backup_restores_in_an_empty_volume(lab: Lab, tmp_path: Path) -> None:
+    first = lab.run("--publish=127.0.0.1::8000", *HARDENED)
+    wait_healthy(first)
+    create_owner(first)
+    password = ("--password-file", "/tmp/p")
+    docker("exec", first, "kroniam", "backup", "create", "/data/copia.kronbackup", *password)
+    docker("cp", f"{first}:/data/copia.kronbackup", str(tmp_path))
+    (tmp_path / "p").write_text(PASSWORD, encoding="ascii")
+    docker("rm", "--force", "--volumes", first)
+
+    volume = lab.volume()
+    docker(
+        *("run", "--rm", "--user=0", "--entrypoint=install"),
+        *(f"--volume={volume}:/data", f"--volume={tmp_path}:/copia:ro", IMAGE),
+        *("-o", "10001", "-g", "10001", "-m", "600"),
+        *("/copia/copia.kronbackup", "/copia/p", "/data/"),
+    )
+    output = docker(
+        *("run", "--rm", "--network=none", *HARDENED, f"--volume={volume}:/data", IMAGE),
+        *("backup", "restore", "/data/copia.kronbackup", "--password-file", "/data/p"),
+    )
+    assert "Restaurada" in output
+    second = lab.run("--publish=127.0.0.1::8000", *HARDENED, f"--volume={volume}:/data")
+    wait_healthy(second)
+    assert get(published(second), "/setup/")[0] == 404
+    login = Browser(published(second)).post("/login/", email="ana@x.org", password=PASSWORD)
+    assert "Hola" in login
+
+
+def test_postgresql_guide(lab: Lab, tmp_path: Path) -> None:
+    """Sigue los pasos de docs/09-imagen-y-operacion.md con dos servidores distintos."""
+    network, secret = lab.network(), uuid.uuid4().hex
+
+    def database(alias: str) -> str:
+        return lab.run(
+            *(f"--network={network}", f"--network-alias={alias}", "--tmpfs=/var/lib/postgresql"),
+            *("--env", f"POSTGRES_PASSWORD={secret}", "--env", "POSTGRES_DB=kroniam"),
+            image=POSTGRES,
+        )
+
+    def kroniam(alias: str, volume: str) -> str:
+        return lab.run(
+            *(f"--network={network}", "--publish=127.0.0.1::8000", *HARDENED),
+            *("--env", f"KRONIAM_DATABASE_URL=postgresql://postgres:{secret}@{alias}/kroniam"),
+            f"--volume={volume}:/data",
+        )
+
+    old_database = database("vieja")
+    old = kroniam("vieja", lab.volume())
+    wait_healthy(old)
+    create_owner(old)
+    browser = Browser(published(old))
+    browser.post("/login/", email="ana@x.org", password=PASSWORD)
+    link = docker("exec", old, "kroniam", "recover", "owner", "--email", "ana@x.org").split()[0]
+
+    # Copiar
+    docker(
+        *("exec", old_database, "pg_dump", "-U", "postgres", "-Fc", "-f", "/tmp/kroniam.dump"),
+        *(f"--exclude-table-data={model._meta.db_table}" for model in backup.EPHEMERAL),
+        "kroniam",
+    )
+    docker("cp", f"{old_database}:/tmp/kroniam.dump", str(tmp_path))
+    docker("cp", f"{old}:/data/keys", str(tmp_path))
+    docker("cp", f"{old}:/data/instance.json", str(tmp_path))
+    docker("rm", "--force", old, old_database)
+
+    # Restaurar
+    new_database = database("nueva")
+    docker("cp", str(tmp_path / "kroniam.dump"), f"{new_database}:/tmp/kroniam.dump")
+    ready = ("exec", new_database, "pg_isready", "-h", "127.0.0.1", "-U", "postgres")
+    for _ in range(60):
+        if "accepting" in docker(*ready, check=False):
+            break
+        time.sleep(0.5)
+    docker(
+        *("exec", new_database, "pg_restore", "-U", "postgres", "-d", "kroniam", "--no-owner"),
+        *("--exit-on-error", "--single-transaction", "/tmp/kroniam.dump"),
+    )
+    volume = lab.volume()
+    script = (
+        "cp -r /copia/keys /copia/instance.json /data/"
+        " && chown -R 10001:10001 /data/keys /data/instance.json"
+        " && chmod 700 /data/keys && chmod 600 /data/keys/* /data/instance.json"
+    )
+    docker(
+        *("run", "--rm", "--user=0", "--entrypoint=sh", f"--volume={volume}:/data"),
+        *(f"--volume={tmp_path}:/copia:ro", IMAGE, "-c", script),
+    )
+    new = kroniam("nueva", volume)
+    wait_healthy(new)
+
+    port = published(new)
+    assert get(port, "/setup/")[0] == 404
+    browser.base = f"http://localhost:{port}"
+    assert 'name="password"' in browser.get("/console/")
+    assert get(port, link)[0] == 404
+    assert "Hola" in browser.post("/login/", email="ana@x.org", password=PASSWORD)

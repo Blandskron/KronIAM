@@ -34,7 +34,7 @@ Todo informe indica tipo, versión, motor y entorno.
 | 15 | Cliente A2A oficial | Integración | T7-04 |
 | 16 | OpenAPI coincide con la API real | Integración | T2-10 |
 | 17 | Actualizar con datos de la versión anterior | Integración, imagen | Desde 0.2, en cada versión |
-| 18 | Restaurar en una instalación vacía | Integración, imagen | T1-14 |
+| 18 | Restaurar en una instalación vacía | Integración, imagen | Hecho |
 | 19 | Google, GitHub y Microsoft reales | **Manual**, cuentas de prueba | T4-06, T4-07 |
 
 ### Pruebas transversales de seguridad

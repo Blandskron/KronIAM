@@ -29,6 +29,12 @@ def replace(path: Path, content: str) -> None:
     _sync(path.parent)
 
 
+def link(source: Path, target: Path) -> None:
+    """Coloca en ``target`` un archivo ya escrito del mismo volumen. Falla si existe."""
+    os.link(source, target)
+    _sync(target.parent)
+
+
 def _write_temporary(path: Path, content: str) -> Path:
     temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}")
     descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)

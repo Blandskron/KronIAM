@@ -5,16 +5,15 @@
 ## Dónde estamos
 
 - E0 (inventario y diseño): **hecha**, pendiente de que el propietario la revise.
-- Producto: se instala desde el navegador o la terminal, se entra con contraseña y se ve el estado de la instancia en la consola. El acceso de administrador se recupera con `kroniam recover`. Hay una imagen de contenedor local, sin publicar. Todavía no hay copia de seguridad, gestión de personas ni aplicaciones.
+- Producto: se instala desde el navegador o la terminal, se entra con contraseña y se ve el estado de la instancia en la consola. El acceso de administrador se recupera con `kroniam recover`. Hay una imagen de contenedor local, sin publicar. Se copia y se restaura cifrada en SQLite, y con una guía en PostgreSQL. Todavía no hay gestión de personas ni aplicaciones.
 - Referencias: retiradas del árbol; siguen en el commit `9443bb1`.
-- Siguiente: **bloque 4** (T1-14, copia y restauración) del [roadmap](13-roadmap.md#bloques-hasta-la-versión-10), con su ficha en el [backlog del primer hito](14-backlog-hito-1.md).
+- Siguiente: **bloque 5** (T1-16, recorrido completo, medición y guías) del [roadmap](13-roadmap.md#bloques-hasta-la-versión-10), con su ficha en el [backlog del primer hito](14-backlog-hito-1.md).
 
 ## Tablero
 
 | Ciclo | Tareas | Estado |
 |---|---|---|
-| C4 | T1-14 | Sigue |
-| C5 | T1-16 | Pendiente |
+| C5 | T1-16 | Sigue |
 
 ## Cómo retomar
 
@@ -36,7 +35,7 @@
 
 ## No verificado
 
-- De T1-06 en adelante, en Linux y PostgreSQL 19: pendiente de la CI.
+- T1-12 a T1-15 en la CI, con Linux y PostgreSQL 19.
 - La imagen en un equipo `arm64` real.
 - La interfaz con un lector de pantalla y en Firefox o Safari.
 - Productos comparados: solo documentación, sin instalarlos.
@@ -58,7 +57,8 @@ Las pruebas se ejecutan en Windows con SQLite y PostgreSQL 18.3. La CI añade Li
 | T1-04 | Usuario, organización, membresía, rol y asignación | `d2c0d40` | La misma |
 | T1-03 | Claves de instancia y cifrado con rotación | `2ef276f` | La misma |
 | T1-05 | Auditoría de solo inserción; módulos en la raíz | `0b0d00a` | [Verde](https://github.com/Blandskron/KronIAM/actions/runs/50710041227) |
-| T1-06 | Límite de intentos: de 50 simultáneos pasan 10, con hilos y con procesos | `90c56e5` | Pendiente |
-| T1-07, T1-08 | Inicialización atómica: de 20 intentos en 4 procesos se crea un propietario; `setup-code` y `create-owner` | `0ee6f8d` | Pendiente |
-| T1-09, T1-10, T1-11, T1-17 | Acceso, asistente, consola, Django Admin de solo lectura y recuperación; recorrido en Chrome solo con teclado y sin errores de axe | `e050aae` | Pendiente |
-| T1-12, T1-13, T1-15 | Imagen sin privilegios y de solo lectura; control de capas, SBOM y vulnerabilidades; los puertos 8000, 8080 y 9123 con el mismo artefacto | `git log --grep=T1-12` | Pendiente |
+| T1-06 | Límite de intentos: de 50 simultáneos pasan 10, con hilos y con procesos | `90c56e5` | La siguiente |
+| T1-07, T1-08 | Inicialización atómica: de 20 intentos en 4 procesos se crea un propietario; `setup-code` y `create-owner` | `0ee6f8d` | La siguiente |
+| T1-09, T1-10, T1-11, T1-17 | Acceso, asistente, consola, Django Admin de solo lectura y recuperación; recorrido en Chrome solo con teclado y sin errores de axe | `e050aae` | [Verde](https://github.com/Blandskron/KronIAM/actions/runs/50719457687) |
+| T1-12, T1-13, T1-15 | Imagen sin privilegios y de solo lectura; control de capas, SBOM y vulnerabilidades; los puertos 8000, 8080 y 9123 con el mismo artefacto | `e1b2872` | Pendiente |
+| T1-14 | Copia cifrada con el servidor en marcha, comprobación y restauración en vacío; guía de PostgreSQL seguida de principio a fin por una prueba | `git log --grep=T1-14` | Pendiente |
