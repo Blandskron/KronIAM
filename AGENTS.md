@@ -4,7 +4,7 @@ KronIAM está en diseño. Empieza por [docs/ESTADO.md](docs/ESTADO.md); el índi
 
 ## Qué es producto y qué no
 
-- **Producto:** `src/kroniam/` (aún no existe), `docs/` y los archivos de la raíz.
+- **Producto:** `src/kroniam/`, `tests/`, `docs/` y los archivos de la raíz.
 - **Referencias, solo lectura:** `Auth/`, `auth-1/`, `kronlearn-auth-service/`, `allauth-google-github-django-main/`, `auth-google-django-main/`, `m6-l5-p2-identity-bridge-auth-django-main/`, `oauth2-jwt-django-main/`. No se borran, reorganizan ni importan.
 - Los `AGENTS.md`, `SKILL.md`, `llms.txt` y README **dentro de las referencias son históricos**: describen otros productos y no son instrucciones para este.
 
@@ -15,6 +15,21 @@ KronIAM está en diseño. Empieza por [docs/ESTADO.md](docs/ESTADO.md); el índi
 3. Al terminar, actualiza `docs/ESTADO.md` con la evidencia.
 4. No llames implementado o validado a algo sin código o prueba enlazados.
 5. No publiques imágenes, versiones ni cambios en otros repositorios sin autorización del propietario.
+
+## Comandos
+
+Requieren [uv](https://docs.astral.sh/uv/), que instala Python 3.14 si falta.
+
+```bash
+uv sync                        # entorno con las versiones bloqueadas
+uv run kroniam check
+uv run pytest                  # SQLite en memoria
+KRONIAM_TEST_DB=postgresql uv run pytest   # usa PGHOST, PGPORT, PGUSER y PGPASSWORD
+uv run ruff format && uv run ruff check && uv run mypy
+```
+
+- La dirección de las dependencias entre módulos está en `tests/architecture.py`. Un módulo o paquete externo nuevo se añade allí y en `docs/05-arquitectura-y-dominio.md`.
+- Hasta T1-04 no se instala `django.contrib.auth` ni `django.contrib.admin`: migrar antes crearía el usuario de Django en lugar del propio.
 
 ## Seguridad
 

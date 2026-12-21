@@ -1,0 +1,64 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kroniam"
+version = "0.1.0.dev0"
+description = "Plataforma autohospedable de identidad y gestión de acceso"
+requires-python = ">=3.14,<3.15"
+# Sin licencia hasta que se decida P-01 (docs/06-decisiones.md).
+classifiers = [
+    "Framework :: Django :: 5.2",
+    "Programming Language :: Python :: 3.14",
+    "Private :: Do Not Upload",
+]
+dependencies = [
+    "django>=5.2.20,<5.3",
+    "psycopg[binary]>=3.3.10,<3.4",
+]
+
+[project.scripts]
+kroniam = "kroniam.cli:main"
+
+[dependency-groups]
+dev = [
+    "django-stubs[compatible-mypy]>=6.1.3,<6.2",
+    "pytest>=9.2,<10",
+    "pytest-django>=4.14,<5",
+    "ruff>=0.17.8,<0.18",
+]
+
+# Listas de permitidos: las carpetas de referencia contienen claves de ejemplo.
+[tool.hatch.build.targets.wheel]
+packages = ["src/kroniam"]
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src/kroniam"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = ["--strict-markers", "--strict-config"]
+DJANGO_SETTINGS_MODULE = "kroniam_test_settings"
+filterwarnings = ["error"]
+
+[tool.ruff]
+include = ["src/**/*.py", "tests/**/*.py"]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["B", "DJ", "E", "F", "I", "PT", "RUF", "S", "SIM", "UP", "W"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S603"]
+
+[tool.mypy]
+files = ["src", "tests"]
+mypy_path = ["src", "tests"]
+plugins = ["mypy_django_plugin.main"]
+strict = true
+
+[tool.django-stubs]
+django_settings_module = "kroniam.settings"

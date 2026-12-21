@@ -1,6 +1,6 @@
 # 15. Pruebas y compatibilidad
 
-Estado: `PROPUESTA`. No existe ninguna prueba de KronIAM todavía.
+Estado: `PROPUESTA`. Solo existen las pruebas del esqueleto (T1-01): arranque, reglas de dependencias y motores.
 
 ## Tipos de evidencia
 
@@ -66,11 +66,11 @@ Solo pasa a "Probado" con enlace a su ejecución.
 
 | Componente | Objetivo | Estado |
 |---|---|---|
-| Python | 3.14 | Declarado por dependencias, sin probar |
-| Django | 5.2 LTS | Declarado, sin probar |
+| Python | 3.14 | Esqueleto probado en Windows (T1-01) |
+| Django | 5.2 LTS | Esqueleto probado con 5.2.20 (T1-01) |
 | Django | 6.2 LTS | Futuro (T8-12) |
-| SQLite | La incluida en la imagen | Sin probar |
-| PostgreSQL | La última estable y la anterior al empezar T1-01 | Sin probar |
+| SQLite | La incluida en la imagen | Imagen sin probar; esqueleto probado con la de Python |
+| PostgreSQL | 19 y 18, las dos últimas al empezar T1-01 | Esqueleto probado en 18.3; 19 pendiente de la CI |
 | Arquitectura | `linux/amd64` | Sin probar |
 | Arquitectura | `linux/arm64` | Sin compromiso |
 | DOT | 3.4.2 | Declara Django 4.2-6.0 y Python 3.10-3.14 |

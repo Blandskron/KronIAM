@@ -5,14 +5,14 @@
 ## Dónde estamos
 
 - E0 (inventario y diseño): **hecha**, pendiente de que el propietario la revise.
-- Producto: **no existe código**. Ninguna capacidad está implementada ni validada.
-- Siguiente tarea: **T1-01**, en el [backlog del primer hito](14-backlog-hito-1.md).
+- Producto: solo el **esqueleto** (`src/kroniam/`): módulos vacíos, orden `kroniam`, pruebas y CI. No atiende peticiones y ninguna capacidad está implementada ni validada.
+- Siguiente tarea: **T1-02**, en el [backlog del primer hito](14-backlog-hito-1.md).
 
 ## Tablero
 
 | Ciclo | Tareas | Estado |
 |---|---|---|
-| C1 | T1-01, T1-02, T1-04, T1-03 | Pendiente · siguiente |
+| C1 | T1-01, T1-02, T1-04, T1-03 | T1-01 hecha · sigue T1-02 |
 | C2 | T1-05, T1-06, T1-07, T1-08 | Pendiente |
 | C3 | T1-09, T1-10, T1-11, T1-17 | Pendiente |
 | C4 | T1-12, T1-13, T1-14 | Pendiente |
@@ -40,6 +40,7 @@
 
 - Pruebas de `Auth`, `auth-google-django-main` y `oauth2-jwt-django-main`: faltan esquemas o dependencias.
 - Pruebas con las versiones que fija cada referencia: se usó Django 5.2.15 y Python 3.13.14.
+- Ejecución de la CI en GitHub, PostgreSQL 19 y Linux: el flujo está escrito, pero aún no se ha subido.
 - Construcción de cualquier imagen.
 - Productos comparados: solo documentación, sin instalarlos.
 - Uso real de la clave de Identity Bridge.
@@ -53,3 +54,4 @@ P-01 a P-04, en [decisiones](06-decisiones.md#pendientes-del-propietario). Ningu
 | Fecha | Tarea | Resultado | Evidencia |
 |---|---|---|---|
 | 2026-12-20 | E0 | Planificación escrita | Este directorio; referencias sin modificar |
+| 2026-12-20 | T1-01 | Esqueleto, reglas de dependencias, bloqueo con hashes y CI | En Windows, Python 3.14 y Django 5.2.20: 27 pruebas verdes en SQLite y 27 en PostgreSQL 18.3; formato, estilo y tipos sin errores; los paquetes construidos solo contienen `kroniam`. También 27 verdes con Django 6.0.11 |
