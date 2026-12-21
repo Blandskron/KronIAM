@@ -16,6 +16,7 @@ from organizations.models import Organization
 
 ISSUER = "https://id.example.org"
 CALLBACK = "https://app.example.org/callback"
+GOODBYE = "https://app.example.org/goodbye"
 VERIFIER = "v" * 64
 # Para ``kroniam shell``: registra una aplicación y escribe el identificador y el secreto.
 REGISTER = """
@@ -49,12 +50,20 @@ class App:
 
     @classmethod
     def create(
-        cls, owner: User, user: User, code: str = "notas", kind: ClientKind = ClientKind.WEB
+        cls,
+        owner: User,
+        user: User,
+        code: str = "notas",
+        kind: ClientKind = ClientKind.WEB,
+        resource: str = "",
     ) -> App:
         organization = Organization.objects.get(is_default=True)
-        application = register(owner, organization, code, code.title())
-        client, secret = add_client(owner, application, "Web", kind, [CALLBACK])
+        application = register(owner, organization, code, code.title(), resource)
+        client, secret = add_client(owner, application, "Web", kind, [CALLBACK], [GOODBYE])
         return cls(client, secret, user)
+
+    def credentials(self) -> dict[str, str]:
+        return {"client_id": self.client.client_id, "client_secret": self.secret}
 
     def query(self, **changes: str | None) -> dict[str, str]:
         values = {
@@ -99,6 +108,22 @@ class App:
 
     def userinfo(self, token: str) -> Any:
         return Http().get("/oauth/userinfo", headers={"Authorization": f"Bearer {token}"})
+
+    def refresh(self, token: str, **changes: str | None) -> Any:
+        values = {
+            "grant_type": "refresh_token",
+            "refresh_token": token,
+            "client_id": self.client.client_id,
+            "client_secret": self.secret or None,
+        } | changes
+        return Http().post("/oauth/token", {k: v for k, v in values.items() if v is not None})
+
+    def introspect(self, token: str) -> Any:
+        return Http().post("/oauth/introspect", {"token": token, **self.credentials()})
+
+    def revoke(self, token: str) -> Any:
+        values = {"token": token, **self.credentials()}
+        return Http().post("/oauth/revoke", {k: v for k, v in values.items() if v})
 
 
 def claims_of(id_token: str) -> tuple[dict[str, Any], dict[str, Any]]:

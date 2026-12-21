@@ -23,7 +23,7 @@ Todo informe indica tipo, versión, motor y entorno.
 | 4 | Puertos 8000, 8080 y otro | Integración, imagen | Hecho |
 | 5 | Entrar, salir y revocar sesión | Integración | Hecho |
 | 6 | Permisos aplicados en servidor, no solo ocultos | Integración | Hecho |
-| 7 | Usuario suspendido pierde sesión y tokens | Integración | Sesión, código y `userinfo`, hecho; renovación e introspección, T3-06 |
+| 7 | Usuario suspendido pierde sesión y tokens | Integración | Hecho: sesión, código, `userinfo`, renovación e introspección ([test_tokens.py](../tests/test_tokens.py)) |
 | 8 | Aislamiento entre organizaciones | Integración | Consultas y decisión, hecho; cada endpoint, T5-06 |
 | 9 | Proveedor incompleto o caído no rompe el acceso | Simulada e integración | T4-02, T4-06 |
 | 10 | Login OIDC con cliente independiente | Integración | T3-08, T3-09 |

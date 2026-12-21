@@ -8,11 +8,11 @@ from django.core.exceptions import ValidationError
 from core.config import LOCAL_HOSTS
 
 
-def validate_redirects(uris: Iterable[str]) -> None:
+def validate_redirects(uris: Iterable[str], field: str = "redirect_uris") -> None:
     """Retornos completos, sin comodines, y ``http`` solo para la propia máquina."""
     problems = [message for uri in uris if (message := _problem(uri))]
     if problems:
-        raise ValidationError({"redirect_uris": problems})
+        raise ValidationError({field: problems})
 
 
 def validate_resource(value: str) -> None:

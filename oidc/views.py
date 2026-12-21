@@ -22,15 +22,17 @@ from django.shortcuts import render
 from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST, require_safe
+from jwcrypto import jwk, jwt
+from jwcrypto.common import JWException
 from oauth2_provider.exceptions import FatalClientError, OAuthToolkitError
 from oauth2_provider.oauth2_backends import OAuthLibCore
-from oauthlib.common import add_params_to_uri
+from oauthlib.common import Request, add_params_to_uri
 from oauthlib.oauth2.rfc6749 import errors
 from oauthlib.openid.connect.core.exceptions import ConsentRequired, LoginRequired
 
 from accounts.confirmation import confirm
 from accounts.models import User
-from accounts.services import logged_in
+from accounts.services import log_out, logged_in
 from accounts.sessions import AUTHENTICATED_AT
 from accounts.views import form_view
 from applications.models import Client
@@ -42,7 +44,7 @@ from installation.services import public_url
 from oidc import services
 from oidc.models import AuthorizationCode
 from oidc.settings import SCOPES
-from oidc.validator import Validator, target_error
+from oidc.validator import Validator, audiences, target_error
 
 # Lo que cabe en la base: PostgreSQL no recorta, falla.
 NONCE_LENGTH = 255
@@ -80,20 +82,26 @@ def metadata(request: HttpRequest) -> HttpResponse:
         "token_endpoint": "oidc-token",
         "userinfo_endpoint": "oidc-userinfo",
         "jwks_uri": "oidc-jwks",
+        "revocation_endpoint": "oidc-revoke",
+        "introspection_endpoint": "oidc-introspect",
+        "end_session_endpoint": "oidc-logout",
     }
+    secret = ["client_secret_basic", "client_secret_post"]
     return _shared(
         {
             "issuer": issuer,
             **{name: issuer + reverse(view) for name, view in names.items()},
             "response_types_supported": ["code"],
             "response_modes_supported": ["query"],
-            "grant_types_supported": ["authorization_code"],
+            "grant_types_supported": ["authorization_code", "refresh_token"],
             "code_challenge_methods_supported": ["S256"],
             "token_endpoint_auth_methods_supported": [
                 "client_secret_basic",
                 "client_secret_post",
                 "none",
             ],
+            "revocation_endpoint_auth_methods_supported": [*secret, "none"],
+            "introspection_endpoint_auth_methods_supported": secret,
             "authorization_response_iss_parameter_supported": True,
             "subject_types_supported": ["public"],
             "id_token_signing_alg_values_supported": ["RS256"],
@@ -209,7 +217,8 @@ def _options(request: HttpRequest, credentials: dict[str, Any]) -> tuple[set[str
             raise errors.CustomOAuth2Error(f"{name}_not_supported", request=asked)
     if request.GET.get("response_mode", "query") != "query":
         raise errors.InvalidRequestError("response_mode must be query.", request=asked)
-    if "resource" in request.GET:
+    wanted = request.GET.getlist("resource")
+    if wanted and wanted != sorted(audiences(asked.client)):
         raise target_error(request=asked)
     prompt = set(request.GET.get("prompt", "").split())
     if not prompt <= PROMPTS:
@@ -249,6 +258,7 @@ def _accept(
     kept = {
         "redirect_uri": credentials["redirect_uri"],
         "auth_time": datetime.fromtimestamp(request.session.get(AUTHENTICATED_AT, 0), UTC),
+        "resource": request.GET.getlist("resource"),
     }
     try:
         with transaction.atomic():
@@ -310,9 +320,127 @@ def userinfo(request: HttpRequest) -> HttpResponse:
     return _answer(headers, body, status)
 
 
+@public
+@csrf_exempt
+@require_POST
+@issuer_required
+def revoke(request: HttpRequest) -> HttpResponse:
+    """RFC 7009. Un token ajeno o desconocido también responde 200."""
+    _, headers, body, status = core().create_revocation_response(request)
+    return _answer(headers, body, status)
+
+
+@public
+@csrf_exempt
+@require_POST
+@issuer_required
+def introspect(request: HttpRequest) -> HttpResponse:
+    """RFC 7662, solo para un cliente con secreto de la aplicación a la que va el token."""
+    caller = _caller(request)
+    if caller is None:
+        body = json.dumps({"error": "invalid_client"})
+        return _answer({"WWW-Authenticate": 'Basic realm="KronIAM"'}, body, 401)
+    answer = services.introspect(request.POST.get("token", ""), caller)
+    return _answer({}, json.dumps(answer), 200)
+
+
+def _caller(request: HttpRequest) -> Client | None:
+    asked = Request(*core()._extract_params(request))
+    validator = core().server.request_validator
+    if not validator.authenticate_client(asked) or asked.client.is_usable(None) is False:
+        return None
+    client: Client = asked.client
+    return client if client.client_type == Client.CLIENT_CONFIDENTIAL else None
+
+
 def _answer(headers: dict[str, str], body: str, status: int) -> HttpResponse:
     """Los errores que surgen al guardar salen de DOT sin decir que son JSON."""
     response = HttpResponse(body, status=status, headers=headers)
-    response["Content-Type"] = "application/json"
+    if body:
+        response["Content-Type"] = "application/json"
     response["Cache-Control"] = "no-store"
     return response
+
+
+# Salida
+
+
+@public
+@form_view
+@issuer_required
+def end_session(request: HttpRequest) -> HttpResponse:
+    """OpenID Connect RP-Initiated Logout. Pregunta siempre antes de cerrar la sesión.
+
+    Sin preguntar, cualquier página podría sacar a la persona con un enlace. Solo se vuelve
+    a un retorno registrado en el cliente; si no hay ninguno válido, no se sale del sitio.
+    """
+    try:
+        client, back = _logout_target(request.GET)
+    except ValueError as error:
+        return _untrusted(request, errors.InvalidRequestError(str(error)))
+    if back and (state := request.GET.get("state")):
+        back = add_params_to_uri(back, [("state", state)])
+    if not request.user.is_authenticated:
+        return _go(request, back) if back else _logged_out(request)
+    if request.method == "POST" and "decision" in request.POST:
+        if request.POST["decision"] == "logout":
+            log_out(request)
+        if back:
+            return leave(request, back)
+        return _logged_out(request) if request.POST["decision"] == "logout" else _stayed(request)
+    context = {"application": client.application if client else None}
+    return render(request, "oidc/logout.html", context)
+
+
+end_session.leaves_site = True  # type: ignore[attr-defined]
+
+
+def _logout_target(params: QueryDict) -> tuple[Client | None, str | None]:
+    """El cliente que lo pide y adónde volver, comprobados."""
+    client_id = params.get("client_id")
+    # Una pista que no se puede comprobar, por ejemplo firmada con una clave ya retirada, se
+    # ignora: sin ella solo se vuelve si la aplicación se identifica.
+    audience = _hinted_audience(params.get("id_token_hint", ""))
+    if audience is not None:
+        if client_id and client_id != audience:
+            raise ValueError("client_id does not match id_token_hint.")
+        client_id = audience
+    client = None
+    if client_id:
+        client = None if "\0" in client_id else Client.objects.filter(client_id=client_id).first()
+        if client is None or not client.is_usable(None):
+            raise ValueError("Unknown client.")
+    back = params.get("post_logout_redirect_uri")
+    if back and not (client and client.post_logout_redirect_uri_allowed(back)):
+        raise ValueError("post_logout_redirect_uri is not registered.")
+    return client, back
+
+
+def _hinted_audience(hint: str) -> str | None:
+    """El cliente de un ID Token emitido aquí, aunque haya caducado."""
+    if not hint:
+        return None
+    keys = jwk.JWKSet()
+    for row, key in signing.published():
+        keys.add(jwk.JWK(**{**key.export_public(as_dict=True), "kid": row.kid}))
+    try:
+        token = jwt.JWT(jwt=hint, key=keys, algs=["RS256"], check_claims=False)
+        claims = json.loads(token.claims)
+    except JWException, ValueError, TypeError:
+        return None
+    audience = claims.get("aud")
+    if isinstance(audience, list) and len(audience) == 1:
+        audience = audience[0]
+    if claims.get("iss") != public_url() or not isinstance(audience, str):
+        return None
+    return audience
+
+
+def _logged_out(request: HttpRequest) -> HttpResponse:
+    context = {"title": "Has salido", "text": "Ya no tienes la sesión abierta en KronIAM."}
+    return render(request, "core/message.html", context)
+
+
+def _stayed(request: HttpRequest) -> HttpResponse:
+    context = {"title": "Sigues dentro", "text": "Tu sesión en KronIAM sigue abierta."}
+    return render(request, "core/message.html", context)

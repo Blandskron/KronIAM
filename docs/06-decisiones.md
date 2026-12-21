@@ -56,7 +56,8 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 - **Porque** la revocación surte efecto en la siguiente introspección, no se filtran datos del usuario y se evitan claims pesados como los de `Auth`.
 - **Coste:** cada API consulta a KronIAM o guarda el resultado poco tiempo. El retraso de revocación es ese tiempo de caché.
 - **Descartado para v1:** access token JWT (RFC 9068). Se valida sin conexión, pero sigue valiendo tras revocarlo hasta caducar.
-- **Revisar si** un consumidor real no puede usar introspección o la latencia medida es un problema.
+- **Medida** en T3-06: unos 15 ms por introspección en el servidor ([contrato](18-sistemas-consumidores.md#contrato-de-introspección)).
+- **Revisar si** un consumidor real no puede usar introspección o la latencia de extremo a extremo (T3-08) es un problema.
 
 ## ADR-06
 

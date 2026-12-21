@@ -35,18 +35,23 @@ def applications(actor: User, organization: Organization) -> QuerySet[Applicatio
 
 def can_enter(user: User, application: Application) -> bool:
     """Si la persona es miembro activo de alguna organización activa que la usa."""
-    if not user.is_active:
-        return False
-    organizations = ApplicationAccess.objects.across_organizations().filter(application=application)
+    return user.is_active and access_organization(user, application) is not None
+
+
+def access_organization(user: User, application: Application) -> Organization | None:
+    """La organización por la que la persona usa la aplicación.
+
+    Hasta que se pueda elegir (T5-07), la de por defecto si sirve y si no la más antigua.
+    """
     return (
-        Membership.objects.across_organizations()
-        .filter(
-            user=user,
-            status=Membership.Status.ACTIVE,
-            organization__status=Organization.Status.ACTIVE,
-            organization__in=organizations.values("organization"),
+        Organization.objects.filter(
+            status=Organization.Status.ACTIVE,
+            application_accesses__application=application,
+            memberships__user=user,
+            memberships__status=Membership.Status.ACTIVE,
         )
-        .exists()
+        .order_by("-is_default", "created_at")
+        .first()
     )
 
 
@@ -64,7 +69,7 @@ def register(
     application.full_clean(validate_unique=False, validate_constraints=False)
     _reject_duplicates(application)
     application.save(force_insert=True)
-    _record("application.created", actor, application)
+    record_change("application.created", actor, application)
     _give(actor, application, organization)
     return application
 
@@ -72,28 +77,28 @@ def register(
 @transaction.atomic
 def set_active(actor: User, application: Application, active: bool) -> None:
     """Al desactivarla nadie entra y sus tokens dejan de valer. Conserva todo lo demás."""
-    current = _managed(actor, application)
+    current = managed(actor, application)
     status = Application.Status.ACTIVE if active else Application.Status.DISABLED
     if current.status != status:
         current.status = status
         current.save(update_fields=["status"])
-        _record("application.enabled" if active else "application.disabled", actor, current)
+        record_change("application.enabled" if active else "application.disabled", actor, current)
 
 
 @transaction.atomic
 def give(actor: User, application: Application, organization: Organization) -> None:
     """Permite que otra organización la use. Hace falta autoridad en las dos."""
-    current = _managed(actor, application)
+    current = managed(actor, application)
     require(actor, Permission.APPLICATIONS_MANAGE, organization)
     _give(actor, current, organization)
 
 
 @transaction.atomic
 def withdraw(actor: User, application: Application, organization: Organization) -> None:
-    current = _managed(actor, application)
+    current = managed(actor, application)
     accesses = ApplicationAccess.objects.in_organization(organization)
     if accesses.filter(application=current).delete()[0]:
-        _record("application.withdrawn", actor, current, organization)
+        record_change("application.withdrawn", actor, current, organization)
 
 
 # Cliente
@@ -101,10 +106,15 @@ def withdraw(actor: User, application: Application, organization: Organization) 
 
 @transaction.atomic
 def add_client(
-    actor: User, application: Application, name: str, kind: ClientKind, redirects: Iterable[str]
+    actor: User,
+    application: Application,
+    name: str,
+    kind: ClientKind,
+    redirects: Iterable[str],
+    logouts: Iterable[str] = (),
 ) -> tuple[Client, str]:
     """Devuelve el cliente y su secreto, que no se vuelve a ver. Sin él si es un frontend."""
-    current = _managed(actor, application)
+    current = managed(actor, application)
     secret = generate_client_secret()
     client = Client(
         application=current,
@@ -115,20 +125,26 @@ def add_client(
         authorization_grant_type=Client.GRANT_AUTHORIZATION_CODE,
         algorithm=Client.RS256_ALGORITHM,
         redirect_uris=" ".join(redirects),
+        post_logout_redirect_uris=" ".join(logouts),
     )
     client.full_clean()
     client.save(force_insert=True)
-    _record("client.created", actor, current, client=client)
+    record_change("client.created", actor, current, client=client)
     return client, secret if kind is ClientKind.WEB else ""
 
 
 @transaction.atomic
-def set_redirects(actor: User, client: Client, redirects: Iterable[str]) -> None:
+def set_redirects(
+    actor: User, client: Client, redirects: Iterable[str], logouts: Iterable[str] | None = None
+) -> None:
+    """Retornos tras entrar y, si se indican, tras salir."""
     current = _managed_client(actor, client)
     current.redirect_uris = " ".join(redirects)
+    if logouts is not None:
+        current.post_logout_redirect_uris = " ".join(logouts)
     current.full_clean()
-    current.save(update_fields=["redirect_uris", "updated"])
-    _record("client.updated", actor, current.application, client=current)
+    current.save(update_fields=["redirect_uris", "post_logout_redirect_uris", "updated"])
+    record_change("client.updated", actor, current.application, client=current)
 
 
 @transaction.atomic
@@ -140,7 +156,7 @@ def renew_secret(actor: User, client: Client) -> str:
     secret: str = generate_client_secret()
     current.client_secret = secret
     current.save(update_fields=["client_secret", "updated"])
-    _record("client.secret_renewed", actor, current.application, client=current)
+    record_change("client.secret_renewed", actor, current.application, client=current)
     return secret
 
 
@@ -151,7 +167,7 @@ def set_client_enabled(actor: User, client: Client, enabled: bool) -> None:
         current.enabled = enabled
         current.save(update_fields=["enabled", "updated"])
         action = "client.enabled" if enabled else "client.disabled"
-        _record(action, actor, current.application, client=current)
+        record_change(action, actor, current.application, client=current)
 
 
 def _reject_duplicates(application: Application) -> None:
@@ -166,7 +182,7 @@ def _reject_duplicates(application: Application) -> None:
         raise ValidationError(repeated)
 
 
-def _managed(actor: User, application: Application) -> Application:
+def managed(actor: User, application: Application) -> Application:
     """La aplicación tal como está ahora, si ``actor`` puede cambiarla."""
     require(actor, Permission.APPLICATIONS_MANAGE, application.organization)
     owned = Application.objects.in_organization(application.organization)
@@ -174,7 +190,7 @@ def _managed(actor: User, application: Application) -> Application:
 
 
 def _managed_client(actor: User, client: Client) -> Client:
-    application = _managed(actor, client.application)
+    application = managed(actor, client.application)
     return Client.objects.get(pk=client.pk, application=application)
 
 
@@ -182,21 +198,24 @@ def _give(actor: User, application: Application, organization: Organization) -> 
     accesses = ApplicationAccess.objects.in_organization(organization)
     if not accesses.filter(application=application).exists():
         ApplicationAccess.objects.create(application=application, organization=organization)
-        _record("application.given", actor, application, organization)
+        record_change("application.given", actor, application, organization)
 
 
-def _record(
+def record_change(
     action: str,
     actor: User,
     application: Application,
     organization: Organization | None = None,
+    *,
     client: Client | None = None,
+    role: str | None = None,
 ) -> None:
+    metadata = {"client_id": client.client_id} if client else {"role": role} if role else None
     record(
         action,
         actor=Actor.user(actor.pk),
         target=("application", application.pk),
         organization_id=(organization or application.organization).pk,
         # ``client_id`` es público.
-        metadata={"client_id": client.client_id} if client else None,
+        metadata=metadata,
     )

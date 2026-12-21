@@ -20,7 +20,8 @@ class DigestField(models.CharField):
 class AuthorizationCode(AbstractGrant):  # type: ignore[misc]
     """El «Grant» de DOT, que guardaría el código tal cual.
 
-    Se crea y se borra, nunca se vuelve a guardar: calcularía el resumen del resumen.
+    Se crea y después solo se actualiza con ``update``: guardarlo calcularía el resumen del
+    resumen. Al canjearlo se marca, y la limpieza lo borra cuando caduca.
     """
 
     objects: ClassVar[models.Manager[Self]] = models.Manager()
@@ -28,6 +29,9 @@ class AuthorizationCode(AbstractGrant):  # type: ignore[misc]
     code = DigestField(max_length=64, unique=True)
     # Cuándo escribió la contraseña en la sesión que pidió el código.
     auth_time = models.DateTimeField(null=True)
+    # Canjeado: si vuelve, se revoca la familia de renovaciones que emitió.
+    used_at = models.DateTimeField(null=True)
+    family = models.UUIDField(null=True)
 
     class Meta:
         verbose_name = "código de autorización"

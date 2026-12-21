@@ -23,7 +23,7 @@ flowchart LR
 | E0 | Leer y ejecutar este plan | — | hecho |
 | E1 | Instalar, crear el administrador, entrar, reiniciar y restaurar | 0.1 | 1 pendiente de 77 |
 | E2 | Gestionar personas y roles que se aplican en el servidor | 0.2 | hecho |
-| E3 | Usar KronIAM como inicio de sesión de otra aplicación | 0.3 | 49 |
+| E3 | Usar KronIAM como inicio de sesión de otra aplicación | 0.3 | 36 |
 | E5, primera parte | Separar organizaciones, delegar su administración y consultar sus miembros | 0.4 | 26 |
 | E4 | Activar correo, Google y MFA desde la consola | 0.5 → 1.0 | 71 |
 | E5, segunda parte | Invitar y fijar políticas por organización | 1.1 | 10 |
@@ -49,12 +49,11 @@ E9 no va al final: se reparte entre las demás ([bloques 22 a 24](#bloques-hasta
 
 ## Bloques hasta la versión 1.0
 
-Se trabaja por bloques desde el 2026-12-20. Las 37 tareas pendientes (175 puntos) caben en 14 bloques, **en el orden de la tabla** y sin romper dependencias; el número solo identifica al bloque. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
+Se trabaja por bloques desde el 2026-12-20. Las 34 tareas pendientes (162 puntos) caben en 13 bloques, **en el orden de la tabla** y sin romper dependencias; el número solo identifica al bloque. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
 
 | Bloque | Etapa | Entrega | Tareas | Puntos | Versión al cerrarlo |
 |---|---|---|---|---|---|
 | 5 | E1 | Prueba con personas; la organiza el propietario y no bloquea lo demás | T1-16 | 1 | — |
-| 12 | E3 | Ciclo de los tokens | T3-05, T3-06, T3-10 | 13 | — |
 | 13 | E3 | Registro de aplicaciones y red interna | T3-07, T3-12, T3-13 | 15 | `0.3.0.dev1` |
 | 14 | E3 | Ejemplos y dos arquitecturas | T3-08, T3-09, T3-14 | 13 | — |
 | 15 | E3 | Conformidad OIDC | T3-11 | 8 | `0.3.0` |
@@ -95,18 +94,15 @@ Todas sus tareas están hechas; la evidencia, en [ESTADO](ESTADO.md#hecho). La A
 - **Riesgos:** [carencias de DOT](17-prueba-dot.md#carencias-y-dónde-se-cierran), repartidas entre las tareas y parte de sus criterios; issuer distinto entre contenedores (T3-08).
 - **Documentación:** protocolo, producción y cuatro quickstarts.
 
-T3-01 a T3-04 están hechas; la evidencia, en [ESTADO](ESTADO.md#hecho).
+T3-01 a T3-06 y T3-10 están hechas; la evidencia, en [ESTADO](ESTADO.md#hecho).
 
 | ID | Tarea y resultado | Depende | Componentes | Criterios de aceptación | Est. |
 |---|---|---|---|---|---|
-| T3-05 | Claims mínimos, roles por aplicación y audiencia | — | oidc, authorization | Rol de aplicación asignado por organización, con caducidad y sin escalada; una aplicación no ve roles de otra; token de A rechazado para B | 5 |
-| T3-06 | Renovación, revocación e introspección | T3-05 | oidc | Cumple el [contrato](18-sistemas-consumidores.md#contrato-de-introspección) y su latencia está medida; reutilizar renovación revoca la familia, y repetir un código, lo que emitió; usuario suspendido queda inactivo en la siguiente introspección | 5 |
 | T3-07 | Registrar aplicación desde la consola | — | console | Tipos web, frontend y API; muestra issuer y retornos con copia; definir roles y asignarlos | 5 |
-| T3-08 | Quickstart Django, red local y medición M5 | T3-06, T3-07, T3-13 | ejemplos | Funciona con la aplicación en contenedor y fuera de él; biblioteca OIDC de terceros; tiempo registrado | 5 |
+| T3-08 | Quickstart Django, red local y medición M5 | T3-07, T3-13 | ejemplos | Funciona con la aplicación en contenedor y fuera de él; biblioteca OIDC de terceros; tiempo registrado | 5 |
 | T3-09 | Quickstarts FastAPI, frontend y uno que no sea Python | T3-08 | ejemplos | Cada uno corre en CI contra la imagen; el del navegador canjea su código en `/oauth/token` desde otro origen (CORS), que hoy no se permite | 5 |
-| T3-10 | Cierre de sesión iniciado por la aplicación | T3-06 | oidc | Retorno registrado; sin redirección abierta | 3 |
-| T3-11 | Suite de conformidad OIDC y guía de producción | T3-09, T3-10, T3-14 | oidc, operación | Resultado publicado íntegro, con fallos si los hay; Compose con TLS probado. **Pasarla no es estar certificado** | 8 |
-| T3-12 | Registrar una aplicación desde la terminal | T3-05 | applications, installation | Un manifiesto sin secretos declara aplicación, roles y clientes; repetirlo no cambia nada y dice qué cambió; no retira nada sin pedirlo. El secreto se lee de un archivo o se escribe una vez en uno protegido. `create-owner` distingue "ya inicializada" de un fallo. Auditado con `actor=cli`; probado en los dos motores y sobre la imagen | 5 |
+| T3-11 | Suite de conformidad OIDC y guía de producción | T3-09, T3-14 | oidc, operación | Resultado publicado íntegro, con fallos si los hay; Compose con TLS probado. **Pasarla no es estar certificado** | 8 |
+| T3-12 | Registrar una aplicación desde la terminal | — | applications, installation | Un manifiesto sin secretos declara aplicación, roles y clientes; repetirlo no cambia nada y dice qué cambió; no retira nada sin pedirlo. El secreto se lee de un archivo o se escribe una vez en uno protegido. `create-owner` distingue "ya inicializada" de un fallo. Auditado con `actor=cli`; probado en los dos motores y sobre la imagen | 5 |
 | T3-13 | Dirección interna para contenedores | — | core, oidc | [ADR-16](06-decisiones.md#adr-16): por ella solo responden los extremos entre servidores y el issuer no cambia; consola y acceso, 400. Navegador y API en red Docker separada, sobre la imagen | 5 |
 | T3-14 | Publicar `amd64` y `arm64` bajo una etiqueta | — | operación | Un índice con las dos imágenes que probó la CI, cada una con su SBOM; metadatos OCI; la etiqueta de licencia espera a P-01. El script no publica sin confirmación | 3 |
 
@@ -120,8 +116,8 @@ T3-01 a T3-04 están hechas; la evidencia, en [ESTADO](ESTADO.md#hecho).
 
 | ID | Tarea y resultado | Depende | Componentes | Criterios de aceptación | Est. |
 |---|---|---|---|---|---|
-| T4-01 | Prueba de allauth: `account`, `mfa` y `socialaccount` | T3-06 | accounts | Informe: convivencia con el acceso propio, cifrado del TOTP, repetición entre procesos, vinculación | 3 |
-| T4-02 | Motor de capacidades: estados, revisiones, precedencia | T3-06 | capabilities | Los siete estados se calculan; volver atrás funciona; ningún secreto en respuestas, registros ni auditoría | 8 |
+| T4-01 | Prueba de allauth: `account`, `mfa` y `socialaccount` | — | accounts | Informe: convivencia con el acceso propio, cifrado del TOTP, repetición entre procesos, vinculación | 3 |
+| T4-02 | Motor de capacidades: estados, revisiones, precedencia | — | capabilities | Los siete estados se calculan; volver atrás funciona; ningún secreto en respuestas, registros ni auditoría | 8 |
 | T4-03 | Correo SMTP con prueba | T4-02 | capabilities | Prueba solo al correo del administrador que la pide; fallo mostrado sin credenciales | 3 |
 | T4-04 | Verificación y recuperación | T4-03 | accounts | Un uso, caducidad, respuesta idéntica, no salta el MFA | 5 |
 | T4-05 | TOTP y códigos de recuperación | T4-01, T4-02 | accounts | Código no reutilizable entre procesos; política obligatoria sin bloquear a nadie | 5 |
@@ -152,8 +148,8 @@ T3-01 a T3-04 están hechas; la evidencia, en [ESTADO](ESTADO.md#hecho).
 | T5-04 | Administrador de organización | T5-01 | No alcanza plataforma ni otra organización; último propietario protegido | 5 |
 | T5-05 | Políticas por organización | T5-04, T4-05 | Solo restringen; nunca relajan la instancia | 5 |
 | T5-06 | Batería completa de aislamiento | T5-03, T5-04, T5-07, T5-08 | Cada endpoint, vista y token probado entre dos organizaciones | 5 |
-| T5-07 | Organización en tokens | T5-01, T3-05 | Solo la elegida en ese acceso, entre las que tienen habilitada la aplicación; suspenderla o salir de ella inactiva el token | 3 |
-| T5-08 | Directorio de miembros para aplicaciones | T5-01, T3-06 | `GET /api/v1/organizations/{id}/members/` con `client_credentials` y audiencia de KronIAM; exige `kroniam:members:read` concedido a la aplicación y que la organización la tenga habilitada; otra organización, 404; devuelve `sub`, nombre, correo y estado, paginado | 5 |
+| T5-07 | Organización en tokens | T5-01 | Solo la elegida en ese acceso, entre las que tienen habilitada la aplicación; suspenderla o salir de ella inactiva el token | 3 |
+| T5-08 | Directorio de miembros para aplicaciones | T5-01 | `GET /api/v1/organizations/{id}/members/` con `client_credentials` y audiencia de KronIAM; exige `kroniam:members:read` concedido a la aplicación y que la organización la tenga habilitada; otra organización, 404; devuelve `sub`, nombre, correo y estado, paginado | 5 |
 
 ## E6. Servicios, agentes y MCP
 
@@ -164,7 +160,7 @@ T3-01 a T3-04 están hechas; la evidencia, en [ESTADO](ESTADO.md#hecho).
 
 | ID | Tarea y resultado | Depende | Criterios de aceptación | Est. |
 |---|---|---|---|---|
-| T6-01 | Cuentas de servicio | T3-06, T4-02 | `client_credentials`, alcance y audiencia limitados; revocar es inmediato | 5 |
+| T6-01 | Cuentas de servicio | T4-02 | `client_credentials`, alcance y audiencia limitados; revocar es inmediato | 5 |
 | T6-02 | Autenticación asimétrica de cliente | T6-01 | Confirmada en versión publicada de DOT, o informe de aplazamiento | 5 |
 | T6-03 | Claves de API | T6-01 | Hash, prefijo, caducidad; autentican de verdad; revocar conserva el rastro | 5 |
 | T6-04 | Identidades de agente | T6-01 | Responsable activo obligatorio; al desactivarlo, el agente se suspende | 5 |

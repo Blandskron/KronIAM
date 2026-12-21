@@ -1,0 +1,122 @@
+"""Roles que cada aplicación define para sí misma y se conceden por organización.
+
+KronIAM los guarda y los dice a la aplicación; no los usa para decidir nada propio, así que
+concederlos no da poder dentro de KronIAM. Hace falta ``kroniam:roles:assign`` en la
+organización donde se conceden, que además debe usar la aplicación.
+"""
+
+from datetime import datetime
+
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.db.models import Exists, Q
+from django.utils import timezone
+
+from accounts.models import User
+from applications.models import (
+    Application,
+    ApplicationAccess,
+    ApplicationRole,
+    ApplicationRoleAssignment,
+)
+from applications.services import managed, record_change
+from audit.services import Actor, record
+from authorization.catalog import Permission
+from authorization.people import AlreadyAssignedError, NotAssignedError, NotMemberError, PeopleError
+from authorization.services import require
+from organizations.models import Membership, Organization
+
+
+class NotUsedError(PeopleError):
+    message = "La organización no usa esta aplicación."
+
+
+@transaction.atomic
+def define(actor: User, application: Application, code: str, name: str) -> ApplicationRole:
+    """Lo hace quien administra la aplicación, en su organización dueña."""
+    current = managed(actor, application)
+    role = ApplicationRole(application=current, code=code, name=name)
+    role.full_clean()
+    role.save(force_insert=True)
+    record_change("application_role.created", actor, current, role=code)
+    return role
+
+
+@transaction.atomic
+def grant(
+    actor: User,
+    role: ApplicationRole,
+    person: User,
+    organization: Organization,
+    expires_at: datetime | None = None,
+) -> ApplicationRoleAssignment:
+    require(actor, Permission.ROLES_ASSIGN, organization)
+    if expires_at is not None and expires_at <= timezone.now():
+        raise ValidationError({"expires_at": ["Tiene que ser una fecha futura."]})
+    application = role.application
+    if not ApplicationAccess.objects.in_organization(organization).filter(application=application):
+        raise NotUsedError
+    member = Membership.objects.in_organization(organization).filter(
+        user=person,
+        user__status__in=[User.Status.INVITED, User.Status.ACTIVE, User.Status.SUSPENDED],
+    )
+    if not member.filter(status=Membership.Status.ACTIVE).exists():
+        raise NotMemberError
+    granted = ApplicationRoleAssignment.objects.in_organization(organization).filter(
+        role=role, user=person
+    )
+    if granted.filter(Q(expires_at=None) | Q(expires_at__gt=timezone.now())).exists():
+        raise AlreadyAssignedError
+    # Una caducada se sustituye: la base solo admite una fila por rol, persona y organización.
+    granted.delete()
+    assignment = ApplicationRoleAssignment.objects.create(
+        role=role, user=person, organization=organization, granted_by=actor, expires_at=expires_at
+    )
+    _record("application_role.granted", actor, assignment)
+    return assignment
+
+
+@transaction.atomic
+def revoke(actor: User, assignment: ApplicationRoleAssignment) -> None:
+    """Retirarlo tiene el mismo límite que concederlo."""
+    organization = assignment.organization
+    require(actor, Permission.ROLES_ASSIGN, organization)
+    rows = ApplicationRoleAssignment.objects.in_organization(organization)
+    if not rows.filter(pk=assignment.pk).delete()[0]:
+        raise NotAssignedError
+    _record("application_role.revoked", actor, assignment)
+
+
+def codes(user: User, application: Application, organization: Organization) -> list[str]:
+    """Los roles vigentes de la persona en la aplicación y la organización, en orden.
+
+    Ninguno si la persona, la aplicación o la organización no están activas, si la
+    organización ya no la usa o si la persona ya no es miembro activo. Todo se lee de la base,
+    en una consulta.
+    """
+    active_member = Membership.objects.in_organization(organization).filter(
+        user=user, status=Membership.Status.ACTIVE
+    )
+    uses = ApplicationAccess.objects.in_organization(organization).filter(application=application)
+    in_force = ApplicationRoleAssignment.objects.in_organization(organization).filter(
+        Q(expires_at=None) | Q(expires_at__gt=timezone.now()),
+        Exists(active_member),
+        Exists(uses),
+        user=user,
+        user__status=User.Status.ACTIVE,
+        role__application=application,
+        role__application__status=Application.Status.ACTIVE,
+        organization__status=Organization.Status.ACTIVE,
+    )
+    return sorted(in_force.values_list("role__code", flat=True))
+
+
+def _record(action: str, actor: User, assignment: ApplicationRoleAssignment) -> None:
+    record(
+        action,
+        actor=Actor.user(actor.pk),
+        subject_id=assignment.user_id,
+        target=("application", assignment.role.application_id),
+        organization_id=assignment.organization_id,
+        metadata={"role": assignment.role.code},
+    )

@@ -163,7 +163,8 @@ def test_every_action_has_a_name() -> None:
         for path in (ROOT / name).rglob("*.py")
         if "migrations" not in path.parts
     )
-    calls = r"(?:record|_record_role|_check_own_password)\(\s*(?:request, \w+, )?\"([a-z_.]+)\""
+    names = r"(?:record(?:_change)?|_record_role|_check_own_password)"
+    calls = names + r"\(\s*(?:request, \w+, )?\"([a-z_.]+)\""
     used = set(re.findall(calls, code)) | set(re.findall(r'"([a-z_]+\.(?:en|dis)abled)"', code))
 
     assert len(used) > 15

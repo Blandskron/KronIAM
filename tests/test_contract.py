@@ -83,6 +83,7 @@ def test_public_endpoints_are_the_expected_ones() -> None:
         *("/login/", "/logout/", "/recover/x/", "/django-admin/login/"),
         *("/.well-known/openid-configuration", "/.well-known/oauth-authorization-server"),
         *("/oauth/authorize", "/oauth/token", "/oauth/userinfo", "/oauth/jwks.json"),
+        *("/oauth/revoke", "/oauth/introspect", "/oauth/logout"),
     }
 
 

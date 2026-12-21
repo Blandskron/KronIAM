@@ -6,9 +6,9 @@ El análisis de una integración real dejó diez solicitudes, MP-01 a MP-10. Aqu
 
 | Solicitud | Hoy | En el roadmap | Qué se añade | Versión |
 |---|---|---|---|---|
-| MP-01 Proveedor OIDC | Código con PKCE, consentimiento, descubrimiento y claves, hechos. El registro es por código hasta el bloque 13 | Resto: T3-05, T3-06, T3-10, T3-11 | Nada | 0.3 |
+| MP-01 Proveedor OIDC | Código con PKCE, consentimiento, descubrimiento, claves, roles, audiencia, renovación, revocación, introspección y salida, hechos. El registro es por código hasta el bloque 13 | Resto: T3-11 | Nada | 0.3 |
 | MP-02 Introspección, audiencia y red de contenedores | Otro contenedor que llama por `http://kroniam:8000` recibe **400** | Audiencia e introspección, sí. La red era solo una advertencia | [ADR-16](06-decisiones.md#adr-16), T3-13 y el [contrato](#contrato-de-introspección) | 0.3 |
-| MP-03 Aplicaciones, roles y claims | Aplicaciones, clientes y qué organizaciones las usan, hechos. Faltan sus roles | T3-05, T3-07 | Qué organizaciones usan cada aplicación, y roles por organización, desde la primera migración | 0.3 |
+| MP-03 Aplicaciones, roles y claims | Aplicaciones, clientes, qué organizaciones las usan y sus roles por organización, hechos. Falta la consola | T3-07 | Qué organizaciones usan cada aplicación, y roles por organización, desde la primera migración | 0.3 |
 | MP-04 Provisión por terminal | `create-owner` ya inicializa sin navegador. No hay registro de aplicaciones | Faltaba | T3-12 | 0.3 |
 | MP-05 Correo, recuperación y autorregistro | Sin código | T4-02 a T4-04. El registro abierto se mencionaba, sin tarea | T4-13 | 0.5 |
 | MP-06 Google | Sin código | T4-01 y T4-06, con las mismas reglas | Nada; se adelanta | 0.5 |
@@ -39,7 +39,7 @@ Con `KRONIAM_PUBLIC_URL` definida, `create-owner --password-file` basta: `/healt
 
 ## Contrato de introspección
 
-Estado: `PROPUESTA`. Lo implementan T3-05 y T3-06, y T5-07 completa la organización.
+Estado: `IMPLEMENTADO` en T3-05 y T3-06 ([services.py](../oidc/services.py), [test_tokens.py](../tests/test_tokens.py)). T5-07 completa la organización.
 
 Quien pregunta se identifica con el identificador y el secreto de un cliente confidencial de la aplicación destinataria. Petición `POST` con `token`, según RFC 7662.
 
@@ -50,14 +50,18 @@ Quien pregunta se identifica con el identificador y el secreto de un cliente con
 | `sub` | UUID del usuario, o identificador del cliente si no hay usuario |
 | `aud` | Recursos registrados para los que vale |
 | `client_id`, `scope`, `exp` | Los del token |
-| `organization` | UUID de la organización de ese acceso. En 0.3 es siempre la de por defecto |
+| `organization` | UUID de la organización de ese acceso. Hasta T5-07, la de por defecto si la persona entra por ella, y si no la más antigua por la que entra |
 | `roles` | Códigos de los roles del usuario **en la aplicación de `aud` y esa organización**. Se calculan al preguntar |
 
 Nunca incluye correo, roles de otra aplicación ni roles de plataforma.
 
 **Varios servicios por petición.** Cada servicio valida el token que recibe y puede guardar la respuesta un máximo de 60 s y nunca más allá de `exp`, con el SHA-256 del token como clave. Ese es el retraso con que notará una suspensión. Las respuestas `active: false` no hace falta guardarlas. Los servicios de una misma aplicación comparten audiencia; si deben aislarse entre sí, son aplicaciones distintas.
 
-**Access token JWT (RFC 9068).** Sigue fuera ([ADR-05](06-decisiones.md#adr-05)). T3-06 mide la introspección; si no basta con la caché, se reabre.
+**Cómo se pide.** La aplicación pide `resource` con su identificador de recurso al autorizar o al canjear; solo admite el suyo. Sin él, el token sirve para `userinfo` pero ninguna API lo acepta. Un token de renovación o desconocido responde `active: false`. Sin identificarse, o con un cliente sin secreto, la respuesta es 401.
+
+**Latencia medida** el 2026-12-21: mediana de 15 ms por consulta en SQLite y en PostgreSQL 18, con el servidor de pruebas de Django en un portátil, sin red ni TLS; como mucho seis consultas a la base ([test_tokens.py](../tests/test_tokens.py)). No incluye la red ni un servidor de producción: T3-08 lo medirá de extremo a extremo.
+
+**Access token JWT (RFC 9068).** Sigue fuera ([ADR-05](06-decisiones.md#adr-05)): la latencia medida no lo justifica.
 
 ## Decisiones tomadas al planificar
 

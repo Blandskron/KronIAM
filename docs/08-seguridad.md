@@ -43,7 +43,7 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 
 **Registro de sesiones.** De cada sesión abierta se guardan la dirección, el navegador y la hora de la contraseña ([sessions.py](../accounts/sessions.py)). Los ve solo su dueño; un propietario ve cuántas hay y puede cerrarlas. Se borran con la sesión y no entran en las copias. Cerrar una vale desde su siguiente petición. Cambiar la contraseña cierra las demás.
 
-**Suspensión.** Suspender un usuario cierra sus sesiones en la misma transacción, y reactivarlo no las recupera; con E3 revocará también las renovaciones.
+**Suspensión.** Suspender un usuario cierra sus sesiones en la misma transacción, y reactivarlo no las recupera. También revoca sus tokens y renovaciones ([apps.py](../oidc/apps.py)), que tampoco vuelven.
 
 **Intentos de acceso.** Por ventana de 15 minutos: 10 por cuenta y 100 por dirección, que en IPv6 es la red /64 ([services.py](../accounts/services.py)). Acertar limpia la cuenta. Quien conozca un correo puede agotar sus intentos: el propietario lo resuelve con `kroniam recover owner`. El retraso creciente queda para E2.
 
@@ -58,9 +58,15 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 
 **Validación local y revocación.** Un ID Token no puede retirarse: solo demuestra un inicio de sesión. Un access token revocado deja de valer en la siguiente introspección. Si la API guarda la respuesta 60 s, ese es el retraso, y la guía de integración debe decirlo.
 
-**Claims mínimos.** Por defecto `sub`. Correo y nombre solo con su alcance. Los roles van en un claim propio y **solo los de la aplicación que pide el token**. Nunca `is_superuser`, otras organizaciones ni la lista completa de permisos.
+**Claims mínimos.** Por defecto `sub`. Correo y nombre solo con su alcance. Los roles van en el claim `roles`, con su alcance, y **solo los de la aplicación que pide el token** en la organización por la que entra; la introspección los da siempre ([roles.py](../applications/roles.py)). Nunca `is_superuser`, otras organizaciones ni la lista completa de permisos.
 
-**Autorización de aplicaciones.** Solo código con PKCE S256. No hay `plain`, implícito, contraseña ni renovación, y los flujos que trae la biblioteca no están montados ([server.py](../oidc/server.py)). El cliente y el retorno se comprueban antes que nada; si fallan, no se redirige a ninguna parte. El retorno es exacto carácter a carácter, con `https`, y `http` solo en la propia máquina. El código dura 60 s, se guarda como SHA-256 y, de varios canjes simultáneos, vale uno. Al canjearlo y en `userinfo` se vuelve a comprobar que la persona, la aplicación y la organización siguen activas.
+**Autorización de aplicaciones.** Solo código con PKCE S256 y renovación. No hay `plain`, implícito, contraseña ni credenciales de cliente, y los flujos que trae la biblioteca no están montados ([server.py](../oidc/server.py)). El cliente y el retorno se comprueban antes que nada; si fallan, no se redirige a ninguna parte. El retorno es exacto carácter a carácter, con `https`, y `http` solo en la propia máquina. El código dura 60 s y se guarda como SHA-256. Canjeado, se marca: si vuelve, por un segundo canje o por varios a la vez, se revoca lo que emitió (RFC 6749, 4.1.2). Al canjearlo, al renovar, en `userinfo` y en la introspección se vuelve a comprobar que la persona, la aplicación y la organización siguen activas.
+
+**Audiencia.** Un token solo puede pedir el recurso de su propia aplicación (RFC 8707); sin él no tiene audiencia y ninguna API lo acepta. Con ella vale para esa API y para `userinfo`, que no le dice nada que no supiera al entrar. La introspección solo responde a un cliente con secreto de la aplicación de la audiencia, y no incluye el correo.
+
+**Renovación.** Se emite con cada código, cambia en cada uso y caduca 30 días después que su último token. Presentar una ya usada revoca toda su familia; de dos renovaciones a la vez vale una. La aplicación la revoca en `/oauth/revoke` (RFC 7009), y retirar el permiso en la cuenta también.
+
+**Salida desde la aplicación.** `/oauth/logout` pregunta siempre antes de cerrar la sesión: un enlace no basta para sacar a nadie. Solo vuelve a un retorno de salida registrado en el cliente, que se identifica con `client_id` o con un ID Token propio, aunque haya caducado o lo firmara una clave que se sigue publicando.
 
 **Consentimiento.** Se pide la primera vez y cuando la aplicación quiere más. Nombra la aplicación, su organización, los datos y el destino. Se retira en la cuenta, lo que anula códigos y tokens de esa aplicación, pero no la sesión que ella mantenga.
 

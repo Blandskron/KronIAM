@@ -20,7 +20,7 @@ from django.db import connection
 from django.test import Client as Http
 from django.utils import timezone
 from jwcrypto.common import JWException
-from oauth2_provider.models import AccessToken, IDToken
+from oauth2_provider.models import AccessToken, IDToken, RefreshToken
 from oauth2_provider.settings import oauth2_settings
 from pytest_django import Settings
 from relying import CALLBACK, ISSUER, VERIFIER, App, challenge, claims_of, params_of
@@ -89,11 +89,11 @@ def test_discovery_publishes_only_what_works() -> None:
     assert oauth == data
     assert data["issuer"] == ISSUER
     addresses = [v for k, v in data.items() if k.endswith(("_endpoint", "_uri"))]
-    assert len(addresses) == 4
+    assert len(addresses) == 7
     for address in addresses:
         assert address.startswith(f"{ISSUER}/oauth/")
         assert Http().get(address.removeprefix(ISSUER)).status_code != 404
-    assert data["grant_types_supported"] == ["authorization_code"]
+    assert data["grant_types_supported"] == ["authorization_code", "refresh_token"]
     assert data["response_types_supported"] == ["code"]
     assert data["code_challenge_methods_supported"] == ["S256"]
     assert data["id_token_signing_alg_values_supported"] == ["RS256"]
@@ -133,7 +133,7 @@ def test_the_whole_flow(app: App) -> None:
     assert response["Cache-Control"] == "no-store"
     data = response.json()
     assert (data["token_type"], data["expires_in"]) == ("Bearer", 600)
-    assert "refresh_token" not in data
+    assert data["refresh_token"]
 
     header, claims = claims_of(data["id_token"])
     assert (header["alg"], header["kid"]) == ("RS256", SigningKey.objects.get().kid)
@@ -375,7 +375,8 @@ def test_the_code_works_once(app: App) -> None:
     code = app.code()
     assert app.token(code).status_code == 200
     assert app.token(code).json()["error"] == "invalid_grant"
-    assert AccessToken.objects.count() == 1
+    # Repetirlo revoca lo que emitió: alguien más lo tiene (RFC 6749, 4.1.2).
+    assert not AccessToken.objects.exists()
 
 
 def test_the_code_expires(app: App) -> None:
@@ -404,7 +405,7 @@ def test_the_code_expires(app: App) -> None:
         ({"resource": "https://api.example.org"}, "invalid_target"),
         ({"grant_type": "password", "username": "a", "password": "b"}, "unsupported_grant_type"),
         ({"grant_type": "client_credentials"}, "unsupported_grant_type"),
-        ({"grant_type": "refresh_token", "refresh_token": "x"}, "unsupported_grant_type"),
+        ({"grant_type": "refresh_token", "refresh_token": "x"}, "invalid_grant"),
         ({"grant_type": "implicit"}, "unsupported_grant_type"),
         (
             {"grant_type": "urn:ietf:params:oauth:grant-type:device_code"},
@@ -534,8 +535,25 @@ def test_maintenance_forgets_expired_tokens(app: App) -> None:
     models: tuple[Any, ...] = (AuthorizationCode, AccessToken, IDToken)
     for model in models:
         model.objects.update(expires=timezone.now())
+    # Los dos códigos se van; la renovación sigue valiendo y conserva lo que acompaña.
+    assert maintenance.run().issued == 2
+    assert AccessToken.objects.exists()
+    lifetime = timedelta(seconds=oauth2_settings.REFRESH_TOKEN_EXPIRE_SECONDS)
+    AccessToken.objects.update(expires=timezone.now() - lifetime)
     assert maintenance.run().issued == 3
-    assert not any(model.objects.exists() for model in models)
+    assert not any(model.objects.exists() for model in (*models, RefreshToken))
+
+
+def test_maintenance_keeps_a_revoked_refresh_token_while_it_could_return(app: App) -> None:
+    first = app.tokens()["refresh_token"]
+    assert app.refresh(first).status_code == 200
+    maintenance.run()
+    # Si vuelve, se reconoce y se revoca la familia.
+    assert RefreshToken.objects.filter(revoked__isnull=False).exists()
+    lifetime = timedelta(seconds=oauth2_settings.REFRESH_TOKEN_EXPIRE_SECONDS)
+    RefreshToken.objects.update(revoked=timezone.now() - lifetime)
+    maintenance.run()
+    assert not RefreshToken.objects.exists()
 
 
 def test_the_theme_button_also_leaves_with_a_page(app: App) -> None:
@@ -563,4 +581,5 @@ def test_two_exchanges_at_once_give_one_token(app: App) -> None:
     with ThreadPoolExecutor(workers) as pool:
         answers = sorted(pool.map(exchange, range(workers)))
     assert answers == [200, 400, 400, 400]
-    assert AccessToken.objects.count() == 1
+    # Los que llegan tarde lo encuentran usado y revocan lo emitido.
+    assert not AccessToken.objects.exists()

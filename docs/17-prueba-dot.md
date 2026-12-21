@@ -28,14 +28,14 @@ Resultado de T3-01, del 2026-12-21. **[ADR-03](06-decisiones.md#adr-03) se confi
 
 ## Carencias y dónde se cierran
 
-Las de T3-02, T3-03 y T3-04 están cerradas en el producto; la columna «¿Cerrada en la prueba?» se refiere a la prueba original.
+Todas están cerradas en el producto, en las tareas indicadas; la columna «¿Cerrada en la prueba?» se refiere a la prueba original.
 
 | Carencia de DOT 3.4.2 | Qué hacer | ¿Cerrada en la prueba? | Tarea |
 |---|---|---|---|
 | Acepta cualquier recurso. Sin `resource`, el token no tiene audiencia y el canje puede elegir una | Recurso obligatorio y registrado en el cliente | Sí | T3-05 |
-| Un token para una API no sirve en `userinfo` | Decidir cómo se atiende: el recurso limita dónde se usa | No | T3-05 |
+| Un token para una API no sirve en `userinfo` | Hecho: sirve, porque solo puede ser de la propia aplicación | No | T3-05 |
 | Cualquier cliente confidencial consulta cualquier token y ve el correo | Responder solo a su audiencia, con `sub` e `iss` y sin correo | Sí | T3-06 |
-| Un usuario suspendido conserva código, renovación e introspección | Código y `userinfo`, hechos en T3-03. Faltan renovación e introspección | Sí | T3-06 |
+| Un usuario suspendido conserva código, renovación e introspección | Comprobarlo en cada uso, y revocar lo emitido al suspender | Sí | T3-06 |
 | De dos renovaciones simultáneas, la segunda termina en error 500 | Bloquear la fila y responder `invalid_grant` | Sí | T3-06 |
 | Repetir un código no retira lo que ya emitió | Revocarlo, como aconseja RFC 6749 | No | T3-06 |
 | `iss` falta en algunos errores | Añadirlo a toda respuesta | Sí | T3-03 |
@@ -53,7 +53,7 @@ Las de T3-02, T3-03 y T3-04 están cerradas en el producto; la columna «¿Cerra
 
 Cada consulta comprueba el secreto con Argon2id: en este equipo, 75 ms por petición, de los que unos 40 son el hash (mediana de 20). KronIAM hace dos cálculos a la vez por proceso, compartidos con el inicio de sesión, así que muchas consultas retrasarían los accesos.
 
-**Resuelto en T3-02:** el secreto lo genera KronIAM con 128 caracteres aleatorios; no se puede adivinar, y Argon2id protege contraseñas que sí. Usa el PBKDF2 de Django con una iteración ([hashers.py](../applications/hashers.py)), solo para secretos de cliente. La latencia de la introspección se mide en T3-06.
+**Resuelto en T3-02:** el secreto lo genera KronIAM con 128 caracteres aleatorios; no se puede adivinar, y Argon2id protege contraseñas que sí. Usa el PBKDF2 de Django con una iteración ([hashers.py](../applications/hashers.py)), solo para secretos de cliente. La latencia de la introspección está en el [contrato](18-sistemas-consumidores.md#contrato-de-introspección).
 
 ## Lo que no trae
 

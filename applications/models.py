@@ -2,6 +2,7 @@ import uuid
 from functools import cached_property
 from typing import ClassVar, Self
 
+from django.conf import settings
 from django.core.validators import RegexValidator
 from django.db import models
 from jwcrypto import jwk
@@ -125,6 +126,8 @@ class Client(AbstractApplication):  # type: ignore[misc]
     def clean(self) -> None:
         super().clean()
         validate_redirects(self.redirect_uris.split())
+        logouts = self.post_logout_redirect_uris.split()
+        validate_redirects(logouts, "post_logout_redirect_uris")
 
     def is_usable(self, request: object) -> bool:
         """DOT lo pregunta al cargar el cliente y al aceptar cada token suyo."""
@@ -151,3 +154,65 @@ class Client(AbstractApplication):  # type: ignore[misc]
     def jwk_key(self) -> jwk.JWK:
         """La misma durante toda la petición: DOT la pide una vez para ``kid`` y otra al firmar."""
         return signing.active()
+
+
+class ApplicationRole(models.Model):
+    """Rol que define una aplicación para sí misma. En KronIAM no concede nada."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    application = models.ForeignKey(Application, on_delete=models.PROTECT, related_name="roles")
+    # Es lo que lee la aplicación en el claim ``roles``.
+    code = models.CharField(
+        "código",
+        max_length=63,
+        validators=[
+            RegexValidator(r"\A[a-z][a-z0-9._-]*\Z", "Usa minúsculas, cifras, puntos y guiones.")
+        ],
+    )
+    name = models.CharField("nombre", max_length=150)
+    created_at = models.DateTimeField("creado", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "rol de aplicación"
+        verbose_name_plural = "roles de aplicación"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(fields=["application", "code"], name="application_role_unique"),
+        ]
+
+    def __str__(self) -> str:
+        return self.code
+
+
+class ApplicationRoleAssignment(models.Model):
+    """Rol de una aplicación concedido a una persona en una organización que la usa."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    role = models.ForeignKey(ApplicationRole, on_delete=models.PROTECT, related_name="assignments")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="application_roles"
+    )
+    organization = models.ForeignKey(
+        Organization, on_delete=models.PROTECT, related_name="application_role_assignments"
+    )
+    granted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="granted_application_roles",
+    )
+    expires_at = models.DateTimeField("caduca", null=True, blank=True)
+    created_at = models.DateTimeField("creada", auto_now_add=True)
+
+    objects: ClassVar[OrganizationManager[Self]] = OrganizationManager()
+
+    class Meta:
+        verbose_name = "asignación de rol de aplicación"
+        verbose_name_plural = "asignaciones de rol de aplicación"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(
+                fields=["role", "user", "organization"],
+                name="application_role_assignment_unique",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.role_id} para {self.user_id}"

@@ -11,4 +11,7 @@ urlpatterns = [
     path("oauth/authorize", views.authorize, name="oidc-authorize"),
     path("oauth/token", views.token, name="oidc-token"),
     path("oauth/userinfo", views.userinfo, name="oidc-userinfo"),
+    path("oauth/revoke", views.revoke, name="oidc-revoke"),
+    path("oauth/introspect", views.introspect, name="oidc-introspect"),
+    path("oauth/logout", views.end_session, name="oidc-logout"),
 ]

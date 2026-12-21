@@ -104,7 +104,8 @@ erDiagram
 | **AuditEvent** | Solo inserción: actor, sujeto, acción, objetivo, organización, resultado, correlación. Guarda identificadores, no claves foráneas ni correos | E1 |
 | **Organization** | UUID, slug, estado. Existe siempre una **por defecto** | E1 (tabla), E2 (reglas) |
 | **Membership** | Única por (usuario, organización). `invited`, `active`, `suspended`, `revoked` | E1 (tabla), E2 (reglas) |
-| **Role**, **RoleAssignment** | Ámbito `platform`, `organization` o `application`. Asignación: sujeto, rol, ámbito, quién la concedió y caducidad opcional. Los roles del sistema no se editan | E1 (tablas), E2 (roles del sistema), E3 (de aplicación) |
+| **Role**, **RoleAssignment** | Ámbito `platform` u `organization`. Asignación: sujeto, rol, ámbito, quién la concedió y caducidad opcional. Los roles del sistema no se editan | E1 (tablas), E2 (roles del sistema) |
+| **ApplicationRole**, **ApplicationRoleAssignment** | Rol que define una aplicación, con código único en ella; se asigna a una persona en una organización que la usa, con caducidad opcional. En `applications`, no en `authorization`: KronIAM no decide nada con ellos, solo los comunica | E3 |
 | **Permission** | Código estable `aplicación:recurso:acción`. Los de KronIAM se declaran en código ([catalog.py](../authorization/catalog.py)), sin tabla; los de aplicación los crea su administrador | E2 y E3 |
 | **UserSession** | Sesión de servidor, hora de la contraseña, dirección y navegador. La última actividad sale de la sesión de Django; el método llega con el MFA (E4) | E2 |
 | **Application**, **ApplicationAccess** | Producto registrado; pertenece a una organización. Declara un código único en la instancia y su identificador de recurso (audiencia). La segunda tabla dice qué organizaciones la usan, incluida la dueña; un rol de aplicación se asigna a un usuario en una de ellas | E3 |
@@ -137,7 +138,7 @@ Es una equivalencia **conceptual**. No se fusionan tablas ni bases, y no hay mig
 |---|---|---|---|
 | Plataforma | `platform.owner`, `platform.auditor` | Otro propietario | Al menos un propietario activo |
 | Organización | `org.owner`, `org.admin` | Propietario de la organización | Solo su organización |
-| Aplicación | `app.manager` o roles propios | Administrador de la organización dueña | Solo esa aplicación |
+| Aplicación | Roles propios de cada aplicación | Los define quien la administra; los concede quien tiene `kroniam:roles:assign` en la organización que la usa | Solo esa aplicación y esa organización. No dan permisos en KronIAM |
 | Recurso | "Editar el documento 42" | La propia aplicación | KronIAM no lo conoce hasta E8 |
 
 - Nadie concede ni retira un rol con permisos que no tiene en ese ámbito ([people.py](../authorization/people.py)).

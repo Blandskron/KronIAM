@@ -8,6 +8,7 @@ SCOPES = {
     "openid": "Saber quién eres",
     "profile": "Ver tu nombre",
     "email": "Ver tu correo",
+    "roles": "Saber tus roles en ella",
 }
 
 VALUES: dict[str, Any] = {
@@ -20,7 +21,7 @@ VALUES: dict[str, Any] = {
     "OIDC_RSA_PRIVATE_KEY": "core.signing",
     "OIDC_RESPONSE_TYPES_SUPPORTED": ["code"],
     "OAUTH2_RESPONSE_TYPES_SUPPORTED": ["code"],
-    "OAUTH2_GRANT_TYPES_SUPPORTED": ["authorization_code"],
+    "OAUTH2_GRANT_TYPES_SUPPORTED": ["authorization_code", "refresh_token"],
     "SCOPES": SCOPES,
     "DEFAULT_SCOPES": ["openid"],
     "AUTHORIZATION_CODE_EXPIRE_SECONDS": 60,
@@ -28,6 +29,9 @@ VALUES: dict[str, Any] = {
     "ID_TOKEN_EXPIRE_SECONDS": 5 * 60,
     "REFRESH_TOKEN_EXPIRE_SECONDS": 30 * 24 * 60 * 60,
     "REFRESH_TOKEN_REUSE_PROTECTION": True,
+    "ROTATE_REFRESH_TOKEN": True,
+    # Con audiencia, el token vale para la API de su aplicación y para ``userinfo``.
+    "RESOURCE_SERVER_TOKEN_RESOURCE_VALIDATOR": "oidc.validator.userinfo_too",
     # ``http`` en la propia máquina lo decide ``Client.get_allowed_schemes``.
     "ALLOWED_REDIRECT_URI_SCHEMES": ["https"],
     "COMPLIANT_BCP_RFC9700_IMPLICIT_GRANT": True,
