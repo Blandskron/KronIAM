@@ -21,7 +21,7 @@ flowchart LR
 | Etapa | Al terminar se puede… | Versión | Puntos |
 |---|---|---|---|
 | E0 | Leer y ejecutar este plan | — | hecho |
-| E1 | Instalar, crear el administrador, entrar, reiniciar y restaurar | 0.1 | 24 pendientes de 77 |
+| E1 | Instalar, crear el administrador, entrar, reiniciar y restaurar | 0.1 | 13 pendientes de 77 |
 | E2 | Gestionar personas y roles que se aplican en el servidor | 0.2 | 47 |
 | E3 | Usar KronIAM como inicio de sesión de otra aplicación | 0.3 | 59 |
 | E4 | Activar correo, MFA y Google desde la consola | 0.4 → 1.0 | 58 |
@@ -43,11 +43,10 @@ flowchart LR
 
 ## Bloques hasta la versión 1.0
 
-Se trabaja por bloques desde el 2026-12-20. Las 38 tareas pendientes (188 puntos) caben en 16 bloques, en este orden y sin romper dependencias. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
+Se trabaja por bloques desde el 2026-12-20. Las 35 tareas pendientes (177 puntos) caben en 15 bloques, en este orden y sin romper dependencias. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
 
 | Bloque | Etapa | Entrega | Tareas | Puntos |
 |---|---|---|---|---|
-| 3 | E1 | Imagen y su control | T1-12, T1-13, T1-15 | 11 |
 | 4 | E1 | Copia y restauración | T1-14 | 8 |
 | 5 | E1 | Recorrido completo y guías | T1-16 | 5 |
 | 6 | E2 | Permisos y aislamiento | T2-01, T2-07, T2-09 | 16 |

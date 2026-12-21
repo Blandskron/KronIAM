@@ -45,6 +45,8 @@ class Config:
     allowed_hosts: tuple[str, ...]
     trusted_proxies: tuple[Network, ...]
     log_level: str
+    port: int
+    auto_migrate: bool
     database: dict[str, Any] = field(repr=False)
     master_key: str | None = field(repr=False)
     secret_key: str | None = field(repr=False)
@@ -79,6 +81,20 @@ def _log_level(value: str | None) -> str:
     if level not in LOG_LEVELS:
         raise ValueError(f"KRONIAM_LOG_LEVEL debe ser uno de: {', '.join(LOG_LEVELS)}.")
     return level
+
+
+def _port(value: str | None) -> int:
+    if value is None:
+        return 8000
+    if not (value.isascii() and value.isdigit() and 0 < int(value) < 65536):
+        raise ValueError("KRONIAM_PORT debe ser un número entre 1 y 65535.")
+    return int(value)
+
+
+def _auto_migrate(value: str | None) -> bool:
+    if value not in {None, "true", "false"}:
+        raise ValueError("KRONIAM_AUTO_MIGRATE debe ser 'true' o 'false'.")
+    return value != "false"
 
 
 def _host(hostname: str) -> str:
@@ -186,6 +202,8 @@ def load(env: Mapping[str, str]) -> Config:
     url_is_valid = len(problems) == found
     proxies = get("KRONIAM_TRUSTED_PROXIES", _trusted_proxies, ())
     log_level = get("KRONIAM_LOG_LEVEL", _log_level, "INFO")
+    port = get("KRONIAM_PORT", _port, 8000)
+    auto_migrate = get("KRONIAM_AUTO_MIGRATE", _auto_migrate, True)
     found = len(problems)
     database = get("KRONIAM_DATABASE_URL", lambda v: _database(v, data_dir), dict[str, Any]())
     database_is_valid = len(problems) == found
@@ -209,6 +227,8 @@ def load(env: Mapping[str, str]) -> Config:
         allowed_hosts=allowed_hosts,
         trusted_proxies=proxies,
         log_level=log_level,
+        port=port,
+        auto_migrate=auto_migrate,
         database=database,
         master_key=master_key,
         secret_key=secret_key,

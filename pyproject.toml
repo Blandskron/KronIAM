@@ -17,6 +17,7 @@ dependencies = [
     "argon2-cffi>=25.1,<26",
     "cryptography>=51.0.1,<52",
     "django>=5.2.20,<5.3",
+    "gunicorn>=27.0.1,<28; sys_platform != 'win32'",
     "psycopg[binary]>=3.3.10,<3.4",
     "whitenoise>=6.12,<7",
 ]
@@ -61,7 +62,7 @@ only-include = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = [".", "tests"]
+pythonpath = [".", "tests", "deploy"]
 addopts = ["--strict-markers", "--strict-config"]
 DJANGO_SETTINGS_MODULE = "kroniam_test_settings"
 filterwarnings = ["error"]
@@ -76,12 +77,13 @@ select = ["B", "DJ", "E", "F", "I", "PT", "RUF", "S", "SIM", "UP", "W"]
 
 [tool.ruff.lint.per-file-ignores]
 "*/migrations/*" = ["E501", "I001", "RUF012"]
-"tests/**" = ["S101", "S105", "S603"]
+"tests/**" = ["S101", "S105", "S108", "S603", "S607"]
+"deploy/**" = ["S603", "S607"]
 
 [tool.mypy]
 files = ["."]
 exclude = ["^dist/", "^build/"]
-mypy_path = ["tests"]
+mypy_path = ["tests", "deploy"]
 plugins = ["mypy_django_plugin.main"]
 strict = true
 

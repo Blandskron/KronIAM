@@ -20,7 +20,7 @@ Todo informe indica tipo, versión, motor y entorno.
 | 1 | Instalación vacía hasta la consola | Integración, imagen | T1-16 |
 | 2 | Inicialización con 20 intentos simultáneos | Integración, dos motores | Hecho |
 | 3 | Recrear el contenedor conserva usuarios, configuración y claves | Integración, imagen | T1-16 |
-| 4 | Puertos 8000, 8080 y otro | Integración, imagen | T1-15 |
+| 4 | Puertos 8000, 8080 y otro | Integración, imagen | Hecho |
 | 5 | Entrar, salir y revocar sesión | Integración | Entrar y salir, hecho; revocar, T2-05 |
 | 6 | Permisos aplicados en servidor, no solo ocultos | Integración | T2-04, T2-09 |
 | 7 | Usuario suspendido pierde sesión y tokens | Integración | T2-05, T3-06 |
@@ -69,9 +69,9 @@ Solo pasa a "Probado" con enlace a su ejecución.
 | Python | 3.14 | Código actual probado en Windows; esqueleto, también en Linux |
 | Django | 5.2 LTS | Código actual probado con 5.2.20 y, sin bloquear, con 6.0.11 |
 | Django | 6.2 LTS | Futuro (T8-12) |
-| SQLite | La incluida en la imagen | Imagen sin probar; esqueleto probado con la de Python |
-| PostgreSQL | 19 y 18, las dos últimas al empezar el proyecto | Código actual probado en 18.3; esqueleto, en 18 y 19 por la CI |
-| Arquitectura | `linux/amd64` | Sin probar |
+| SQLite | La incluida en la imagen | 3.46.1, probada en la imagen |
+| PostgreSQL | 19 y 18, las dos últimas al empezar el proyecto | Código actual probado en 18.3 y, desde la imagen, en 18; esqueleto, en 18 y 19 por la CI |
+| Arquitectura | `linux/amd64` | Imagen probada en local |
 | Arquitectura | `linux/arm64` | Sin compromiso |
 | DOT | 3.4.2 | Declara Django 4.2-6.0 y Python 3.10-3.14 |
 | allauth | 65.23.2 | Declara Django 4.2-6.1 y Python 3.11-3.15 |

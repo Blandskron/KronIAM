@@ -12,7 +12,7 @@ from core.crypto import Key
 _data = tempfile.mkdtemp(prefix="kroniam-test-")
 atexit.register(shutil.rmtree, _data, ignore_errors=True)
 for _name in [name for name in os.environ if name.startswith("KRONIAM_")]:
-    if _name != "KRONIAM_TEST_DB":
+    if not _name.startswith("KRONIAM_TEST_"):
         del os.environ[_name]
 os.environ["KRONIAM_DATA_DIR"] = _data
 os.environ["KRONIAM_MASTER_KEY"] = Key.generate().encode()

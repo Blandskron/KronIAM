@@ -1,6 +1,6 @@
 # 09. Imagen, persistencia y operación
 
-Estado: `PROPUESTA`, salvo la configuración, los registros, la salud y las claves, que tienen código. No se ha construido ninguna imagen. En este equipo hay cliente Docker 29.9.3; no se comprobó el motor.
+Estado: funcionan la imagen local ([Dockerfile](../Dockerfile)), la configuración, los registros, la salud y las claves. La copia, el mantenimiento y el Compose de producción siguen siendo `PROPUESTA`. **No se ha publicado ninguna imagen.**
 
 ## Seis conceptos distintos
 
@@ -37,6 +37,8 @@ Cada una admite también la forma `*_FILE`, con la ruta de un archivo montado. D
 | `KRONIAM_MASTER_KEY` | Archivo del volumen | Clave maestra: 32 bytes en base64 (`openssl rand -base64 32`). Mejor montada con `_FILE` |
 | `KRONIAM_SECRET_KEY` | Archivo del volumen | Clave de Django: 50 caracteres o más (`openssl rand -base64 48`). Mejor montada con `_FILE` |
 | `KRONIAM_SETUP_CODE` | Sin definir | Código de instalación aportado por el operador, para plataformas sin `exec`. Mejor montado con `_FILE` |
+| `KRONIAM_PORT` | `8000` | Puerto interno. Sin `_FILE` en la imagen: la sonda de salud lee la variable |
+| `KRONIAM_AUTO_MIGRATE` | `true` | `false` para migrar aparte con `kroniam migrate` |
 | `KRONIAM_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` o `ERROR` |
 
 El arranque informa de todos los problemas juntos y no repite los valores.
@@ -51,23 +53,34 @@ El arranque informa de todos los problemas juntos y no repite los valores.
 
 ## La imagen
 
-| Requisito | Decisión | Se demuestra en |
-|---|---|---|
-| Sin compilar ni Node en el equipo de la persona | Estáticos, plantillas y documentación dentro | T1-12 |
-| Construcción | Multietapa; base Python 3.14 *slim* fijada por digest | T1-12 |
-| Usuario | UID fijo sin privilegios; solo lectura salvo `/data` y `/tmp` | T1-12 |
-| Parada | SIGTERM, terminar peticiones, salir en 30 s | T1-12 |
-| Registros | JSON por salida estándar, sin secretos ni cuerpos. Una línea por petición, con el patrón de la ruta y no la ruta real | Hecho |
-| Etiquetas | `0.1.0` inmutable; `0.1` y `latest` móviles. La guía usa la completa | T1-15 |
-| Arquitecturas | `linux/amd64`. `linux/arm64` se anuncia solo si pasa su prueba de arranque | T1-15 |
+```bash
+uv run python deploy/build_image.py   # construye kroniam:<versión>
+docker run -d --name kroniam -p 8080:8000 -v kroniam-data:/data kroniam:0.1.0.dev0
+docker exec kroniam kroniam setup-code
+```
+
+| Requisito | Cómo se cumple |
+|---|---|
+| Sin compilar ni Node en el equipo de la persona | Estáticos y plantillas dentro |
+| Construcción | Multietapa; bases Python 3.14.11 *slim* y uv fijadas por digest; dependencias con hash. Las entradas son fijas, pero el resultado no es idéntico byte a byte |
+| Usuario | UID 10001 sin privilegios. Funciona con `--read-only`, `--cap-drop=ALL`, `--security-opt=no-new-privileges` y `--tmpfs=/tmp` |
+| Servidor | Gunicorn 27 en Python 3.14: 2 procesos de 8 hilos. Las contraseñas se calculan de dos en dos por proceso: hasta unos 400 MiB, además de la aplicación |
+| Parada | SIGTERM termina las peticiones en curso, con 25 s de margen |
+| Registros | JSON por salida estándar, sin secretos ni cuerpos. Una línea por petición, con el patrón de la ruta y no la ruta real. El registro de accesos de Gunicorn está apagado |
+| Etiquetas | `0.1.0` inmutable; `0.1` y `latest` móviles, al publicar. La construcción falla si la etiqueta y el paquete no coinciden |
+| Arquitecturas | `linux/amd64`. `linux/arm64` se construye en la CI, sin compromiso hasta que esté verde |
+
+Lo demuestra [test_image.py](../tests/test_image.py), con contenedores reales. Una publicación expuesta a Internet necesita un proxy delante: limita clientes lentos y termina TLS.
 
 ### Contexto de construcción
 
-`.dockerignore` empieza por `*` y solo readmite los módulos del producto, `manage.py`, `pyproject.toml`, el archivo de bloqueo, `LICENSE` y los activos necesarios. Así **no entran** claves, bases locales ni `.env`. T1-13 inspecciona la imagen final y falla si encuentra alguno.
+`.dockerignore` empieza por `*` y solo readmite los módulos del producto, `pyproject.toml` y el archivo de bloqueo. Así **no entran** claves, bases locales ni `.env`. [check_image.py](../deploy/check_image.py) lo confirma en cada capa, aunque otra posterior borre el archivo.
 
 ### Cadena de suministro
 
-SBOM en formato SPDX o CycloneDX y análisis de dependencias en cada cambio. Procedencia y firma al publicar. Publicar exige autorización del propietario.
+El mismo control genera el SBOM CycloneDX con Trivy, lo compara con los paquetes de Python y Debian instalados y falla ante una vulnerabilidad crítica. Una excepción se escribe en [vulnerability-exceptions.yaml](../deploy/vulnerability-exceptions.yaml), con `id`, `statement` y `expired_at` a 90 días como mucho. **Límite:** Trivy no ve el propio intérprete de Python, que la imagen oficial compila; se actualiza cambiando su digest.
+
+ Procedencia y firma al publicar. Publicar exige autorización del propietario.
 
 ## Persistencia
 
@@ -110,7 +123,7 @@ La consola indica siempre el perfil activo. Con `KRONIAM_PROFILE=production`, el
 
 ## Arranque, salud y migraciones
 
-Orden: comprobar configuración, esperar a la base con límite, cargar o crear claves, migrar con un solo ejecutor y servir. La base va antes que las claves porque solo ella dice si la instalación es nueva. `kroniam migrate` ya hace los pasos de claves y migración; el servidor no arranca sin claves.
+`kroniam serve`, la orden de la imagen: comprobar configuración, esperar a la base hasta 60 s, cargar o crear claves, migrar con un solo ejecutor y servir. En PostgreSQL el turno lo da un bloqueo consultivo, que necesita conexión directa o un intermediario en modo sesión. La base va antes que las claves porque solo ella dice si la instalación es nueva. `kroniam migrate` ya hace los pasos de claves y migración; el servidor no arranca sin claves.
 
 - `/health/live`: el proceso responde.
 - `/health/ready`: base accesible, migraciones al día y claves cargadas. El fallo se explica en los registros, no en la respuesta. No depende de correo ni proveedores.

@@ -54,6 +54,9 @@ _BEARER = re.compile(r"(?i)\b(bearer[ \t]+)[\w.~+/=-]+")
 _URL_PASSWORD = re.compile(r"(://[^\s/:@]*:)[^\s@]+@")
 _NAME = re.compile(r"([\w-]+)['\"]?[ \t]*[:=][ \t]*")
 _VALUE = re.compile(r"\"(?:[^\"\\]|\\.)*\"|'(?:[^'\\]|\\.)*'|[^\s&]+")
+_GUNICORN_REQUEST = re.compile(
+    r"Error handling request|Invalid request from ip=[^\s:]*(:+[^\s:]+)*"
+)
 _STANDARD = frozenset(vars(logging.makeLogRecord({}))) | {"message", "asctime", "taskName"}
 
 
@@ -128,6 +131,9 @@ class JsonFormatter(logging.Formatter):
                 message = str(record.msg)
         else:
             message = record.getMessage()
+        if record.name == "gunicorn.error" and (text := _GUNICORN_REQUEST.match(message)):
+            # Detrás va la URL completa o lo que envió el cliente, con sus secretos.
+            message = text[0]
         # Django escribe la ruta completa, que puede llevar un enlace de un solo uso.
         path = getattr(getattr(record, "request", None), "path", None)
         if path and path != "/":

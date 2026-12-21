@@ -103,7 +103,7 @@ AUTH_USER_MODEL = "accounts.User"
 
 # Argon2id con los parámetros de Django, por encima del mínimo de OWASP. Sin
 # alternativas: no hay contraseñas antiguas que leer.
-PASSWORD_HASHERS = ["django.contrib.auth.hashers.Argon2PasswordHasher"]
+PASSWORD_HASHERS = ["accounts.hashers.BoundedArgon2Hasher"]
 
 AUTH_PASSWORD_VALIDATORS = [
     {

@@ -1,0 +1,13 @@
+# Lista de permitidos: lo que no aparece aquí no llega a la construcción.
+*
+!accounts
+!audit
+!authorization
+!config
+!console
+!core
+!installation
+!organizations
+!pyproject.toml
+!uv.lock
+**/__pycache__
