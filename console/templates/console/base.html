@@ -6,7 +6,7 @@
   <a href="{% url 'people' %}"{% if "/people/" in request.path %} aria-current="page"{% endif %}>Personas</a>
   <a href="{% url 'console-system' %}"{% if request.resolver_match.url_name == "console-system" %} aria-current="page"{% endif %}>Sistema</a>
 </nav>
-{% include "console/session.html" %}
+{% include "accounts/session.html" %}
 {% endblock %}
 {% block main %}<div class="app-stack">
   {% include "core/messages.html" %}

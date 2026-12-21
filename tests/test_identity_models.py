@@ -189,7 +189,15 @@ def test_migrations_create_no_data() -> None:
     names = ("accounts", "organizations", "authorization")
     found = [m.__name__ for n in names for m in apps.get_app_config(n).get_models()]
 
-    models = {"User", "PasswordLink", "Organization", "Membership", "Role", "RoleAssignment"}
+    models = {
+        "User",
+        "PasswordLink",
+        "UserSession",
+        "Organization",
+        "Membership",
+        "Role",
+        "RoleAssignment",
+    }
     assert set(found) == models
     for name in names:
         for model in apps.get_app_config(name).get_models():

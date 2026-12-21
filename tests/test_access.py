@@ -150,7 +150,7 @@ def test_headers_and_cookies(client: Client, owner: User) -> None:
 
     assert cookie["httponly"]
     assert cookie["samesite"] == "Lax"
-    assert cookie["max-age"] == 1800
+    assert cookie["max-age"] == 14 * 24 * 3600
     policy = page["Content-Security-Policy"]
     assert "default-src 'none'" in policy
     assert "frame-ancestors 'none'" in policy

@@ -19,7 +19,12 @@ from core.access import PUBLIC, SESSION
 OWNER = "owner"
 # Valor de ejemplo de cada parámetro de ruta.
 PERSON = "5e2b6b39-0a53-4b52-a7a5-0d4b0b1f0a01"
-SAMPLES = {"str:token": "x", "uuid:person_id": PERSON, "uuid:assignment_id": PERSON}
+SAMPLES = {
+    "str:token": "x",
+    "uuid:person_id": PERSON,
+    "uuid:assignment_id": PERSON,
+    "uuid:session_id": PERSON,
+}
 
 
 def endpoints(patterns: list[Any], prefix: str = "/") -> Iterator[tuple[str, Any]]:

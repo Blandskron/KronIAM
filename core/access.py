@@ -5,9 +5,11 @@ estos dos o ``authorization.access.permission_required``. Una sin clasificar rom
 """
 
 from collections.abc import Callable
+from functools import wraps
+from typing import Any
 
-from django.contrib.auth.decorators import login_required
-from django.http import HttpResponseBase
+from django.contrib.auth.views import redirect_to_login
+from django.http import HttpRequest, HttpResponse, HttpResponseBase
 
 type View = Callable[..., HttpResponseBase]
 
@@ -27,4 +29,17 @@ def public[V: View](view: V) -> V:
 
 def session_required(view: View) -> View:
     """Pide entrar. Cualquier persona activa pasa."""
-    return declare(login_required(view), SESSION)
+
+    @wraps(view)
+    def wrapper(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponseBase:
+        if not request.user.is_authenticated:
+            return ask_to_log_in(request)
+        return view(request, *args, **kwargs)
+
+    return declare(wrapper, SESSION)
+
+
+def ask_to_log_in(request: HttpRequest) -> HttpResponse:
+    """Lleva a la página de acceso. Tras entrar no se repite un envío: se vuelve al inicio."""
+    safe = request.method in {"GET", "HEAD"}
+    return redirect_to_login(request.get_full_path() if safe else "/")

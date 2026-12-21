@@ -21,7 +21,7 @@ Todo informe indica tipo, versión, motor y entorno.
 | 2 | Inicialización con 20 intentos simultáneos | Integración, dos motores | Hecho |
 | 3 | Recrear el contenedor conserva usuarios, configuración y claves | Integración, imagen | Hecho |
 | 4 | Puertos 8000, 8080 y otro | Integración, imagen | Hecho |
-| 5 | Entrar, salir y revocar sesión | Integración | Entrar y salir, hecho; revocar, T2-05 |
+| 5 | Entrar, salir y revocar sesión | Integración | Hecho |
 | 6 | Permisos aplicados en servidor, no solo ocultos | Integración | Hecho |
 | 7 | Usuario suspendido pierde sesión y tokens | Integración | Sesión, hecho; tokens, T3-06 |
 | 8 | Aislamiento entre organizaciones | Integración | Consultas y decisión, hecho; cada endpoint, T5-06 |

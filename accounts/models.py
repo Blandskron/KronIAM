@@ -4,6 +4,7 @@ from typing import Any, ClassVar
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.contrib.auth.models import PermissionsMixin
 from django.contrib.auth.password_validation import validate_password
+from django.contrib.sessions.models import Session
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.functions import Lower
@@ -101,3 +102,26 @@ class PasswordLink(models.Model):
 
     def __str__(self) -> str:
         return f"Enlace de {self.user_id}"
+
+
+class UserSession(models.Model):
+    """Sesión abierta de una persona, para verla y cerrarla.
+
+    Vive lo que la sesión de Django: se borran juntas. ``id`` la identifica en las páginas,
+    donde nunca aparece la clave de la sesión.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    session = models.OneToOneField(Session, on_delete=models.CASCADE, related_name="+")
+    # Última vez que se escribió la contraseña en ella.
+    authenticated_at = models.DateTimeField(auto_now_add=True)
+    address = models.GenericIPAddressField(null=True)
+    user_agent = models.CharField(max_length=256, blank=True)
+
+    class Meta:
+        verbose_name = "sesión"
+        verbose_name_plural = "sesiones"
+
+    def __str__(self) -> str:
+        return f"Sesión de {self.user_id}"

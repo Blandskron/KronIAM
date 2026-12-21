@@ -39,7 +39,11 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 
 **Contraseñas.** Argon2id con al menos 19 MiB, 2 iteraciones y paralelismo 1 ([OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)). Mínimo de 15 caracteres mientras la contraseña sea el único factor, al menos 64 admitidos, sin reglas de composición ni caducidad periódica ([NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html)), y lista local de contraseñas comunes. Se usan los parámetros de Django (100 MiB, 2 iteraciones, paralelismo 8): cada comprobación ocupa esa memoria, así que cada proceso hace dos a la vez como mucho ([hashers.py](../accounts/hashers.py)). Consultar un servicio externo de filtraciones será opcional.
 
-**Sesiones.** En base de datos. Inactividad: 30 minutos en la consola y 14 días en la cuenta; hasta que exista el panel personal (E2), 30 minutos para todas. Cambiar la contraseña cierra las anteriores. Las operaciones sensibles pedirán autenticarse de nuevo pasados 10 minutos (T2-05). Suspender un usuario cierra sus sesiones en la misma transacción, y reactivarlo no las recupera; con E3 revocará también las renovaciones.
+**Sesiones.** En base de datos. Inactividad: 14 días en la cuenta. La consola y Django Admin piden otra vez la contraseña tras 30 minutos sin usarlos; usar la cuenta no cuenta como uso. Conceder o retirar roles, crear enlaces de contraseña y dar de baja la piden si han pasado 10 minutos desde que se escribió, y después continúan sin repetir la operación ([confirmation.py](../accounts/confirmation.py)). Confirmarla cambia el identificador de la sesión y comparte el límite de intentos del acceso.
+
+**Registro de sesiones.** De cada sesión abierta se guardan la dirección, el navegador y la hora de la contraseña ([sessions.py](../accounts/sessions.py)). Los ve solo su dueño; un propietario ve cuántas hay y puede cerrarlas. Se borran con la sesión y no entran en las copias. Cerrar una vale desde su siguiente petición. Cambiar la contraseña cierra las demás.
+
+**Suspensión.** Suspender un usuario cierra sus sesiones en la misma transacción, y reactivarlo no las recupera; con E3 revocará también las renovaciones.
 
 **Intentos de acceso.** Por ventana de 15 minutos: 10 por cuenta y 100 por dirección, que en IPv6 es la red /64 ([services.py](../accounts/services.py)). Acertar limpia la cuenta. Quien conozca un correo puede agotar sus intentos: el propietario lo resuelve con `kroniam recover owner`. El retraso creciente queda para E2.
 

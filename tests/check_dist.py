@@ -9,6 +9,7 @@ import zipfile
 from pathlib import Path
 
 PACKAGES = {
+    "account_portal",
     "accounts",
     "audit",
     "authorization",

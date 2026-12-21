@@ -104,7 +104,7 @@ erDiagram
 | **Membership** | Única por (usuario, organización). `invited`, `active`, `suspended`, `revoked` | E1 (tabla), E2 (reglas) |
 | **Role**, **RoleAssignment** | Ámbito `platform`, `organization` o `application`. Asignación: sujeto, rol, ámbito, quién la concedió y caducidad opcional. Los roles del sistema no se editan | E1 (tablas), E2 (roles del sistema), E3 (de aplicación) |
 | **Permission** | Código estable `aplicación:recurso:acción`. Los de KronIAM se declaran en código ([catalog.py](../authorization/catalog.py)), sin tabla; los de aplicación los crea su administrador | E2 y E3 |
-| **UserSession** | Sesión de servidor, última actividad, método y hora de autenticación | E2 |
+| **UserSession** | Sesión de servidor, hora de la contraseña, dirección y navegador. La última actividad sale de la sesión de Django; el método llega con el MFA (E4) | E2 |
 | **Application** | Producto registrado; pertenece a una organización. Declara su identificador de recurso (audiencia) | E3 |
 | **OAuthClient** | Modelo intercambiable de DOT ligado a la aplicación. Una aplicación puede tener web, móvil y servicio | E3 |
 | **SigningKey** | `kid`, algoritmo, estado `next`, `active`, `retiring`, `retired`. La clave privada vive en el volumen | E3 |

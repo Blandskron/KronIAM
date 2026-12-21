@@ -3,16 +3,18 @@
 import secrets
 from datetime import datetime, timedelta
 from ipaddress import IPv6Address, ip_address, ip_network
+from uuid import UUID
 
 from django.contrib import auth
 from django.contrib.auth.password_validation import validate_password
-from django.contrib.sessions.models import Session
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.http import HttpRequest
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
 
 from accounts.models import PasswordLink, User
+from accounts.sessions import close_sessions, open_sessions
 from audit.services import ANONYMOUS, Actor, Outcome, record
 from core import limits
 
@@ -43,6 +45,10 @@ class TooManyLoginsError(AccessError):
         self.retry_after = retry_after
 
 
+class WrongPasswordError(AccessError):
+    message = "La contraseña no es correcta."
+
+
 class InvalidLinkError(AccessError):
     message = "El enlace no es válido o ha caducado."
 
@@ -52,11 +58,8 @@ class InvalidLinkError(AccessError):
 
 def log_in(request: HttpRequest, email: str, password: str) -> User:
     """Comprueba la contraseña y abre sesión. ``email`` debe llegar normalizado."""
-    for limit, subject in ((CLIENT_LIMIT, _client(request)), (ACCOUNT_LIMIT, email)):
-        decision = limits.attempt(limit, subject)
-        if not decision.allowed:
-            raise TooManyLoginsError(decision.retry_after)
-
+    _spend_attempt(CLIENT_LIMIT, _client(request))
+    _spend_attempt(ACCOUNT_LIMIT, email)
     # ``ModelBackend`` calcula un hash también si la cuenta no existe.
     user = auth.authenticate(request, username=email, password=password)
     if not isinstance(user, User):
@@ -84,15 +87,74 @@ def log_out(request: HttpRequest) -> None:
     auth.logout(request)
 
 
-def close_sessions(user: User) -> None:
-    """Borra todas las sesiones de la persona. Va en la transacción de quien llama."""
-    # Django solo guarda el usuario dentro de cada sesión: hay que abrirlas una a una.
-    found = [
-        session.pk
-        for session in Session.objects.filter(expire_date__gt=timezone.now()).iterator()
-        if session.get_decoded().get(auth.SESSION_KEY) == str(user.pk)
-    ]
-    Session.objects.filter(pk__in=found).delete()
+def logged_in(request: HttpRequest) -> User:
+    if not isinstance(request.user, User):
+        raise PermissionDenied
+    # Leída de la base: ``request.user`` es un objeto perezoso.
+    return User.objects.get(pk=request.user.pk)
+
+
+def confirm_password(request: HttpRequest, password: str) -> None:
+    """Quien tiene la sesión demuestra otra vez quién es. Cambia el identificador."""
+    user = _check_own_password(request, password, "session.confirmed")
+    with transaction.atomic():
+        # Django no lo cambia si vuelve a entrar la misma persona.
+        request.session.cycle_key()
+        auth.login(request, user)
+        record("session.confirmed", actor=Actor.user(user.pk), subject_id=user.pk)
+
+
+def change_password(request: HttpRequest, current: str, new: str) -> None:
+    """Cambia la contraseña propia y cierra las demás sesiones."""
+    user = _check_own_password(request, current, "password.changed")
+    validate_password(new, user)
+    with transaction.atomic():
+        user.set_password(new)
+        user.save(update_fields=["password"])
+        PasswordLink.objects.filter(user=user).delete()
+        close_sessions(user)
+        auth.login(request, user)
+        by = Actor.user(user.pk)
+        record("password.changed", actor=by, subject_id=user.pk, metadata={"via": "account"})
+
+
+@transaction.atomic
+def change_name(user: User, display_name: str) -> None:
+    if display_name != user.display_name:
+        user.display_name = display_name
+        user.save(update_fields=["display_name"])
+        record("user.updated", actor=Actor.user(user.pk), subject_id=user.pk)
+
+
+@transaction.atomic
+def revoke_sessions(request: HttpRequest, session_id: UUID | None = None) -> None:
+    """Cierra una sesión propia, o todas, pero nunca la que se está usando."""
+    user = logged_in(request)
+    others = open_sessions(user).exclude(session_id=request.session.session_key)
+    if session_id:
+        others = others.filter(pk=session_id)
+    if closed := close_sessions(user, others):
+        by = Actor.user(user.pk)
+        record("session.revoked", actor=by, subject_id=user.pk, metadata={"count": closed})
+
+
+def _check_own_password(request: HttpRequest, password: str, action: str) -> User:
+    """Con el límite del acceso: una sesión robada no sirve para adivinar la contraseña."""
+    user = logged_in(request)
+    _spend_attempt(ACCOUNT_LIMIT, user.email)
+    if not user.check_password(password):
+        with transaction.atomic():
+            by = Actor.user(user.pk)
+            record(action, actor=by, outcome=Outcome.FAILURE, subject_id=user.pk)
+        raise WrongPasswordError
+    limits.reset(ACCOUNT_LIMIT, user.email)
+    return user
+
+
+def _spend_attempt(limit: limits.Limit, subject: str) -> None:
+    decision = limits.attempt(limit, subject)
+    if not decision.allowed:
+        raise TooManyLoginsError(decision.retry_after)
 
 
 def _client(request: HttpRequest) -> str:

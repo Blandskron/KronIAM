@@ -24,7 +24,7 @@ from django.contrib.sessions.models import Session
 from django.core.management import call_command
 from django.db import connection, transaction
 
-from accounts.models import PasswordLink
+from accounts.models import PasswordLink, UserSession
 from audit.services import CLI, record
 from core import files, instance, keys, sealed
 from core.config import Config, ConfigurationError
@@ -46,7 +46,7 @@ OCCUPIED = (*MEMBERS, f"{DATABASE}-wal", f"{DATABASE}-shm", f"{DATABASE}-journal
 PASSWORD_MIN_LENGTH = 15
 CHECK_CONTEXT = "backup.check"
 # Accesos vigentes. Al restaurar se borran: uno retirado después de la copia reviviría.
-EPHEMERAL = (Session, PasswordLink)
+EPHEMERAL = (UserSession, Session, PasswordLink)
 
 
 class BackupError(Exception):

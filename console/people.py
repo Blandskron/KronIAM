@@ -14,8 +14,10 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST, require_safe
 
+from accounts.confirmation import recent_password_required
 from accounts.forms import EmailField
 from accounts.models import User
+from accounts.sessions import open_sessions
 from accounts.views import form_view
 from authorization import people
 from authorization.access import permission_required
@@ -96,11 +98,13 @@ def detail(request: HttpRequest, person_id: UUID) -> HttpResponse:
         "form": RoleForm(choices=choices) if choices else None,
         "can_manage": is_allowed(actor, Permission.USERS_MANAGE),
         "is_self": actor.pk == person.pk,
+        "sessions": open_sessions(person).count(),
     }
     return render(request, "console/people/detail.html", context)
 
 
 @permission_required(Permission.USERS_MANAGE)
+@recent_password_required
 @require_POST
 def link(request: HttpRequest, person_id: UUID) -> HttpResponse:
     person = _person(request, person_id)
@@ -110,6 +114,18 @@ def link(request: HttpRequest, person_id: UUID) -> HttpResponse:
         messages.error(request, str(error))
         return redirect("person", person_id)
     return _show_link(request, person, token, expires_at)
+
+
+@permission_required(Permission.USERS_MANAGE)
+@require_POST
+def close_sessions(request: HttpRequest, person_id: UUID) -> HttpResponse:
+    person = _person(request, person_id)
+    return _apply(
+        request,
+        person,
+        lambda: people.revoke_sessions(_actor(request), person),
+        "Sesiones cerradas.",
+    )
 
 
 @permission_required(Permission.USERS_MANAGE)
@@ -137,6 +153,7 @@ def reactivate(request: HttpRequest, person_id: UUID) -> HttpResponse:
 
 
 @permission_required(Permission.USERS_MANAGE)
+@recent_password_required
 @form_view
 def delete(request: HttpRequest, person_id: UUID) -> HttpResponse:
     person = _person(request, person_id)
@@ -153,6 +170,7 @@ def delete(request: HttpRequest, person_id: UUID) -> HttpResponse:
 
 
 @permission_required(Permission.ROLES_ASSIGN)
+@recent_password_required
 @require_POST
 def assign(request: HttpRequest, person_id: UUID) -> HttpResponse:
     actor, person = _actor(request), _person(request, person_id)
@@ -172,6 +190,7 @@ def assign(request: HttpRequest, person_id: UUID) -> HttpResponse:
 
 
 @permission_required(Permission.ROLES_ASSIGN)
+@recent_password_required
 @require_POST
 def revoke(request: HttpRequest, person_id: UUID, assignment_id: UUID) -> HttpResponse:
     person = _person(request, person_id)

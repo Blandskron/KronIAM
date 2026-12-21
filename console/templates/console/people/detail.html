@@ -8,6 +8,7 @@
     <tr><th scope="row">Estado</th><td>{{ person.get_status_display }}</td></tr>
     <tr><th scope="row">Alta</th><td>{{ person.created_at|date:"Y-m-d H:i" }} UTC</td></tr>
     <tr><th scope="row">Último acceso</th><td>{% if person.last_login %}{{ person.last_login|date:"Y-m-d H:i" }} UTC{% else %}Nunca{% endif %}</td></tr>
+    <tr><th scope="row">Sesiones abiertas</th><td>{{ sessions }}</td></tr>
     <tr><th scope="row">Identificador</th><td>{{ person.pk }}</td></tr>
   </tbody>
 </table>
@@ -36,6 +37,7 @@
     <form method="post" action="{% url 'person-reactivate' person.pk %}">{% csrf_token %}<button class="k-button" data-variant="secondary">Reactivar</button></form>
     {% else %}
     <form method="post" action="{% url 'person-link' person.pk %}">{% csrf_token %}<button class="k-button" data-variant="secondary">Crear enlace de contraseña</button></form>
+    {% if sessions and not is_self %}<form method="post" action="{% url 'person-sessions-close' person.pk %}">{% csrf_token %}<button class="k-button" data-variant="secondary">Cerrar sus sesiones</button></form>{% endif %}
     {% if not is_self %}<form method="post" action="{% url 'person-suspend' person.pk %}">{% csrf_token %}<button class="k-button" data-variant="secondary">Suspender</button></form>{% endif %}
     {% endif %}
     {% if not is_self %}<a href="{% url 'person-delete' person.pk %}">Dar de baja</a>{% endif %}

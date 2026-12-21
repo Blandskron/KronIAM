@@ -1,6 +1,6 @@
 # 12. Interfaces y documentación
 
-Estado: funcionan el inicio de la consola, Personas, Sistema, Django Admin y la base visual ([core/templates](../core/templates/core/base.html)). Lo demás es `PROPUESTA`.
+Estado: funcionan el inicio de la consola, Personas, Sistema, la cuenta personal, Django Admin y la base visual ([core/templates](../core/templates/core/base.html)). Lo demás es `PROPUESTA`.
 
 ## Tres superficies
 
@@ -8,7 +8,7 @@ Estado: funcionan el inicio de la consola, Personas, Sistema, Django Admin y la 
 |---|---|---|---|
 | Ruta | `/console/` | `/account/` | `/django-admin/` |
 | Para | Administradores según rol | Cualquier usuario activo | Propietario, como herramienta técnica |
-| Contiene | Aplicaciones, usuarios, roles, capacidades, auditoría | Datos, contraseña, sesiones, consentimientos, MFA, cuentas vinculadas | Diagnóstico: los campos listados en [admin.py](../console/admin.py) |
+| Contiene | Aplicaciones, usuarios, roles, capacidades, auditoría | Nombre, contraseña y sesiones. Después, consentimientos (E3), MFA y cuentas vinculadas (E4) | Diagnóstico: los campos listados en [admin.py](../console/admin.py) |
 | Escritura | Por servicios de dominio | Por servicios de dominio | **Ninguna**, para no saltarse reglas ni auditoría |
 | No es | — | Una versión reducida de la consola | La interfaz del producto |
 
@@ -18,7 +18,7 @@ Un usuario normal que abre `/console/` recibe 404. Cada vista declara su acceso 
 
 - **Inicio:** estado real de la instancia y siguiente paso recomendado.
 - **Aplicaciones** (E3): registrar, credenciales, retornos, roles, guía con valores ya rellenados.
-- **Personas** (E2): alta, suspensión, baja y roles; las sesiones, con T2-05.
+- **Personas** (E2): alta, suspensión, baja, roles y cierre de sesiones.
 - **Capacidades** (E4): activas arriba; el resto tras "Añadir capacidad".
 - **Auditoría** (E2) y **Sistema** (E1): versión, base, URL pública, copia y mantenimiento.
 - **Organizaciones** (E5): aparece solo si hay más de una o se activa.

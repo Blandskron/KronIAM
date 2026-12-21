@@ -10,6 +10,11 @@ urlpatterns = [
     path("console/people/new/", people.new, name="people-new"),
     path("console/people/<uuid:person_id>/", people.detail, name="person"),
     path("console/people/<uuid:person_id>/link/", people.link, name="person-link"),
+    path(
+        "console/people/<uuid:person_id>/sessions/close/",
+        people.close_sessions,
+        name="person-sessions-close",
+    ),
     path("console/people/<uuid:person_id>/suspend/", people.suspend, name="person-suspend"),
     path(
         "console/people/<uuid:person_id>/reactivate/", people.reactivate, name="person-reactivate"

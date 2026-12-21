@@ -1,0 +1,88 @@
+"""Pedir otra vez la contraseña con la sesión abierta.
+
+La página sustituye a la pedida, en su misma dirección, y conserva lo que se enviaba: al
+acertar, la operación continúa sin repetirla.
+"""
+
+import time
+from datetime import timedelta
+from functools import wraps
+from typing import Any
+
+from django import forms
+from django.http import HttpRequest, HttpResponse, HttpResponseBase, HttpResponseRedirect
+from django.shortcuts import render
+
+from accounts import services
+from accounts.services import AccessError, TooManyLoginsError
+from accounts.sessions import AUTHENTICATED_AT
+from core.access import View
+from core.forms import KronForm
+
+CONSOLE_IDLE = timedelta(minutes=30)
+RECENT = timedelta(minutes=10)
+
+CONSOLE_SEEN_AT = "console_seen_at"
+PASSWORD_FIELD = "confirm_password"  # noqa: S105
+METHOD_FIELD = "confirm_method"
+
+
+class ConfirmForm(KronForm):
+    confirm_password = forms.CharField(
+        label="Contraseña",
+        strip=False,
+        max_length=1024,
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password", "autofocus": True}),
+    )
+
+
+def console_is_idle(request: HttpRequest) -> bool:
+    """Si la consola lleva demasiado sin usarse. Usar otras páginas no cuenta como uso."""
+    session = request.session
+    last = max(session.get(AUTHENTICATED_AT, 0), session.get(CONSOLE_SEEN_AT, 0))
+    if time.time() - last > CONSOLE_IDLE.total_seconds():
+        return True
+    session[CONSOLE_SEEN_AT] = int(time.time())
+    return False
+
+
+def recent_password_required(view: View) -> View:
+    """Para operaciones sensibles: al enviarlas exige haber escrito la contraseña hace poco."""
+
+    @wraps(view)
+    def wrapper(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponseBase:
+        age = time.time() - request.session.get(AUTHENTICATED_AT, 0)
+        stale = request.method == "POST" and age > RECENT.total_seconds()
+        if stale and (response := confirm(request)):
+            return response
+        return view(request, *args, **kwargs)
+
+    return wrapper
+
+
+def confirm(request: HttpRequest) -> HttpResponse | None:
+    """Página que pide la contraseña, o ``None`` si llega bien y el envío puede continuar."""
+    method = request.POST.get(METHOD_FIELD, request.method)
+    form = ConfirmForm(request.POST if PASSWORD_FIELD in request.POST else None)
+    status, retry_after = 200, 0
+    if form.is_valid():
+        try:
+            services.confirm_password(request, form.cleaned_data[PASSWORD_FIELD])
+        except AccessError as error:
+            form.add_error(None, str(error))
+            if isinstance(error, TooManyLoginsError):
+                status, retry_after = 429, error.retry_after
+        else:
+            return None if method == "POST" else HttpResponseRedirect(request.get_full_path())
+    own = {PASSWORD_FIELD, METHOD_FIELD, "csrfmiddlewaretoken"}
+    pending = [
+        (name, value)
+        for name, values in request.POST.lists()
+        if name not in own
+        for value in values
+    ]
+    context = {"form": form, "method": method, "pending": pending}
+    response = render(request, "accounts/confirm.html", context, status=status)
+    if retry_after:
+        response["Retry-After"] = retry_after
+    return response

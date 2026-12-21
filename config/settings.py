@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "accounts",
     "organizations",
     "authorization",
+    "account_portal",
     "installation",
     "console",
     # Detrás de console, que sustituye alguna plantilla. Sin autodescubrimiento.
@@ -90,8 +91,9 @@ CSRF_COOKIE_HTTPONLY = True
 CSRF_TRUSTED_ORIGINS = [KRONIAM.public_url] if KRONIAM.public_url else []
 X_FRAME_OPTIONS = "DENY"
 
-# 30 minutos sin actividad: cada petición renueva el plazo.
-SESSION_COOKIE_AGE = 30 * 60
+# 14 días sin actividad: cada petición renueva el plazo. La consola pide otra vez la
+# contraseña mucho antes (``accounts.confirmation``).
+SESSION_COOKIE_AGE = 14 * 24 * 60 * 60
 SESSION_SAVE_EVERY_REQUEST = True
 LOGIN_URL = "login"
 MESSAGE_STORAGE = "django.contrib.messages.storage.session.SessionStorage"

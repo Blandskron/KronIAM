@@ -1,0 +1,36 @@
+{% extends "account_portal/base.html" %}
+{% block title %}Tu cuenta{% endblock %}
+{% block content %}
+<h1>Tu cuenta</h1>
+<section class="k-card k-stack" aria-labelledby="data-title">
+  <h2 id="data-title">Datos</h2>
+  <p class="app-wrap">Correo: {{ user.email }}</p>
+  <form class="k-stack" method="post" novalidate>
+    {% csrf_token %}
+    {{ form }}
+    <button class="k-button" data-variant="secondary">Guardar nombre</button>
+  </form>
+</section>
+<section class="k-card k-stack" aria-labelledby="password-title">
+  <h2 id="password-title">Contraseña</h2>
+  <p><a href="{% url 'account-password' %}">Cambiar contraseña</a></p>
+</section>
+<section class="k-card k-stack" aria-labelledby="sessions-title">
+  <h2 id="sessions-title">Sesiones abiertas</h2>
+  <p>Si no reconoces alguna, ciérrala y cambia la contraseña.</p>
+  {% for session, device, current in sessions %}
+  <form class="k-stack" method="post" action="{% url 'account-session-close' session.pk %}">
+    {% csrf_token %}
+    <h3>{{ device }}{% if current %} · esta sesión{% endif %}</h3>
+    <p class="app-muted app-wrap">{% if session.address %}Desde {{ session.address }}. {% endif %}Última actividad: {{ session.last_seen_at|date:"Y-m-d H:i" }} UTC.</p>
+    {% if not current %}<button class="k-button" data-variant="secondary" aria-label="Cerrar {{ device }}, activa el {{ session.last_seen_at|date:'Y-m-d H:i' }} UTC">Cerrar</button>{% endif %}
+  </form>
+  {% endfor %}
+  {% if sessions|length > 1 %}
+  <form class="k-stack" method="post" action="{% url 'account-sessions-close' %}">
+    {% csrf_token %}
+    <button class="k-button" data-variant="secondary">Cerrar todas las demás</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

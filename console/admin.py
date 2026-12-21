@@ -7,6 +7,7 @@ from django.contrib.auth.views import redirect_to_login
 from django.db.models import Model, QuerySet
 from django.http import Http404, HttpRequest, HttpResponse
 
+from accounts.confirmation import confirm, console_is_idle
 from accounts.models import User
 from accounts.views import logout
 from audit.models import AuditEvent
@@ -30,6 +31,17 @@ class DiagnosticSite(admin.AdminSite):
 
     def has_permission(self, request: HttpRequest) -> bool:
         return is_platform_owner(request.user) and bool(request.user.is_superuser)
+
+    def admin_view(self, view: Any, cacheable: bool = False) -> Any:
+        protected = super().admin_view(view, cacheable)
+
+        def wrapper(request: HttpRequest, *args: Any, **kwargs: Any) -> Any:
+            idle = self.has_permission(request) and console_is_idle(request)
+            if idle and (response := confirm(request)):
+                return response
+            return protected(request, *args, **kwargs)
+
+        return wrapper
 
     @public
     def login(self, request: HttpRequest, extra_context: Any = None) -> HttpResponse:

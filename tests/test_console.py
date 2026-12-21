@@ -28,7 +28,7 @@ def test_ordinary_user_gets_404(client: Client, person: User) -> None:
     User.objects.filter(pk=person.pk).update(is_superuser=True)
     client.force_login(person)
 
-    assert "Has iniciado sesión" in client.get("/").content.decode()
+    assert client.get("/")["Location"] == "/account/"
     for path in CONSOLE:
         response = client.get(path, follow=True)
         assert response.status_code == 404

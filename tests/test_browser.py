@@ -148,6 +148,21 @@ def test_install_and_recover_with_the_keyboard(chrome: Browser, tmp_path: Path) 
         other.close()
 
 
+def age_sessions(data: Path) -> None:
+    """Hace pasar 11 minutos para todas las sesiones de la instancia."""
+    code = """
+from django.contrib.sessions.backends.db import SessionStore
+from django.contrib.sessions.models import Session
+for row in Session.objects.all():
+    session = SessionStore(row.pk)
+    if "authenticated_at" in session:
+        session["authenticated_at"] -= 660
+        session.save()
+"""
+    result = kroniam("shell", "--command", code, KRONIAM_DATA_DIR=str(data))
+    assert result.returncode == 0, result.stderr
+
+
 def test_people_and_roles_with_the_keyboard(chrome: Browser, tmp_path: Path) -> None:
     data = {"KRONIAM_DATA_DIR": str(tmp_path)}
     assert migrate(**data).returncode == 0
@@ -191,7 +206,17 @@ def test_people_and_roles_with_the_keyboard(chrome: Browser, tmp_path: Path) -> 
             password=PASSWORD + " luis",
         )
         other.keyboard.press("Enter")
-        expect(other.get_by_role("heading", level=1)).to_have_text("Has iniciado sesión")
+        expect(other.get_by_role("heading", level=1)).to_have_text("Tu cuenta")
+        expect(other.get_by_text("esta sesión")).to_be_visible()
+        assert_accessible(other, tmp_path)
+        tab_to(other, "Cambiar contraseña")
+        other.keyboard.press("Enter")
+        other.wait_for_url("**/password/")
+        assert_accessible(other, tmp_path)
+        changed = PASSWORD + " cambiada"
+        fill(other, current=PASSWORD + " luis", password=changed, password_again=changed)
+        other.keyboard.press("Enter")
+        expect(other.get_by_text("Se han cerrado tus otras sesiones")).to_be_visible()
 
         # Rol
         tab_to(page, "Ver la ficha")
@@ -206,6 +231,19 @@ def test_people_and_roles_with_the_keyboard(chrome: Browser, tmp_path: Path) -> 
         other.goto(f"{origin}/console/people/")
         expect(other.get_by_role("heading", level=1)).to_have_text("Personas")
         expect(other.get_by_text("Añadir persona")).to_have_count(0)
+
+        # Pasado un rato, pide la contraseña y termina lo que se había pedido
+        age_sessions(tmp_path)
+        tab_to(page, "Retirar")
+        page.keyboard.press("Enter")
+        expect(page.get_by_role("heading", level=1)).to_have_text("Confirma que eres tú")
+        assert_accessible(page, tmp_path)
+        fill(page, confirm_password=PASSWORD)
+        page.keyboard.press("Enter")
+        expect(page.get_by_text("Rol retirado")).to_be_visible()
+        other.reload()
+        expect(other.get_by_text("Página no encontrada")).to_be_visible()
+        other_problems.clear()  # El 404 esperado.
 
         # Suspender cierra su sesión
         tab_to(page, "Suspender")

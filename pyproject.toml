@@ -38,6 +38,7 @@ dev = [
 # Listas de permitidos: nada ajeno al producto entra en los paquetes.
 [tool.hatch.build.targets.wheel]
 packages = [
+    "account_portal",
     "accounts",
     "audit",
     "authorization",
@@ -50,6 +51,7 @@ packages = [
 
 [tool.hatch.build.targets.sdist]
 only-include = [
+    "account_portal",
     "accounts",
     "audit",
     "authorization",

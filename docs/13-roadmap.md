@@ -22,7 +22,7 @@ flowchart LR
 |---|---|---|---|
 | E0 | Leer y ejecutar este plan | — | hecho |
 | E1 | Instalar, crear el administrador, entrar, reiniciar y restaurar | 0.1 | 1 pendiente de 77 |
-| E2 | Gestionar personas y roles que se aplican en el servidor | 0.2 | 16 pendientes de 47 |
+| E2 | Gestionar personas y roles que se aplican en el servidor | 0.2 | 8 pendientes de 47 |
 | E3 | Usar KronIAM como inicio de sesión de otra aplicación | 0.3 | 59 |
 | E4 | Activar correo, MFA y Google desde la consola | 0.4 → 1.0 | 58 |
 | E5 | Separar organizaciones y delegar su administración | 1.1 | 31 |
@@ -43,12 +43,11 @@ flowchart LR
 
 ## Bloques hasta la versión 1.0
 
-Se trabaja por bloques desde el 2026-12-20. Las 28 tareas pendientes (134 puntos) caben en 12 bloques, en este orden y sin romper dependencias. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
+Se trabaja por bloques desde el 2026-12-20. Las 26 tareas pendientes (126 puntos) caben en 11 bloques, en este orden y sin romper dependencias. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
 
 | Bloque | Etapa | Entrega | Tareas | Puntos |
 |---|---|---|---|---|
 | 5 | E1 | Prueba con personas; la organiza el propietario y no bloquea lo demás | T1-16 | 1 |
-| 8 | E2 | Sesiones y panel personal | T2-05, T2-06 | 8 |
 | 9 | E2 | API y consulta de auditoría | T2-08, T2-10 | 8 |
 | 10 | E3 | Prueba de DOT | T3-01 | 5 |
 | 11 | E3 | Aplicaciones y autorización | T3-02, T3-03, T3-04 | 18 |
@@ -79,9 +78,7 @@ E5 a E8 se agruparán al llegar: dependen de lo que se aprenda antes, y E8 se el
 
 | ID | Tarea y resultado | Depende | Componentes | Criterios de aceptación | Est. |
 |---|---|---|---|---|---|
-| T2-05 | Sesiones visibles y revocables | — | accounts | Revocar surte efecto en la siguiente petición; las operaciones sensibles, como conceder roles o dar de baja, piden autenticarse de nuevo pasados 10 minutos | 5 |
-| T2-06 | Panel personal | T2-05 | account_portal | Cambiar datos y contraseña; cerrar otras sesiones; un usuario normal no ve la consola | 3 |
-| T2-08 | Consulta y retención de auditoría; `maintenance run`, que también llama a `core.limits.purge` | — | audit | Filtros por actor y fecha; retención aplicada; acceso solo con rol | 3 |
+| T2-08 | Consulta y retención de auditoría; `maintenance run`, que también llama a `core.limits.purge` y borra las sesiones caducadas | — | audit | Filtros por actor y fecha; retención aplicada; acceso solo con rol | 3 |
 | T2-10 | API v1, OpenAPI, Swagger UI y ReDoc | — | api | Esquema válido y versionado; activos locales; exige sesión con rol | 5 |
 
 ## E3. Proveedor OIDC y primera integración

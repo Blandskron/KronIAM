@@ -33,7 +33,7 @@ La primera orden pone la copia en el volumen; la segunda pide su contraseña y r
 Primero la base y después las claves. **Hacen falta ambas.**
 
 ```bash
-docker exec kroniam-db pg_dump -U postgres -Fc -f /tmp/kroniam.dump --exclude-table-data=django_session --exclude-table-data=accounts_passwordlink kroniam
+docker exec kroniam-db pg_dump -U postgres -Fc -f /tmp/kroniam.dump --exclude-table-data=django_session --exclude-table-data=accounts_usersession --exclude-table-data=accounts_passwordlink kroniam
 docker cp kroniam-db:/tmp/kroniam.dump .
 docker cp kroniam:/data/keys .
 docker cp kroniam:/data/instance.json .

@@ -23,6 +23,12 @@ Nadie puede conceder ni retirar un rol con permisos que no tiene. El último pro
 
 Un propietario nuevo ve toda la consola, pero no Django Admin, que queda para quien instaló la instancia o la recuperó desde el servidor.
 
+## Sesiones y contraseña
+
+Cada persona cambia su nombre y su contraseña en **Tu cuenta** (`/account/`), donde también ve y cierra sus sesiones. Desde su ficha, un propietario puede cerrarlas todas.
+
+La consola vuelve a pedirte la contraseña tras 30 minutos sin usarla, y antes de repartir roles, crear enlaces o dar de baja si hace más de 10 minutos que la escribiste. El correo todavía no se puede cambiar.
+
 ## Suspender o dar de baja
 
 - **Suspender** cierra sus sesiones y le impide entrar. Es reversible y conserva sus roles.

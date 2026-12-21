@@ -96,7 +96,7 @@ def test_new_person_sets_a_password_and_logs_in_without_roles(owner_client: Clie
     assert visitor.post(link, FORM)["Location"] == "/login/"
     assert visitor.get(link).status_code == 404
     assert visitor.post("/login/", credentials)["Location"] == "/"
-    assert "Has iniciado sesión" in text(visitor.get("/"))
+    assert "Tu cuenta" in text(visitor.get("/", follow=True))
     assert visitor.get("/console/").status_code == 404
     assert actions(luis) == [
         *("user.created", "password.link_issued"),
@@ -130,13 +130,13 @@ def test_nobody_registers_on_their_own(client: Client, owner: User) -> None:
 def test_suspending_closes_sessions_for_good(owner_client: Client, luis: User) -> None:
     session = Client()
     session.post("/login/", {"email": luis.email, "password": PASSWORD})
-    assert session.get("/").status_code == 200
+    assert session.get("/account/").status_code == 200
     token, _ = people.issue_link(User.objects.get(email="ana@x.org"), luis)
 
     page = owner_client.post(url(luis, "suspend/"), follow=True)
 
     assert "Cuenta suspendida" in text(page)
-    assert session.get("/").status_code == 302
+    assert session.get("/account/").status_code == 302
     assert Session.objects.count() == 1
     assert Client().get(f"/recover/{token}/").status_code == 404
     login = {"email": luis.email, "password": PASSWORD}
@@ -144,7 +144,7 @@ def test_suspending_closes_sessions_for_good(owner_client: Client, luis: User) -
 
     # Volver no resucita la sesión ni el enlace.
     assert "Cuenta reactivada" in text(owner_client.post(url(luis, "reactivate/"), follow=True))
-    assert session.get("/").status_code == 302
+    assert session.get("/account/").status_code == 302
     assert Client().get(f"/recover/{token}/").status_code == 404
     assert Client().post("/login/", login).status_code == 302
 
@@ -378,7 +378,7 @@ def test_last_owner_is_never_lost(owner_client: Client, owner: User, luis: User)
     page = owner_client.post(url(owner, last), follow=True)
     # Ya no ve la consola, y no recibe un error.
     assert page.status_code == 200
-    assert "Has iniciado sesión" in text(page)
+    assert "Tu cuenta" in text(page)
     assert is_platform_owner(luis)
     assert not is_platform_owner(owner)
 

@@ -15,7 +15,8 @@ from django.db.models import Q, QuerySet
 from django.utils import timezone
 
 from accounts.models import PasswordLink, User
-from accounts.services import close_sessions, issue_password_link
+from accounts.services import issue_password_link
+from accounts.sessions import close_sessions
 from audit.services import Actor, record
 from authorization.catalog import PLATFORM_OWNER, SYSTEM_ROLES, Permission, SystemRole
 from authorization.models import Role, RoleAssignment, Scope
@@ -116,6 +117,15 @@ def issue_link(actor: User, person: User) -> tuple[str, datetime]:
     with _changing(actor, Permission.USERS_MANAGE):
         user = _current(person, Status.INVITED, Status.ACTIVE)
         return issue_password_link(user, LINK_LIFETIME, Actor.user(actor.pk))
+
+
+def revoke_sessions(actor: User, person: User) -> None:
+    """Cierra todas las sesiones de otra persona, que puede volver a entrar."""
+    with _changing(actor, Permission.USERS_MANAGE):
+        _refuse_own_account(actor, person)
+        if closed := close_sessions(person):
+            by = Actor.user(actor.pk)
+            record("session.revoked", actor=by, subject_id=person.pk, metadata={"count": closed})
 
 
 def suspend(actor: User, person: User) -> None:

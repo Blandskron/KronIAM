@@ -15,7 +15,7 @@ from core.access import session_required
 def root(request: HttpRequest) -> HttpResponse:
     if is_allowed(request.user, Permission.SYSTEM_READ):
         return redirect("console")
-    return render(request, "console/welcome.html")
+    return redirect("account")
 
 
 @permission_required(Permission.SYSTEM_READ)
