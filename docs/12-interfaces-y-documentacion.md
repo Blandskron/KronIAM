@@ -60,6 +60,32 @@ Teclado completo, foco visible, errores asociados a su campo, contraste AA, resp
 - Cada endpoint declara su acceso; uno sin clasificar rompe la suite, idea tomada de `auth-1`.
 - **OAuth/OIDC se documenta aparte**: son protocolos estándar, no parte del CRUD, y Swagger no los explica bien.
 
+## Contrato de introspección
+
+Estado: `IMPLEMENTADO` en T3-05 y T3-06 ([services.py](../oidc/services.py), [test_tokens.py](../tests/test_tokens.py)). T5-07 completa la organización.
+
+Quien pregunta se identifica con el identificador y el secreto de un cliente confidencial de la aplicación destinataria. Petición `POST` con `token`, según RFC 7662.
+
+| Campo | Contenido |
+|---|---|
+| `active` | `false`, sin nada más, si el token caducó, se revocó, es de otra audiencia o su usuario, cliente u organización no están activos |
+| `iss` | La URL pública |
+| `sub` | UUID del usuario, o identificador del cliente si no hay usuario |
+| `aud` | Recursos registrados para los que vale |
+| `client_id`, `scope`, `exp` | Los del token |
+| `organization` | UUID de la organización de ese acceso. Hasta T5-07, la de por defecto si la persona entra por ella, y si no la más antigua por la que entra |
+| `roles` | Códigos de los roles del usuario **en la aplicación de `aud` y esa organización**. Se calculan al preguntar |
+
+Nunca incluye correo, roles de otra aplicación ni roles de plataforma.
+
+**Varios servicios por petición.** Cada servicio valida el token que recibe y puede guardar la respuesta un máximo de 60 s y nunca más allá de `exp`, con el SHA-256 del token como clave. Ese es el retraso con que notará una suspensión. Las respuestas `active: false` no hace falta guardarlas. Los servicios de una misma aplicación comparten audiencia; si deben aislarse entre sí, son aplicaciones distintas.
+
+**Cómo se pide.** La aplicación pide `resource` con su identificador de recurso al autorizar o al canjear; solo admite el suyo. Sin él, el token sirve para `userinfo` pero ninguna API lo acepta. Un token de renovación o desconocido responde `active: false`. Sin identificarse, o con un cliente sin secreto, la respuesta es 401.
+
+**Latencia medida** el 2026-12-21: mediana de 15 ms por consulta en SQLite y en PostgreSQL 18, con el servidor de pruebas de Django en un portátil, sin red ni TLS; como mucho seis consultas a la base ([test_tokens.py](../tests/test_tokens.py)). No incluye la red ni un servidor de producción: T3-08 lo medirá de extremo a extremo.
+
+**Access token JWT (RFC 9068).** Sigue fuera ([ADR-05](06-decisiones.md#adr-05)): la latencia medida no lo justifica.
+
 ## Documentación del producto
 
 | Documento | Público | Etapa |

@@ -1,6 +1,6 @@
 # 08. Seguridad y límites de confianza
 
-Estado: `PROPUESTA`. Las pruebas de cada control están en [15](15-pruebas-y-compatibilidad.md).
+Estado: los controles de E1 a E3 están implementados, con sus pruebas enlazadas en [ESTADO](ESTADO.md#hecho); los de E4 en adelante son `PROPUESTA`. Las pruebas de cada control están en [15](15-pruebas-y-compatibilidad.md).
 
 ## Límites de confianza
 
@@ -100,6 +100,21 @@ Permitir vinculación automática con un proveedor concreto es una decisión exp
 | Guías y documentación de protocolo | Swagger UI, ReDoc y el esquema de la instancia |
 | `/health/live`, `/health/ready` sin detalle | Detalle de estado y versión |
 | Página de acceso | Auditoría, configuración, métricas |
+
+## Clave comprometida de las referencias
+
+| Hecho | Detalle |
+|---|---|
+| Archivos versionados | `fastapi-gateway/app/keys/jwt_private.pem` y `fastapi-gateway/keys/jwt_private.pem`, en la demostración Identity Bridge del commit `9443bb1` |
+| Relación | Son **la misma clave** (mismo SHA-256, prefijo `94e8f6da`) |
+| Exposición | Está en el historial del repositorio remoto: se considera **comprometida** |
+| Uso real | No confirmado; nada en el repositorio lo demuestra |
+
+- Material de ejemplo. No se usará para firmar nada en KronIAM.
+- El contexto de construcción es una lista de permitidos que solo incluye el producto ([imagen](09-imagen-y-operacion.md#contexto-de-construcción)); T1-13 lo comprueba en cada imagen.
+- Si el propietario confirma que algún despliegue la usó: generar un par nuevo, desplegar la pública nueva junto a la antigua, firmar con la nueva, retirar la antigua al caducar los tokens, invalidar sesiones y registrar la fecha. Borrarla del árbol **no** la revoca.
+
+**Hallazgo adicional:** en este equipo existían, ignorados por Git, otro par de claves en `auth-1/keys/` y una base vacía. Nunca se mostró su contenido. El propietario confirmó que no se usaban y se borraron el 2026-12-20.
 
 ## Antes de publicar una versión
 

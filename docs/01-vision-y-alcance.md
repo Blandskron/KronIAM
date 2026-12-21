@@ -4,7 +4,7 @@
 
 KronIAM será un proveedor de identidad y acceso (IAM/CIAM) de código abierto, hecho en Django, autohospedable y distribuido como imagen de contenedor. Una organización lo instala, crea su administrador desde el navegador, registra aplicaciones y activa solo las capacidades que necesita.
 
-Hoy **no hay producto utilizable**: el repositorio contiene esta planificación y los cimientos del código ([estado](ESTADO.md)). Los siete proyectos de referencia ya se retiraron ([inventario](02-inventario-referencias.md)).
+Hoy hay una imagen de desarrollo para probar e integrar, no para producción ([estado](ESTADO.md)). Los siete proyectos de referencia se retiraron el 2026-12-20; siguen en el commit `9443bb1`.
 
 ## Recorrido objetivo
 
@@ -51,6 +51,21 @@ Los consumidores pueden usar cualquier lenguaje o framework. **Ninguno necesita 
 | Consola, panel personal, Django Admin técnico | Gateway de API: el patrón de Identity Bridge es una opción del consumidor |
 | Capacidades opcionales: correo, MFA, social, organizaciones, agentes | Directorio de red (LDAP/Kerberos), gestión de dispositivos y PAM |
 | Emisión de identidad para agentes y servidores MCP/A2A | Ejecutar o alojar modelos de IA |
+
+### Ideas de otros productos que se aplazan o se excluyen
+
+De la comparación con 50 productos (commit `9443bb1`, solo su documentación) se adoptaron ya un contenedor con volumen, el código de instalación, consola y cuenta separadas, OIDC como contrato, la organización por defecto y la audiencia por recurso. Queda:
+
+| Idea | Referencia | Decisión |
+|---|---|---|
+| Quickstart por framework con valores rellenados | Clerk, SuperTokens | T3-08 y T3-09 |
+| Asistente de proveedor con prueba | WorkOS | T4-06 |
+| Agente como tipo de identidad; servidor de autorización MCP | Entra Agent ID, Keycloak | E6 |
+| Enlace temporal para el TI del cliente | WorkOS | Diferida a E5 y E8 |
+| Bóveda de tokens de terceros; permisos por relación; políticas como código; identidad de carga sin secreto | Descope, OpenFGA, Cerbos, SPIFFE | Diferidas, sin tarea |
+| Editor visual de flujos; varios servicios separados; funciones de seguridad de pago | authentik, Ory, SuperTokens | Excluidas |
+
+Antes de afirmar en público «KronIAM tiene X y otro no», hay que leer a fondo ese aspecto del otro producto.
 
 ## Límites que no se deben ocultar
 

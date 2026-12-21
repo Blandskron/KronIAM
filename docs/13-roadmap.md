@@ -34,17 +34,6 @@ flowchart LR
 
 E9 no va al final: se reparte entre las demás ([bloques 22 a 24](#bloques-hasta-la-versión-10)).
 
-### Cambios respecto a la hipótesis inicial
-
-| Cambio | Motivo |
-|---|---|
-| La primera aplicación integrada pasa de E2 a E3 | [ADR-14](06-decisiones.md#adr-14): evita un contrato propio desechable |
-| Copia, restauración y SBOM bajan de E8 a E1 | [ADR-15](06-decisiones.md#adr-15) |
-| Organización por defecto y aislamiento en E1-E2, interfaz en E5 | Seguridad estructural antes que función |
-| Seis tareas de E5 pasan delante de E4 (2026-12-21) | Un consumidor con varias organizaciones las necesita, y fijan el contrato del token ([18](18-sistemas-consumidores.md#versiones-de-la-imagen)) |
-| E9, evolución visual, en tres entregas intercaladas (2026-12-21) | Rehacer pantallas una vez y no dos, sin retrasar la 0.3 ([19](19-evolucion-visual.md#orden-y-coste)) |
-| E5 y E6 pueden intercambiarse | E6 necesita E3, no varias organizaciones |
-
 **Regla de salida común:** suite verde en SQLite y PostgreSQL, sin regresiones, documentación y [estado](ESTADO.md) actualizados y recorrido demostrado con la imagen, no solo en desarrollo.
 
 ## Bloques hasta la versión 1.0
@@ -66,31 +55,43 @@ Se trabaja por bloques desde el 2026-12-20. Las 31 tareas pendientes (147 puntos
 | 21 | E4 | Otros proveedores, datos y migración | T4-07, T4-09, T4-10 | 15 | `0.6.0` |
 | 24 | E9 | Verificación visual y accesible | T9-06 | 5 | — |
 
-Publicar cada versión exige autorización del propietario. El resto de E5 y E6 a E8 se agruparán al llegar: dependen de lo que se aprenda antes, y E8 se elige por demanda.
+### Versiones de la imagen
+
+| Versión | Bloques | Qué puede hacer el consumidor |
+|---|---|---|
+| `0.3.0.dev1`, publicada | 11 a 13 | Empezar a integrar: inicio de sesión, tokens, roles, registro por terminal y red interna |
+| `0.3.0` | 14 y 15 | Integrar con ejemplos y conformidad publicada, en `amd64` y `arm64` |
+| `0.4.0` | 22, 16 y 17 | Varias organizaciones, organización activa en el token y directorio de miembros |
+| `0.5.0` | 23, 18 y 19 | Correo, recuperación, registro opcional, Google e importación de cuentas |
+| `0.6.0` | 20 y 21 | MFA, passkeys, otros proveedores, exportación y paso a PostgreSQL |
+| `1.0.0` | 24 | [Condiciones del roadmap](#e4-capacidades-progresivas-y-versión-10) |
+| `1.2.0` | E6 | Servidores MCP |
+
+- Publicar cada una exige autorización. Las estables, además, licencia (P-01).
+- **Las versiones `dev` son para integrar, no para producción:** hasta `0.3.0` el contrato puede cambiar.
+- **Cambio de orden:** seis tareas de E5 pasan delante de E4. Dependen de E3, no del correo, y añadir la organización al token después cambiaría el contrato a quien ya se hubiera integrado. Coste: MFA y passkeys llegan más tarde.
+
+El resto de E5 y E6 a E8 se agruparán al llegar: dependen de lo que se aprenda antes, y E8 se elige por demanda.
 
 ## E1. Arranque
 
-- **Objetivo observable:** una persona con Docker instala, crea su cuenta y entra en la consola; tras reiniciar, todo sigue ahí.
-- **Excluye:** alta de más usuarios, OIDC, correo, MFA, publicación de la imagen.
-- **Depende de:** nada. P-01 y P-02 bloquean publicar, no construir.
-- **Detalle completo:** [backlog del primer hito](14-backlog-hito-1.md).
-- **Riesgos:** servidor web sin soporte declarado en Python 3.14 (se prueba en T1-12, con alternativa); cambios del sistema de diseño alfa (capa propia).
+Hecha salvo T1-16, que organiza el propietario y no es código. Lo demás de E1 y toda E2 están en [ESTADO](ESTADO.md#hecho).
 
-## E2. Identidad local, roles y permisos
-
-- **Objetivo observable:** el propietario crea a Ana y a Luis con roles distintos; cada uno ve solo lo suyo, también si llama a la API directamente. Suspender a Luis cierra su sesión.
-- **Excluye:** interfaz de varias organizaciones, correo, roles de aplicación externa.
-- **Depende de:** E1.
-- **Documentación:** conceptos de roles, API v1.
-
-Todas sus tareas están hechas; la evidencia, en [ESTADO](ESTADO.md#hecho). La API v1 es de solo lectura hasta que haya tokens ([12](12-interfaces-y-documentacion.md#api)).
+### T1-16 · Prueba con personas (1 punto)
+- **Problema:** las promesas de tiempo y de sencillez necesitan personas, no solo pruebas automáticas.
+- **Hecho:** recorrido en Chrome en ambos motores, [informe de M1 a M3](15-pruebas-y-compatibilidad.md#resultados-de-e1) y [guías](guias/instalar.md).
+- **Falta:** lo organiza el propietario; no es código.
+- **Criterios de aceptación:**
+  - M4 con al menos 3 personas que no participaron en el desarrollo, anotado en el informe.
+  - Una de ellas completa la guía sin ayuda.
+  - Si no se cumple el objetivo, se publica el dato y se revisan la guía o el objetivo.
 
 ## E3. Proveedor OIDC y primera integración
 
 - **Objetivo observable:** una aplicación Django ajena inicia sesión con KronIAM usando una biblioteca estándar, recibe sus roles y pierde el acceso al suspender al usuario.
 - **Excluye:** registro dinámico, access token JWT, proveedores externos.
 - **Depende de:** E2.
-- **Riesgos:** [carencias de DOT](17-prueba-dot.md#carencias-y-dónde-se-cierran), repartidas entre las tareas y parte de sus criterios; issuer distinto entre contenedores (T3-08).
+- **Riesgos:** que una biblioteca OIDC de terceros rechace el descubrimiento leído por la dirección interna (T3-08, [ADR-16](06-decisiones.md#adr-16)).
 - **Documentación:** protocolo, producción y cuatro quickstarts.
 
 T3-01 a T3-07, T3-10, T3-12 y T3-13 están hechas; la evidencia, en [ESTADO](ESTADO.md#hecho).

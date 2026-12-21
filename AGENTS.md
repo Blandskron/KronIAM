@@ -5,7 +5,7 @@ KronIAM está en desarrollo. Empieza por [docs/ESTADO.md](docs/ESTADO.md); el í
 ## Qué es producto y qué no
 
 - **Producto:** los módulos de la raíz (`core/`, `audit/`, `accounts/`, `account_portal/`, `api/`, `organizations/`, `authorization/`, `applications/`, `oidc/`, `installation/`, `console/`), `config/`, `deploy/`, `Dockerfile`, `tests/` y `docs/`.
-- **Referencias:** se retiraron del árbol el 2026-12-20. Lo aprendido está en [docs/02-inventario-referencias.md](docs/02-inventario-referencias.md) y el código, en el commit `9443bb1`. No se reincorporan ni se importan.
+- **Referencias:** se retiraron del árbol el 2026-12-20; su código está en el commit `9443bb1`. No se reincorporan ni se importan. Lo que sigue vigente de ellas está en [decisiones](docs/06-decisiones.md#pendientes-del-propietario) (licencia) y [seguridad](docs/08-seguridad.md#clave-comprometida-de-las-referencias) (clave comprometida).
 
 ## Trabajo
 

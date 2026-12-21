@@ -1,6 +1,6 @@
 # 15. Pruebas y compatibilidad
 
-Estado: `PROPUESTA`. Existen las pruebas de lo ya [hecho](ESTADO.md#hecho).
+Estado: existen las pruebas de lo ya [hecho](ESTADO.md#hecho); lo demás es `PROPUESTA`.
 
 ## Tipos de evidencia
 
@@ -92,12 +92,25 @@ Solo pasa a "Probado" con enlace a su ejecución.
 | PostgreSQL | 19 y 18, las dos últimas al empezar el proyecto | Código actual probado en 18.3; en 18 y 19 por la CI hasta T1-14 |
 | Arquitectura | `linux/amd64` | Imagen [probada en la CI](https://github.com/Blandskron/KronIAM/actions/runs/50723407116) |
 | Arquitectura | `linux/arm64` | Imagen [probada en la CI](https://github.com/Blandskron/KronIAM/actions/runs/50723407116) en un equipo nativo, sin las guías en Chrome. No publicada |
-| DOT | 3.4.2 | [Probado](17-prueba-dot.md) con Django 5.2.20 y 6.0, Python 3.14, SQLite y PostgreSQL 18.3. Aún no es parte del producto |
+| DOT | 3.4.2 | En el producto desde T3-02, con Django 5.2.20 y 6.0, Python 3.14, SQLite y PostgreSQL 18.3 ([ADR-03](06-decisiones.md#adr-03)) |
 | allauth | 65.23.2 | Declara Django 4.2-6.1 y Python 3.11-3.15 |
 | Agnara | 1.0.4 | Metadatos compatibles; sin integrar |
 | MCP | 2026-07-28 | Especificación leída |
 | A2A | 1.0 | Especificación leída, subconjunto definido |
 | Navegadores | Dos últimas versiones de Chrome, Firefox, Safari y Edge | Chrome actual, probado; Firefox y WebKit, T9-06 |
+
+## Especificaciones de referencia
+
+| Especificación | Estado al consultar | Uso |
+|---|---|---|
+| [MCP 2026-07-28, autorización](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) | Vigente | E6 |
+| [A2A 1.0](https://a2a-protocol.org/latest/specification/) | Vigente | E7 |
+| [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html) | Publicada (BCP) | E3 |
+| OAuth 2.1 | **Borrador** | Solo orientación |
+| [CIMD](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/) | **Borrador** | E6, experimental |
+| [ID-JAG](https://datatracker.ietf.org/doc/draft-ietf-oauth-identity-assertion-authz-grant/) | **Borrador 06** | Vigilar |
+| [RFC 8707](https://www.rfc-editor.org/rfc/rfc8707.html), [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728.html) | Publicadas | E3 y E6 |
+| [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html), [OWASP contraseñas](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) | Publicadas | E1 |
 
 ## Afirmaciones públicas
 

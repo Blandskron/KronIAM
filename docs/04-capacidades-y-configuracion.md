@@ -70,7 +70,7 @@ Todas nacen **desactivadas**.
 | SSO SAML | Federación | O | Biblioteca XML y binarios | Igual | Igual | Imagen mayor | Firmas XML | E8 |
 | SCIM | Federación | O | Token por organización | Alta y baja automáticas | Deja de sincronizar | No | Bajas masivas | E8 |
 | Cuentas de servicio | Máquinas | O, A | OAuth | `client_credentials` | Revoca sus tokens | No | Secretos largos | E6 |
-| Autenticación de cliente asimétrica (`private_key_jwt`) | Máquinas | A | Soporte de la biblioteca | Sin secreto compartido | — | Por confirmar | [DOT 3.4.2 no lo trae](17-prueba-dot.md#lo-que-no-trae) | E6 |
+| Autenticación de cliente asimétrica (`private_key_jwt`) | Máquinas | A | Soporte de la biblioteca | Sin secreto compartido | — | Por confirmar | [DOT 3.4.2 no lo trae](06-decisiones.md#adr-03) | E6 |
 | Claves de API | Máquinas | O, A | Cuentas de servicio | Clave con prefijo, caducidad y alcance | Revoca todas | No | Fugas en repositorios | E6 |
 | Identidades de agente | Agentes | O | Cuentas de servicio | Agente con responsable | Suspende agentes | No | Agente huérfano | E6 |
 | Autorización para MCP | Agentes | I, A | Audiencias | Metadatos y CIMD | Clientes MCP dejan de renovar | No | SSRF al leer metadatos | E6 |

@@ -36,7 +36,10 @@ Todas están **aceptadas para planificar** y son reversibles hasta implementarse
 
 - **Porque** la especificación MCP obliga al cliente a enviar `resource` y al servidor a comprobar la audiencia. Añadirlo por cuenta propia sería escribir protocolo.
 - **Atención:** en 3.4 los ajustes `COMPLIANT_BCP_RFC9700_*` valen `False`. KronIAM los fija a `True` y una prueba lo comprueba.
-- **Confirmada** el 2026-12-21 con la [prueba de DOT](17-prueba-dot.md) en los dos motores. Siete carencias se cerraron heredando de sus clases; otras siete quedan asignadas a su tarea y ninguna parece exigir bifurcarlo.
+- **Confirmada** el 2026-12-21 con una prueba de 56 casos en los dos motores (commit `b119fae`). Sus 16 carencias en 3.4.2 se cerraron en T3-02 a T3-10 heredando de sus clases, sin bifurcarlo.
+- **No trae:** `private_key_jwt` (afecta a T6-02), intercambio de tokens (RFC 8693) ni access token JWT, que v1 no usa ([ADR-05](#adr-05)).
+- **Al actualizar a DOT 4.0** hay que repetir esa prueba: cambia los ajustes RFC 9700 a `True`.
+- **Secretos de cliente:** los genera KronIAM con 128 caracteres aleatorios y se guardan con el PBKDF2 de Django de una iteración ([hashers.py](../applications/hashers.py)). Argon2id costaba 40 ms por introspección y protege contraseñas que se pueden adivinar; estos no.
 - **En uso** desde T3-02. De DOT se usan sus modelos, su validador y su enlace con `oauthlib`; las vistas y la lista de flujos son propias, porque las suyas ofrecen más de lo que KronIAM admite ([server.py](../oidc/server.py), [views.py](../oidc/views.py)).
 - **Revisar si** cerrar una carencia exige bifurcar DOT, o si `allauth.idp` documenta RFC 8707. El módulo `oidc` aísla la biblioteca para poder cambiarla.
 
@@ -56,7 +59,7 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 - **Porque** la revocación surte efecto en la siguiente introspección, no se filtran datos del usuario y se evitan claims pesados como los de `Auth`.
 - **Coste:** cada API consulta a KronIAM o guarda el resultado poco tiempo. El retraso de revocación es ese tiempo de caché.
 - **Descartado para v1:** access token JWT (RFC 9068). Se valida sin conexión, pero sigue valiendo tras revocarlo hasta caducar.
-- **Medida** en T3-06: unos 15 ms por introspección en el servidor ([contrato](18-sistemas-consumidores.md#contrato-de-introspección)).
+- **Medida** en T3-06: unos 15 ms por introspección en el servidor ([contrato](12-interfaces-y-documentacion.md#contrato-de-introspección)).
 - **Revisar si** un consumidor real no puede usar introspección o la latencia de extremo a extremo (T3-08) es un problema.
 
 ## ADR-06
@@ -159,11 +162,25 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 - **Descartado:** depender del paquete npm al construir, que añade Node a la cadena de suministro; un sistema propio; editar la copia.
 - **Revisar si** KDS se abandona o rompe la compatibilidad sin alternativa: la copia seguiría funcionando y se mantendría desde la capa propia.
 
+## ADR-19
+
+**Lo que piden los sistemas consumidores**, decidido el 2026-12-21 al planificar su integración.
+
+| Tema | Decisión | Consecuencia |
+|---|---|---|
+| Aplicación usada por varias organizaciones | La aplicación pertenece a una organización y se **habilita** para otras. Un rol de aplicación se asigna a un usuario en una organización | Una persona puede ser editora en una y lectora en otra |
+| Quién lee el directorio | El propio cliente de la aplicación, con `client_credentials` y audiencia de KronIAM | No espera a las cuentas de servicio de E6 |
+| Alcance del directorio | Solo miembros de organizaciones que tienen habilitada esa aplicación, y solo si el propietario le concede `kroniam:members:read` | Una aplicación no puede listar la instancia |
+| Contraseñas importadas | No se importan. La cuenta entra sin contraseña y su dueño la fija con un enlace de un uso | Nadie pierde su cuenta, pero todos fijan contraseña una vez. Evita admitir hashes y contraseñas por debajo de la política actual |
+| Identificador importado | KronIAM asigna el `sub` y devuelve la correspondencia. Repetir con la misma pareja de origen e identificador devuelve el mismo `sub` | El consumidor guarda la correspondencia |
+
+- **Porque** fijan el contrato del token antes de que alguien se integre: cambiarlo después rompería a ese consumidor.
+
 ## Pendientes del propietario
 
 | ID | Decisión | Recomendación | Bloquea |
 |---|---|---|---|
-| P-01 | Licencia del repositorio | Apache-2.0: concesión expresa de patentes, y es la de Agnara | Publicar `0.3.0` y las siguientes estables; copiar código de referencias sin licencia |
+| P-01 | Licencia del repositorio | Apache-2.0: concesión expresa de patentes, y es la de Agnara | Publicar `0.3.0` y las siguientes estables. Mientras siga abierta, de las referencias sin licencia del commit `9443bb1` no se copia código: se reescribe a partir de la idea |
 | P-02 | Registro y nombre de la imagen | Docker Hub, `blandskron/kroniam`: el propietario publicó ahí la primera imagen el 2026-12-21. Falta decidir si también GHCR | Nada |
 | P-03 | ¿Se usó alguna vez la clave de Identity Bridge? | Tratarla como comprometida | Nada del producto |
 | P-04 | Logotipo de BLANDSKRON. El propietario entregó el 2026-12-21 [dos variantes en WebP](19-evolucion-visual.md#logotipo-recibido) y pidió incorporarlo a KronIAM | Entregar el original en SVG y confirmar que el símbolo del círculo sirve de icono. La marca queda fuera de la licencia del código | El icono de pestaña de T9-01; el resto, no |
