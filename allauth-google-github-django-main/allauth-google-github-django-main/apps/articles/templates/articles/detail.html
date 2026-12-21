@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block content %}
+    <div class="card">
+        <h1 style="font-size: 2.5rem; margin-bottom: 0.5rem;">{{ article.title }}</h1>
+        <div style="color: var(--gray); margin-bottom: 2rem;">
+            Publicado por <strong>{{ article.author.username }}</strong> el {{ article.created_at|date:"d de F, Y" }}
+        </div>
+        <div style="font-size: 1.1rem; line-height: 1.8;">
+            {{ article.content|linebreaks }}
+        </div>
+        
+        <div style="margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #eee; display: flex; align-items: center; gap: 15px;">
+            <form action="{% url 'toggle_like' article.pk %}" method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn {% if user_has_liked %}btn-primary{% else %}btn-social{% endif %}" style="margin: 0; border-radius: 20px;">
+                    ❤️ {{ article.likes.count }} Likes
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Comentarios ({{ article.comments.count }})</h3>
+        {% if user.is_authenticated %}
+            <form action="{% url 'add_comment' article.pk %}" method="post" style="margin-bottom: 2rem;">
+                {% csrf_token %}
+                <textarea name="text" placeholder="Escribe un comentario..." required></textarea>
+                <button type="submit" class="btn btn-primary">Publicar comentario</button>
+            </form>
+        {% else %}
+            <p style="background: var(--light); padding: 1rem; border-radius: 8px;">
+                <a href="{% url 'account_login' %}">Inicia sesión</a> para participar en la conversación.
+            </p>
+        {% endif %}
+
+        {% for comment in article.comments.all %}
+            <div style="display: flex; gap: 15px; margin-bottom: 1.5rem;">
+                <div class="avatar-circle" style="width: 35px; height: 35px; flex-shrink: 0;">
+                    {{ comment.author.username|slice:":1"|upper }}
+                </div>
+                <div>
+                    <div style="font-weight: bold; font-size: 0.9rem;">{{ comment.author.username }}</div>
+                    <div style="color: var(--dark);">{{ comment.text }}</div>
+                    <div style="font-size: 0.8rem; color: var(--gray);">{{ comment.created_at|timesince }} ago</div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% endblock %}

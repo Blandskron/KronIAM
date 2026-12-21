@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block content %}
+    <h1 style="margin-bottom: 2rem;">Artículos Recientes</h1>
+    <div style="display: grid; gap: 1.5rem;">
+        {% for article in articles %}
+            <div class="card" style="transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-5px)'" onmouseout="this.style.transform='translateY(0)'">
+                <h2 style="margin-top: 0;">
+                    <a href="{% url 'article_detail' article.pk %}" style="text-decoration: none; color: var(--dark);">{{ article.title }}</a>
+                </h2>
+                <p style="color: var(--gray);">{{ article.content|truncatewords:30 }}</p>
+                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem;">
+                    <span style="font-weight: 600;">Por: {{ article.author.username }}</span>
+                    <span style="color: var(--gray);">{{ article.created_at|date:"d M, Y" }}</span>
+                </div>
+            </div>
+        {% empty %}
+            <p>No hay artículos publicados aún.</p>
+        {% endfor %}
+    </div>
+{% endblock %}

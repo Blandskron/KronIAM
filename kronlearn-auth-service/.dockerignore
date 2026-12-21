@@ -1,0 +1,24 @@
+# Entorno virtual y secretos/claves locales
+venv
+.env
+keys/
+*.pem
+
+# Archivos de caché / compilados
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Archivos locales
+*.sqlite3
+*.log
+*.swp
+
+# Archivos de Django
+/static/
+media/
+
+# Configuración de IDE/Editor
+.vscode/
+.idea/

@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block content %}
+<div style="text-align: center; padding: 5rem 0;">
+    <h1 style="font-size: 6rem; color: var(--primary); margin: 0;">404</h1>
+    <h2>Oops! Página no encontrada</h2>
+    <p>Parece que el artículo o la sección que buscas no existe.</p>
+    <a href="{% url 'article_list' %}" class="btn btn-primary">Volver al inicio</a>
+</div>
+{% endblock %}

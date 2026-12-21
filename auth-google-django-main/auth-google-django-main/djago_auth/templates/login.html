@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Iniciar sesión | Django Google Auth{% endblock %}
+
+{% block content %}
+<section class="card card--centered">
+    <p class="eyebrow">Proyecto educativo Django</p>
+    <h1>Bienvenido</h1>
+    <p>Usa tu cuenta de Google para acceder al panel protegido.</p>
+    <a href="{% url 'autentication:login_with_google' %}" class="button">
+        Iniciar sesión con Google
+    </a>
+</section>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block content %}
+<div class="card" style="max-width: 500px; margin: 5rem auto; text-align: center; border-top: 5px solid var(--primary);">
+    {% if process == "connect" %}
+        <h1>Conectar {{ provider.name }}</h1>
+        <p>Estás a punto de conectar tu cuenta de Blandskron con tu perfil de <strong>{{ provider.name }}</strong>.</p>
+    {% else %}
+        <h1>Iniciar sesión con {{ provider.name }}</h1>
+        <p>Estás a punto de ingresar a Blandskron usando tu cuenta de <strong>{{ provider.name }}</strong>.</p>
+    {% endif %}
+
+    <div style="margin: 2rem 0;">
+        <div class="avatar-circle" style="width: 60px; height: 60px; margin: 0 auto; font-size: 1.5rem;">
+            {{ provider.name|slice:":1"|upper }}
+        </div>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 1rem; font-size: 1.1rem;">
+            Continuar con {{ provider.name }}
+        </button>
+    </form>
+    
+    <p style="margin-top: 1.5rem;">
+        <a href="{% url 'account_login' %}" style="color: var(--gray); text-decoration: none;">← Volver atrás</a>
+    </p>
+</div>
+{% endblock %}

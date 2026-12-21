@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card" style="max-width: 400px; margin: 4rem auto; text-align: center;">
+    <h2>¿Cerrar Sesión?</h2>
+    <p>¿Estás seguro de que quieres salir de Blandskron?</p>
+    <form method="post" action="{% url 'account_logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary">Sí, cerrar sesión</button>
+        <br><br>
+        <a href="{% url 'article_list' %}" style="color: var(--gray);">Cancelar</a>
+    </form>
+</div>
+{% endblock %}
