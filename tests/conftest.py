@@ -1,9 +1,12 @@
+from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from containers import Lab
 from django.http import HttpResponseBase
 from django.test import Client
+from playwright.sync_api import Browser, sync_playwright
 from pytest_django import Settings
 
 from accounts.models import User
@@ -44,3 +47,19 @@ def person(owner: User) -> User:
 def owner_client(client: Client, owner: User) -> Client:
     client.force_login(owner)
     return client
+
+
+@pytest.fixture
+def lab() -> Iterator[Lab]:
+    lab = Lab()
+    yield lab
+    lab.close()
+
+
+@pytest.fixture(scope="module")
+def chrome() -> Iterator[Browser]:
+    with sync_playwright() as playwright:
+        # El Chrome instalado: no descarga otro.
+        browser = playwright.chromium.launch(channel="chrome")
+        yield browser
+        browser.close()

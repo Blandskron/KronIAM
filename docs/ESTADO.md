@@ -7,13 +7,14 @@
 - E0 (inventario y diseño): **hecha**, pendiente de que el propietario la revise.
 - Producto: se instala desde el navegador o la terminal, se entra con contraseña y se ve el estado de la instancia en la consola. El acceso de administrador se recupera con `kroniam recover`. Hay una imagen de desarrollo en Docker Hub, `blandskron/kroniam:0.1.0.dev0`. Se copia y se restaura cifrada en SQLite, y con una guía en PostgreSQL. Todavía no hay gestión de personas ni aplicaciones.
 - Referencias: retiradas del árbol; siguen en el commit `9443bb1`.
-- Siguiente: **bloque 5** (T1-16, recorrido completo, medición y guías) del [roadmap](13-roadmap.md#bloques-hasta-la-versión-10), con su ficha en el [backlog del primer hito](14-backlog-hito-1.md).
+- Siguiente: **bloque 6** (T2-01, T2-07 y T2-09, permisos y aislamiento) del [roadmap](13-roadmap.md#bloques-hasta-la-versión-10). Del primer hito solo falta la [prueba con personas](14-backlog-hito-1.md).
+- El código va en `0.1.0.dev1`, sin publicar: corrige el aviso que se perdía al cambiar la contraseña con la sesión abierta.
 
 ## Tablero
 
 | Ciclo | Tareas | Estado |
 |---|---|---|
-| C5 | T1-16 | Sigue |
+| C5 | T1-16 | Falta la prueba con 3 personas |
 
 ## Cómo retomar
 
@@ -30,13 +31,13 @@
 | Tipo | Contenido |
 |---|---|
 | **Hechos** | Siete referencias inspeccionadas; 117 de 118 pruebas pasan en las tres que se pudieron ejecutar; licencias, versiones y especificaciones con fuente y fecha |
-| **Hipótesis** | Objetivos de tiempo; DOT con issuer en la raíz; TOTP cifrado en allauth; compatibilidad real con Agnara |
+| **Hipótesis** | Objetivo de tiempo M4; DOT con issuer en la raíz; TOTP cifrado en allauth; compatibilidad real con Agnara |
 | **Decisiones** | [ADR-01 a ADR-15](06-decisiones.md) |
 
 ## No verificado
 
-- T1-12 a T1-15 en la CI, con Linux y PostgreSQL 19.
-- La imagen en un equipo `arm64` real.
+- M4: que otra persona instale con la guía, y cuánto tarda.
+- T1-16 en la CI.
 - La interfaz con un lector de pantalla y en Firefox o Safari.
 - Productos comparados: solo documentación, sin instalarlos.
 - Uso real de la clave de Identity Bridge.
@@ -60,5 +61,6 @@ Las pruebas se ejecutan en Windows con SQLite y PostgreSQL 18.3. La CI añade Li
 | T1-06 | Límite de intentos: de 50 simultáneos pasan 10, con hilos y con procesos | `90c56e5` | La siguiente |
 | T1-07, T1-08 | Inicialización atómica: de 20 intentos en 4 procesos se crea un propietario; `setup-code` y `create-owner` | `0ee6f8d` | La siguiente |
 | T1-09, T1-10, T1-11, T1-17 | Acceso, asistente, consola, Django Admin de solo lectura y recuperación; recorrido en Chrome solo con teclado y sin errores de axe | `e050aae` | [Verde](https://github.com/Blandskron/KronIAM/actions/runs/50719457687) |
-| T1-12, T1-13, T1-15 | Imagen sin privilegios y de solo lectura; control de capas, SBOM y vulnerabilidades; los puertos 8000, 8080 y 9123 con el mismo artefacto | `e1b2872` | Pendiente |
-| T1-14 | Copia cifrada con el servidor en marcha, comprobación y restauración en vacío; guía de PostgreSQL seguida de principio a fin por una prueba | `git log --grep=T1-14` | Pendiente |
+| T1-12, T1-13, T1-15 | Imagen sin privilegios y de solo lectura; control de capas, SBOM y vulnerabilidades; los puertos 8000, 8080 y 9123 con el mismo artefacto | `e1b2872` | [Imagen verde](https://github.com/Blandskron/KronIAM/actions/runs/50723407116) en `amd64` y `arm64` |
+| T1-14 | Copia cifrada con el servidor en marcha, comprobación y restauración en vacío; guía de PostgreSQL seguida de principio a fin por una prueba | `3840035` | [Roja](https://github.com/Blandskron/KronIAM/actions/runs/50723407116): una prueba creaba en Linux una clave con permisos abiertos. Corregida en T1-16 |
+| T1-16, sin las personas | Guías de E1 seguidas en Chrome con sus órdenes literales, en SQLite y PostgreSQL; M2 p95 3,4 s y M3 p95 2,8 s | `git log --grep=T1-16` | Pendiente |

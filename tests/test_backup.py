@@ -138,6 +138,7 @@ def test_never_restores_over_something(saved: Path, empty: Path, existing: str) 
     (empty / "keys").mkdir()
     content = base64.b64encode(b"x" * 32)
     (empty / existing).write_bytes(content)
+    (empty / existing).chmod(0o600)
 
     code, output = run("restore", saved / "copia", empty, saved / "b")
 
@@ -258,11 +259,3 @@ def test_postgresql_points_to_the_guide(saved: Path, empty: Path) -> None:
     code, output = run("restore", saved / "copia", empty, saved / "b", KRONIAM_DATABASE_URL=url)
 
     assert (code, "pg_dump" in output, "centinela" in output) == (1, True, False)
-
-
-def test_postgresql_guide_leaves_out_every_live_access() -> None:
-    guide = Path(__file__).parent.parent / "docs/09-imagen-y-operacion.md"
-    text = guide.read_text(encoding="utf-8")
-
-    for model in backup.EPHEMERAL:
-        assert f"--exclude-table-data={model._meta.db_table}" in text

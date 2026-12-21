@@ -6,21 +6,18 @@
 
 | Ciclo | Tareas | Puntos | Qué se puede enseñar al terminar |
 |---|---|---|---|
-| **C5 Cierre** | T1-16 | 5 | Recorrido completo medido y documentado |
+| **C5 Cierre** | T1-16 | 1 | Tres personas instalan con la guía |
 
-Aquí solo figura lo **pendiente**: 1 tarea, 5 puntos. El resto de T1-01 a T1-17 está hecho; su resultado está en el [estado](ESTADO.md#hecho) y sus fichas, en el historial de Git.
+Aquí solo figura lo **pendiente**: 1 tarea, 1 punto. El resto de T1-01 a T1-17 está hecho; su resultado está en el [estado](ESTADO.md#hecho) y sus fichas, en el historial de Git.
 
 ## Tareas
 
-### T1-16 · Recorrido completo, medición y guías
-- **Problema:** las promesas de tiempo necesitan datos.
-- **Resultado:** prueba de navegador contra la imagen, informe M1-M4 y guías de E1.
-- **Alcance:** demostración del hito; guías de instalación, copia y recuperación.
-- **Depende de:** nada pendiente.
-- **Componentes:** `tests/e2e`, `docs`.
+### T1-16 · Prueba con personas
+- **Problema:** las promesas de tiempo y de sencillez necesitan personas, no solo pruebas automáticas.
+- **Hecho:** recorrido en Chrome en ambos motores, [informe de M1 a M3](15-pruebas-y-compatibilidad.md#resultados-de-e1) y [guías](guias/instalar.md).
+- **Falta:** lo organiza el propietario; no es código.
 - **Criterios de aceptación:**
-  - La demostración corre automatizada en ambos motores.
-  - M2 y M3 con al menos 20 repeticiones, equipo descrito y p50/p95; M4 con al menos 3 personas, o declarado pendiente.
-  - Si no se cumple un objetivo, se publica el dato y se revisa el objetivo; no se oculta.
-  - Otra persona completa la guía sin ayuda.
-- **Estimación:** 5
+  - M4 con al menos 3 personas que no participaron en el desarrollo, anotado en el informe.
+  - Una de ellas completa la guía sin ayuda.
+  - Si no se cumple el objetivo, se publica el dato y se revisan la guía o el objetivo.
+- **Estimación:** 1

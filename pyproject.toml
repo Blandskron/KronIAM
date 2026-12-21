@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kroniam"
-version = "0.1.0.dev0"
+version = "0.1.0.dev1"
 description = "Plataforma autohospedable de identidad y gestión de acceso"
 requires-python = ">=3.14,<3.15"
 # Sin licencia hasta que se decida P-01 (docs/06-decisiones.md).

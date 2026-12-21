@@ -69,6 +69,17 @@ def test_link_works_once_and_closes_sessions(client: Client, owner: User) -> Non
     ]
 
 
+def test_changing_it_with_an_open_session_still_shows_the_notice(
+    owner_client: Client, owner: User
+) -> None:
+    link, _ = recover("owner", "--email", owner.email)
+
+    page = owner_client.post(link, FORM, follow=True)
+
+    assert page.redirect_chain == [("/login/", 302)]
+    assert "Contraseña cambiada" in page.content.decode()
+
+
 def test_expired_replaced_and_suspended_links_fail(
     client: Client, owner: User, person: User
 ) -> None:

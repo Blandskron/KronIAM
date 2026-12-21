@@ -47,6 +47,9 @@ def set_password(request: HttpRequest, token: str) -> HttpResponse:
         form = NewPasswordForm(request.POST or None, user=link.user)
         if form.is_valid():
             services.set_password_with_link(token, form.cleaned_data["password"])
+            if request.user == link.user:
+                # El cambio invalida esta sesión, y el aviso se perdería con ella.
+                request.session.flush()
             messages.success(request, "Contraseña cambiada. Ya puedes entrar con ella.")
             return redirect("login")
     except InvalidLinkError as error:

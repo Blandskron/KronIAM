@@ -137,7 +137,7 @@ def _require_local() -> None:
     if connection.vendor != "sqlite":
         raise BackupError(
             "Esta orden solo copia SQLite. Con PostgreSQL usa pg_dump y copia las claves: "
-            "sigue la guía de docs/09-imagen-y-operacion.md."
+            "sigue docs/guias/copia.md."
         )
 
 

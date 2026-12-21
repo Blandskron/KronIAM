@@ -55,7 +55,7 @@ El arranque informa de todos los problemas juntos y no repite los valores.
 
 ```bash
 uv run python deploy/build_image.py   # construye kroniam:<versión>
-docker run -d --name kroniam -p 8080:8000 -v kroniam-data:/data kroniam:0.1.0.dev0
+docker run -d --name kroniam -p 8080:8000 -v kroniam-data:/data kroniam:<versión>
 docker exec kroniam kroniam setup-code
 ```
 
@@ -68,7 +68,7 @@ docker exec kroniam kroniam setup-code
 | Parada | SIGTERM termina las peticiones en curso, con 25 s de margen |
 | Registros | JSON por salida estándar, sin secretos ni cuerpos. Una línea por petición, con el patrón de la ruta y no la ruta real. El registro de accesos de Gunicorn está apagado |
 | Etiquetas | `0.1.0` inmutable; `0.1` y `latest` móviles, al publicar. La construcción falla si la etiqueta y el paquete no coinciden |
-| Arquitecturas | `linux/amd64`. `linux/arm64` se construye en la CI, sin compromiso hasta que esté verde |
+| Arquitecturas | `linux/amd64` y `linux/arm64`, probadas en la CI. Solo está publicada `amd64` |
 
 Lo demuestra [test_image.py](../tests/test_image.py), con contenedores reales. Una publicación expuesta a Internet necesita un proxy delante: limita clientes lentos y termina TLS.
 
@@ -143,51 +143,10 @@ La consola indica siempre el perfil activo. Con `KRONIAM_PROFILE=production`, el
 
 - La copia va cifrada con una contraseña de 15 caracteres como mínimo: Argon2id y AES-256-GCM ([sealed.py](../core/sealed.py)). Sin ella no se puede abrir. No la guardes junto a la copia.
 - Una copia alterada o una contraseña errónea se rechazan antes de escribir nada.
-- Al restaurar se borran los accesos vigentes, porque uno retirado después de la copia volvería a valer. Lo demás vuelve a como estaba: **repite los cambios posteriores**, como contraseñas cambiadas o personas suspendidas.
+- Al restaurar se borran los accesos vigentes, porque uno retirado después de la copia volvería a valer.
 - La orden usa espacio temporal en `/data`: hasta tres veces el tamaño de la base al crear.
 
-Los ejemplos sirven en Bash y PowerShell.
-
-### SQLite
-
-Copiar. Las órdenes piden la contraseña; en una tarea programada, usa `--password-file`:
-
-```bash
-docker exec -it kroniam kroniam backup create /data/kroniam.kronbackup
-docker cp kroniam:/data/kroniam.kronbackup .
-docker exec kroniam rm /data/kroniam.kronbackup
-```
-
-Restaurar en un volumen nuevo. La primera orden deja la copia en el volumen con el propietario correcto:
-
-```bash
-docker run --rm --user 0 --entrypoint install -v kroniam-nuevo:/data -v "${PWD}:/copia:ro" kroniam:0.1.0.dev0 -o 10001 -g 10001 -m 600 /copia/kroniam.kronbackup /data/
-docker run --rm -it -v kroniam-nuevo:/data kroniam:0.1.0.dev0 backup restore /data/kroniam.kronbackup
-docker run -d --name kroniam-nuevo -p 8080:8000 -v kroniam-nuevo:/data kroniam:0.1.0.dev0
-```
-
-### PostgreSQL
-
-En los ejemplos, `kroniam-db` es el contenedor de PostgreSQL y `kroniam`, el nombre de la base. Copiar, **primero la base y después las claves**:
-
-```bash
-docker exec kroniam-db pg_dump -U postgres -Fc -f /tmp/kroniam.dump --exclude-table-data=django_session --exclude-table-data=accounts_passwordlink kroniam
-docker cp kroniam-db:/tmp/kroniam.dump .
-docker cp kroniam:/data/keys .
-docker cp kroniam:/data/instance.json .
-```
-
-Las opciones `--exclude-table-data` dejan fuera las sesiones y los enlaces vigentes. **Estos archivos no van cifrados**: juntos dan acceso a todo. Cífralos antes de sacarlos del servidor. Si montas las claves con `KRONIAM_MASTER_KEY_FILE` y `KRONIAM_SECRET_KEY_FILE`, copia esos archivos.
-
-Restaurar en una base vacía y un volumen nuevo, antes de arrancar KronIAM:
-
-```bash
-docker cp kroniam.dump kroniam-db-nueva:/tmp/kroniam.dump
-docker exec kroniam-db-nueva pg_restore -U postgres -d kroniam --no-owner --exit-on-error --single-transaction /tmp/kroniam.dump
-docker run --rm --user 0 --entrypoint sh -v kroniam-nuevo:/data -v "${PWD}:/copia:ro" kroniam:0.1.0.dev0 -c "cp -r /copia/keys /copia/instance.json /data/ && chown -R 10001:10001 /data/keys /data/instance.json && chmod 700 /data/keys && chmod 600 /data/keys/* /data/instance.json"
-```
-
-Después, arranca KronIAM con ese volumen y la URL de la base nueva. [test_image.py](../tests/test_image.py) sigue las dos guías completas con contenedores reales.
+Las órdenes, para SQLite y PostgreSQL, están en la guía [Copiar, restaurar y actualizar](guias/copia.md).
 
 ## Mantenimiento
 

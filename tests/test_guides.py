@@ -1,0 +1,178 @@
+"""Demostración del hito: sigue en Chrome las guías de E1, con sus órdenes literales.
+
+Solo cambia lo que no se puede repetir en una prueba: nombres propios, para no tocar una
+instalación real, y contraseñas en un archivo, porque no hay terminal donde escribirlas.
+"""
+
+import re
+import shlex
+import subprocess
+import time
+from pathlib import Path
+
+import pytest
+from containers import IMAGE, POSTGRES, Lab, docker, wait_healthy
+from playwright.sync_api import Browser, expect
+
+from installation import backup
+
+GUIDES = Path(__file__).parent.parent / "docs/guias"
+ORIGIN = "http://localhost:8080"
+EMAIL = "ana@example.org"
+PASSWORD = "caballo grapa correcto bateria"
+BLOCK = re.compile(r"^```(\w+)\n(.*?)^```", re.MULTILINE | re.DOTALL)
+
+pytestmark = pytest.mark.skipif(not IMAGE, reason="sin KRONIAM_TEST_IMAGE")
+
+
+class Reader:
+    """Persona que copia y pega las órdenes de una guía."""
+
+    def __init__(self, lab: Lab, folder: Path) -> None:
+        self.prefix, self.folder = lab.prefix, folder
+        suffixes = ("nuevo", "db", "db-nueva")
+        lab.containers += [self.prefix, *(f"{self.prefix}-{s}" for s in suffixes)]
+        lab.volumes += [f"{self.prefix}-{s}" for s in ("data", *suffixes)]
+        lab.networks.append(f"{self.prefix}-red")
+
+    def adapt(self, text: str) -> str:
+        text = re.sub(r"blandskron/kroniam:[\w.]+", IMAGE, text)
+        text = re.sub(r"postgres:18$", POSTGRES, text)
+        text = re.sub(r"\bkroniam-(?=[a-z])", f"{self.prefix}-", text)
+        # El contenedor «kroniam», y no la orden del mismo nombre.
+        before = r"((?:exec(?: -it)?|--name|rm -f|docker cp) )kroniam(?=[ :]|$)"
+        text = re.sub(before, rf"\g<1>{self.prefix}", text)
+        if " -it " in text:
+            text = text.replace(" -it ", " ") + " --password-file /data/p"
+        return text.replace("${PWD}", self.folder.as_posix())
+
+    def blocks(self, guide: str, heading: str, kind: str) -> list[str]:
+        text = (GUIDES / guide).read_text(encoding="utf-8")
+        section = re.search(
+            rf"^## {re.escape(heading)}\n(.*?)(?=^## |\Z)", text, re.MULTILINE | re.DOTALL
+        )
+        assert section, heading
+        found = [body for name, body in BLOCK.findall(section[1]) if name == kind]
+        assert found, f"{heading}: sin bloques {kind}"
+        return found
+
+    def write_files(self, guide: str, heading: str, key: str) -> None:
+        for block in self.blocks(guide, heading, "text"):
+            name = block.splitlines()[0].removeprefix("# ")
+            (self.folder / name).write_text(self.adapt(block.replace("<clave>", key)))
+
+    def follow(self, guide: str, heading: str) -> str:
+        """Ejecuta las órdenes de un apartado y devuelve la salida de la última."""
+        output = ""
+        for block in self.blocks(guide, heading, "bash"):
+            for line in block.splitlines():
+                output = self.run(line)
+        return output
+
+    def run(self, line: str) -> str:
+        if " -it " in line and " run " in line:
+            self.put_password("run", "--rm", "-v", f"{self.prefix}-nuevo:/data", "-i")
+        for _ in range(120):
+            result = subprocess.run(
+                shlex.split(self.adapt(line)),
+                cwd=self.folder,
+                capture_output=True,
+                encoding="utf-8",
+                timeout=120,
+            )
+            # «Repite la orden hasta que responda».
+            if result.returncode == 0 or "pg_isready" not in line:
+                break
+            time.sleep(0.5)
+        assert result.returncode == 0, f"{line}\n{result.stderr}"
+        return result.stdout.strip()
+
+    def put_password(self, *command: str) -> None:
+        docker(*command, "--entrypoint=sh", IMAGE, "-c", "cat > /data/p", stdin=PASSWORD)
+
+
+@pytest.mark.parametrize("engine", ["SQLite", "PostgreSQL"])
+def test_milestone_following_the_guides(
+    engine: str, lab: Lab, chrome: Browser, tmp_path: Path
+) -> None:
+    reader = Reader(lab, tmp_path)
+    page = chrome.new_page()
+
+    # Instalar
+    if engine == "SQLite":
+        reader.follow("instalar.md", "1. Arranca KronIAM")
+    else:
+        reader.write_files("instalar.md", "Con PostgreSQL", key=lab.prefix.replace("-", ""))
+        reader.follow("instalar.md", "Con PostgreSQL")
+    wait_healthy(reader.prefix)
+    code = reader.follow("instalar.md", "2. Consigue el código de instalación")
+    page.goto(ORIGIN)
+    page.get_by_label("Código de instalación").fill(code)
+    page.get_by_label("Nombre").fill("Ana")
+    page.get_by_label("Correo").fill(EMAIL)
+    page.get_by_label("Contraseña", exact=True).fill(PASSWORD)
+    page.get_by_label("Repite la contraseña").fill(PASSWORD)
+    page.get_by_role("checkbox").check()
+    page.get_by_role("button", name="Instalar y entrar").click()
+    expect(page.get_by_role("heading", level=1)).to_have_text("Hola, Ana")
+    page.goto(f"{ORIGIN}/console/system/")
+    expect(page.get_by_role("row", name="Base de datos")).to_contain_text(engine)
+
+    # Recrear el contenedor conserva hasta la sesión
+    if engine == "SQLite":
+        reader.follow("instalar.md", "Parar, borrar y recrear")
+    else:
+        reader.run("docker rm -f kroniam")
+        reader.run(reader.blocks("instalar.md", "Con PostgreSQL", "bash")[0].splitlines()[-1])
+    wait_healthy(reader.prefix)
+    page.goto(f"{ORIGIN}/console/")
+    expect(page.get_by_role("heading", level=1)).to_have_text("Hola, Ana")
+
+    # Recuperar el acceso
+    changed = f"{PASSWORD} nueva"
+    page.goto(reader.follow("recuperar.md", "Olvidaste la contraseña"))
+    page.get_by_label("Contraseña", exact=True).fill(changed)
+    page.get_by_label("Repite la contraseña").fill(changed)
+    page.keyboard.press("Enter")
+    expect(page.get_by_text("Contraseña cambiada")).to_be_visible()
+
+    def log_in() -> None:
+        page.goto(f"{ORIGIN}/console/")
+        page.get_by_label("Correo").fill(EMAIL)
+        page.get_by_label("Contraseña").fill(changed)
+        page.keyboard.press("Enter")
+        expect(page.get_by_role("heading", level=1)).to_have_text("Hola, Ana")
+
+    log_in()
+
+    # Copiar, perder la instalación y restaurarla en otra vacía
+    unused_link = reader.follow("recuperar.md", "Olvidaste la contraseña")
+    if engine == "SQLite":
+        docker("exec", "-i", reader.prefix, "sh", "-c", "cat > /data/p", stdin=PASSWORD)
+    reader.follow("copia.md", f"{engine}: copiar")
+    docker("rm", "--force", reader.prefix)
+    docker("volume", "rm", f"{reader.prefix}-data")
+    if engine == "PostgreSQL":
+        docker("rm", "--force", f"{reader.prefix}-db")
+        settings = tmp_path / "app.env"
+        old, new = f"@{reader.prefix}-db/", f"@{reader.prefix}-db-nueva/"
+        settings.write_text(settings.read_text().replace(old, new))
+    reader.follow("copia.md", f"{engine}: restaurar")
+    wait_healthy(f"{reader.prefix}-nuevo")
+
+    # La sesión y el enlace anteriores no valen, y el asistente sigue cerrado
+    page.goto(f"{ORIGIN}/console/")
+    expect(page).to_have_url(f"{ORIGIN}/login/?next=/console/")
+    for path in (unused_link, f"{ORIGIN}/setup/"):
+        response = page.goto(path)
+        assert response
+        assert response.status == 404
+    log_in()
+    page.close()
+
+
+def test_postgresql_guide_leaves_out_every_live_access() -> None:
+    text = (GUIDES / "copia.md").read_text(encoding="utf-8")
+
+    for model in backup.EPHEMERAL:
+        assert f"--exclude-table-data={model._meta.db_table}" in text

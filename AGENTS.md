@@ -1,6 +1,6 @@
 # Reglas para agentes y colaboradores
 
-KronIAM está en diseño. Empieza por [docs/ESTADO.md](docs/ESTADO.md); el índice es [docs/README.md](docs/README.md).
+KronIAM está en desarrollo. Empieza por [docs/ESTADO.md](docs/ESTADO.md); el índice es [docs/README.md](docs/README.md).
 
 ## Qué es producto y qué no
 
@@ -28,7 +28,7 @@ uv run ruff format && uv run ruff check && uv run mypy
 
 # Imagen, con Docker en marcha. Publicarla exige autorización.
 uv run python deploy/build_image.py
-KRONIAM_TEST_IMAGE=kroniam:<versión> uv run pytest tests/test_image.py
+KRONIAM_TEST_IMAGE=kroniam:<versión> uv run pytest tests/test_image.py tests/test_guides.py
 ```
 
 - La dirección de las dependencias entre módulos está en `tests/architecture.py`. `config/` compone la aplicación y ningún módulo lo importa. Un módulo nuevo se añade allí, en `pyproject.toml`, en `.dockerignore` y en `tests/check_dist.py`; un paquete externo, allí y en `docs/05-arquitectura-y-dominio.md`.

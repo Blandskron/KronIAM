@@ -1,6 +1,8 @@
 # Documentación de KronIAM
 
-Índice único. KronIAM está **en diseño: todavía no hay producto que instalar**.
+Índice único. KronIAM está **en desarrollo**: hay una imagen para probar.
+
+**Para usarlo:** [instalar](guias/instalar.md) · [copiar, restaurar y actualizar](guias/copia.md) · [recuperar el acceso](guias/recuperar.md).
 
 **Para continuar el trabajo:** [ESTADO](ESTADO.md) → [backlog del primer hito](14-backlog-hito-1.md).
 
@@ -34,4 +36,4 @@
 | `IMPLEMENTADA EN KRONIAM` | Hay código integrado, con enlace |
 | `VALIDADA` | Además, hay una prueba enlazada en la imagen real |
 
-Hoy ninguna capacidad es `IMPLEMENTADA EN KRONIAM` ni `VALIDADA`. Los datos externos son del 2026-12-20.
+Lo implementado y su evidencia están en [ESTADO](ESTADO.md#hecho). Los datos externos son del 2026-12-20.

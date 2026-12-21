@@ -17,9 +17,9 @@ Todo informe indica tipo, versión, motor y entorno.
 
 | # | Escenario | Tipo | Se cumple en |
 |---|---|---|---|
-| 1 | Instalación vacía hasta la consola | Integración, imagen | T1-16 |
+| 1 | Instalación vacía hasta la consola | Integración, imagen | Hecho |
 | 2 | Inicialización con 20 intentos simultáneos | Integración, dos motores | Hecho |
-| 3 | Recrear el contenedor conserva usuarios, configuración y claves | Integración, imagen | T1-16 |
+| 3 | Recrear el contenedor conserva usuarios, configuración y claves | Integración, imagen | Hecho |
 | 4 | Puertos 8000, 8080 y otro | Integración, imagen | Hecho |
 | 5 | Entrar, salir y revocar sesión | Integración | Entrar y salir, hecho; revocar, T2-05 |
 | 6 | Permisos aplicados en servidor, no solo ocultos | Integración | T2-04, T2-09 |
@@ -60,19 +60,38 @@ Todo informe indica tipo, versión, motor y entorno.
 | M5 | Igual, desde la consola hasta ver su nombre en la aplicación de ejemplo |
 | M6 | Se registran por separado los minutos en KronIAM y en el proveedor |
 
+### Resultados de E1
+
+Medidos el 2026-12-21 con [measure_startup.py](../deploy/measure_startup.py) e imagen `0.1.0.dev1`, SQLite, 20 repeticiones en serie.
+
+| Medida | p50 | p95 | Máximo | Objetivo |
+|---|---|---|---|---|
+| M1, tamaño comprimido `amd64` | 65,6 MB | — | — | No se promete tiempo |
+| M2, arranque en frío, sin descarga | 2,9 s | 3,4 s | 3,4 s | ≤ 30 s: cumplido |
+| M3, rearranque | 2,4 s | 2,8 s | 2,8 s | ≤ 10 s: cumplido |
+| M4, inicialización por una persona | — | — | — | ≤ 2 min: **pendiente**, faltan 3 personas |
+
+- **Equipo:** portátil con Intel Core i7-1165G7 (8 hilos), 32 GB y SSD NVMe, con batería. Windows 11 y Docker Desktop, motor 29.9.3 sobre WSL2 con 8 CPU y 15,5 GiB. Había otros contenedores y programas en marcha.
+- **Límite:** es un solo equipo. En un servidor modesto será más lento.
+
+Para M4, cada persona sigue solo la guía [Instalar](guias/instalar.md), sin ayuda. Se anota:
+
+| Fecha | Persona (sin nombre) y experiencia con Docker | Sistema | Tiempo desde `/setup/` hasta la consola | Dónde dudó | Terminó sin ayuda |
+|---|---|---|---|---|---|
+
 ## Matriz de compatibilidad
 
 Solo pasa a "Probado" con enlace a su ejecución.
 
 | Componente | Objetivo | Estado |
 |---|---|---|
-| Python | 3.14 | Código actual probado en Windows; esqueleto, también en Linux |
+| Python | 3.14 | Probado en Windows y Linux |
 | Django | 5.2 LTS | Código actual probado con 5.2.20 y, sin bloquear, con 6.0.11 |
 | Django | 6.2 LTS | Futuro (T8-12) |
 | SQLite | La incluida en la imagen | 3.46.1, probada en la imagen |
-| PostgreSQL | 19 y 18, las dos últimas al empezar el proyecto | Código actual probado en 18.3 y, desde la imagen, en 18; esqueleto, en 18 y 19 por la CI |
-| Arquitectura | `linux/amd64` | Imagen probada en local |
-| Arquitectura | `linux/arm64` | Sin compromiso |
+| PostgreSQL | 19 y 18, las dos últimas al empezar el proyecto | Código actual probado en 18.3; en 18 y 19 por la CI hasta T1-14 |
+| Arquitectura | `linux/amd64` | Imagen [probada en la CI](https://github.com/Blandskron/KronIAM/actions/runs/50723407116) |
+| Arquitectura | `linux/arm64` | Imagen [probada en la CI](https://github.com/Blandskron/KronIAM/actions/runs/50723407116) en un equipo nativo, sin las guías en Chrome. No publicada |
 | DOT | 3.4.2 | Declara Django 4.2-6.0 y Python 3.10-3.14 |
 | allauth | 65.23.2 | Declara Django 4.2-6.1 y Python 3.11-3.15 |
 | Agnara | 1.0.4 | Metadatos compatibles; sin integrar |

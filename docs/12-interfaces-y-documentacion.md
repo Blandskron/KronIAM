@@ -59,9 +59,9 @@ Teclado completo, foco visible, errores asociados a su campo, contraste AA, resp
 
 | Documento | Público | Etapa |
 |---|---|---|
-| Instalar en local | Todos | E1 |
-| Copia, restauración y actualización | Operadores | E1 |
-| Recuperar el acceso de administrador | Operadores | E1 |
+| [Instalar en local](guias/instalar.md) | Todos | E1, hecha |
+| [Copia, restauración y actualización](guias/copia.md) | Operadores | E1, hecha |
+| [Recuperar el acceso de administrador](guias/recuperar.md) | Operadores | E1, hecha |
 | Instalar en producción | Operadores | E3 |
 | Conceptos OIDC de KronIAM: endpoints, claims, revocación | Integradores | E3 |
 | Quickstart Django | Integradores | E3 |
@@ -72,7 +72,7 @@ Teclado completo, foco visible, errores asociados a su campo, contraste AA, resp
 | Proteger un servidor MCP | Integradores | E6 |
 | Limitaciones y matriz de capacidades | Todos | Cada etapa |
 
-Cada quickstart es un proyecto ejecutable que la CI prueba contra la imagen. Una guía cuya prueba falla no se publica.
+[test_guides.py](../tests/test_guides.py) ejecuta las órdenes de las guías de E1 tal como están escritas. Cada quickstart es un proyecto ejecutable que la CI prueba contra la imagen. Una guía cuya prueba falla no se publica.
 
 ## Documentación para agentes de código
 

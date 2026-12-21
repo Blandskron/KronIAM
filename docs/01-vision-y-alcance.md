@@ -21,7 +21,7 @@ El paso 4 añade un comando a propósito: evita imprimir secretos en los registr
 
 ## De "en segundos" a objetivos medibles
 
-No hay mediciones todavía. Lo que sigue son **objetivos (hipótesis)** y no pueden publicarse como prestaciones hasta que T1-16 y T3-08 los midan.
+M1 a M3 están [medidos](15-pruebas-y-compatibilidad.md#resultados-de-e1) en un equipo y cumplen. M4 a M6 siguen siendo **objetivos (hipótesis)** y no pueden publicarse como prestaciones hasta medirlos.
 
 | Intervalo | Desde | Hasta | Objetivo inicial | Depende de KronIAM |
 |---|---|---|---|---|

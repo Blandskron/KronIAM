@@ -1,13 +1,12 @@
 """Recorrido completo en Chrome, contra un servidor real y solo con teclado."""
 
 import re
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from axe_playwright_python.sync_playwright import Axe  # type: ignore[import-untyped]
 from kroniam_test_settings import TEST_DB
-from playwright.sync_api import Browser, Page, expect, sync_playwright
+from playwright.sync_api import Browser, Page, expect
 from running import kroniam, migrate, server
 
 PASSWORD = "caballo grapa correcto bateria"
@@ -16,15 +15,6 @@ WCAG = {"runOnly": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "bes
 
 # El servidor usa su propia base SQLite: repetirlo con PostgreSQL no aporta nada.
 pytestmark = pytest.mark.skipif(TEST_DB != "sqlite", reason="independiente del motor")
-
-
-@pytest.fixture(scope="module")
-def browser() -> Iterator[Browser]:
-    with sync_playwright() as playwright:
-        # El Chrome instalado: no descarga otro.
-        browser = playwright.chromium.launch(channel="chrome")
-        yield browser
-        browser.close()
 
 
 def watch(page: Page, origin: str) -> list[str]:
@@ -80,14 +70,14 @@ def fill(page: Page, **values: str) -> None:
         page.keyboard.type(value)
 
 
-def test_install_and_recover_with_the_keyboard(browser: Browser, tmp_path: Path) -> None:
+def test_install_and_recover_with_the_keyboard(chrome: Browser, tmp_path: Path) -> None:
     data = {"KRONIAM_DATA_DIR": str(tmp_path)}
     assert migrate(**data).returncode == 0
     code = kroniam("setup-code", **data).stdout.strip()
 
     with server(tmp_path / "log", **data) as port:
         origin = f"http://127.0.0.1:{port}"
-        page = browser.new_page(reduced_motion="reduce")
+        page = chrome.new_page(reduced_motion="reduce")
         problems = watch(page, origin)
 
         # Asistente
@@ -133,7 +123,7 @@ def test_install_and_recover_with_the_keyboard(browser: Browser, tmp_path: Path)
 
         # Recuperación: cierra esta sesión
         link = kroniam("recover", "owner", "--email", "ana@x.org", **data).stdout.strip()
-        other = browser.new_page()
+        other = chrome.new_page()
         other_problems = watch(other, origin)
         assert link.startswith(origin)
         other.goto(link)
