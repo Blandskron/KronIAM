@@ -24,6 +24,7 @@ uv sync                        # entorno con las versiones bloqueadas
 uv run kroniam check
 uv run pytest                  # SQLite; test_browser.py necesita Google Chrome
 KRONIAM_TEST_DB=postgresql uv run pytest   # usa PGHOST, PGPORT, PGUSER y PGPASSWORD
+uv run pytest --ds=dot.settings tests/dot   # prueba de DOT, aparte del producto
 uv run ruff format && uv run ruff check && uv run mypy
 
 # Imagen, con Docker en marcha. Publicarla exige autorización.

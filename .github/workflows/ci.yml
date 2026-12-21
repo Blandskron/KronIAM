@@ -45,6 +45,9 @@ jobs:
       - run: uv run pytest
         env:
           KRONIAM_TEST_DB: sqlite
+      - run: uv run pytest --ds=dot.settings tests/dot
+        env:
+          KRONIAM_TEST_DB: sqlite
 
   postgresql:
     runs-on: ubuntu-24.04
@@ -67,6 +70,9 @@ jobs:
       - *checkout
       - *uv
       - run: uv run pytest
+        env:
+          KRONIAM_TEST_DB: postgresql
+      - run: uv run pytest --ds=dot.settings tests/dot
         env:
           KRONIAM_TEST_DB: postgresql
 

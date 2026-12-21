@@ -25,6 +25,7 @@
 | [14 Backlog del primer hito](14-backlog-hito-1.md) | ¿Qué se construye primero, exactamente? |
 | [15 Pruebas y compatibilidad](15-pruebas-y-compatibilidad.md) | ¿Qué evidencia hace falta? |
 | [16 Backlog de Agnara](16-backlog-agnara.md) | ¿Qué mejoras generales convendría proponer allí? |
+| [17 Prueba de django-oauth-toolkit](17-prueba-dot.md) | ¿Qué hace la biblioteca de OIDC y qué debe añadir KronIAM? |
 
 ## Etiquetas
 

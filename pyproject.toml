@@ -31,6 +31,7 @@ kroniam = "config.cli:main"
 [dependency-groups]
 dev = [
     "axe-playwright-python>=0.1.10,<0.2",
+    "django-oauth-toolkit==3.4.2",
     "django-stubs[compatible-mypy]>=6.1.3,<6.2",
     "djangorestframework-stubs>=3.18.2",
     "playwright>=1.66.1,<2",
@@ -91,7 +92,8 @@ select = ["B", "DJ", "E", "F", "I", "PT", "RUF", "S", "SIM", "UP", "W"]
 
 [tool.mypy]
 files = ["."]
-exclude = ["^dist/", "^build/"]
+# tests/dot es una prueba aislada, con otros ajustes y sin tipos: la retira el módulo oidc.
+exclude = ["^dist/", "^build/", "^tests/dot/"]
 mypy_path = ["tests", "deploy"]
 plugins = ["mypy_django_plugin.main"]
 strict = true

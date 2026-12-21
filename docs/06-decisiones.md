@@ -31,12 +31,13 @@ Todas están **aceptadas para planificar** y son reversibles hasta implementarse
 | CIMD y registro dinámico | Sí | Sí |
 | Introspección | Sí | Sí, desactivada por defecto |
 | Rotación de claves | Lista de claves inactivas | Lista con fecha |
-| Access token JWT | No confirmado | Sí |
+| Access token JWT | No | Sí |
 | Integración con cuentas allauth | Manual | Directa |
 
 - **Porque** la especificación MCP obliga al cliente a enviar `resource` y al servidor a comprobar la audiencia. Añadirlo por cuenta propia sería escribir protocolo.
 - **Atención:** en 3.4 los ajustes `COMPLIANT_BCP_RFC9700_*` valen `False`. KronIAM los fija a `True` y una prueba lo comprueba.
-- **Revisar si** T3-01 encuentra un fallo que exija bifurcar DOT, o si `allauth.idp` documenta RFC 8707. El módulo `oidc` aísla la biblioteca para poder cambiarla.
+- **Confirmada** el 2026-12-21 con la [prueba de DOT](17-prueba-dot.md) en los dos motores. Siete carencias se cerraron heredando de sus clases; otras siete quedan asignadas a su tarea y ninguna parece exigir bifurcarlo.
+- **Revisar si** cerrar una carencia exige bifurcar DOT, o si `allauth.idp` documenta RFC 8707. El módulo `oidc` aísla la biblioteca para poder cambiarla.
 
 Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth-toolkit/3.4.2/CHANGELOG.md), [allauth.idp](https://docs.allauth.org/en/latest/idp/openid-connect/configuration.html).
 

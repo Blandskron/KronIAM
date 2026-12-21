@@ -92,7 +92,7 @@ Solo pasa a "Probado" con enlace a su ejecución.
 | PostgreSQL | 19 y 18, las dos últimas al empezar el proyecto | Código actual probado en 18.3; en 18 y 19 por la CI hasta T1-14 |
 | Arquitectura | `linux/amd64` | Imagen [probada en la CI](https://github.com/Blandskron/KronIAM/actions/runs/50723407116) |
 | Arquitectura | `linux/arm64` | Imagen [probada en la CI](https://github.com/Blandskron/KronIAM/actions/runs/50723407116) en un equipo nativo, sin las guías en Chrome. No publicada |
-| DOT | 3.4.2 | Declara Django 4.2-6.0 y Python 3.10-3.14 |
+| DOT | 3.4.2 | [Probado](17-prueba-dot.md) con Django 5.2.20 y 6.0, Python 3.14, SQLite y PostgreSQL 18.3. Aún no es parte del producto |
 | allauth | 65.23.2 | Declara Django 4.2-6.1 y Python 3.11-3.15 |
 | Agnara | 1.0.4 | Metadatos compatibles; sin integrar |
 | MCP | 2026-07-28 | Especificación leída |

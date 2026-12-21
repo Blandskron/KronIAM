@@ -7,7 +7,7 @@
 - E0 (inventario y diseño): **hecha**, pendiente de que el propietario la revise.
 - Producto: se instala desde el navegador o la terminal, se entra con contraseña y se ve el estado de la instancia en la consola. El acceso de administrador se recupera con `kroniam recover`. Hay una imagen de desarrollo en Docker Hub, `blandskron/kroniam:0.1.0.dev1`. Se copia y se restaura cifrada en SQLite, y con una guía en PostgreSQL. Los permisos y el aislamiento entre organizaciones se deciden en el servidor. El propietario da de alta, suspende y da de baja a personas y reparte roles desde la consola. Cada persona gestiona su nombre, su contraseña y sus sesiones. La auditoría se consulta en la consola y por una API de solo lectura. **E2 está completa.** Todavía no hay aplicaciones.
 - Referencias: retiradas del árbol; siguen en el commit `9443bb1`.
-- Siguiente: **bloque 10** (T3-01, prueba de django-oauth-toolkit) del [roadmap](13-roadmap.md#bloques-hasta-la-versión-10). Del primer hito solo falta la [prueba con personas](14-backlog-hito-1.md).
+- Siguiente: **bloque 11** (T3-02, T3-03 y T3-04, aplicaciones y autorización). La [prueba de django-oauth-toolkit](17-prueba-dot.md) confirma la elección y reparte lo que falta entre las tareas. Está en el [roadmap](13-roadmap.md#bloques-hasta-la-versión-10). Del primer hito solo falta la [prueba con personas](14-backlog-hito-1.md).
 - `0.1.0.dev1`, publicada el 2026-12-21, corresponde al commit `df85c31`. El siguiente cambio de código pasa a `0.1.0.dev2`. Frente a `dev0`, añade Personas, la cuenta personal, la auditoría y la API, y corrige el aviso que se perdía al cambiar la contraseña con la sesión abierta.
 
 ## Tablero
@@ -30,8 +30,8 @@
 
 | Tipo | Contenido |
 |---|---|
-| **Hechos** | Siete referencias inspeccionadas; 117 de 118 pruebas pasan en las tres que se pudieron ejecutar; licencias, versiones y especificaciones con fuente y fecha |
-| **Hipótesis** | Objetivo de tiempo M4; DOT con issuer en la raíz; TOTP cifrado en allauth; compatibilidad real con Agnara |
+| **Hechos** | DOT 3.4.2 funciona con el usuario propio y el issuer en la raíz, con [carencias conocidas](17-prueba-dot.md); siete referencias inspeccionadas; 117 de 118 pruebas pasan en las tres que se pudieron ejecutar; licencias, versiones y especificaciones con fuente y fecha |
+| **Hipótesis** | Objetivo de tiempo M4; TOTP cifrado en allauth; compatibilidad real con Agnara |
 | **Decisiones** | [ADR-01 a ADR-15](06-decisiones.md) |
 
 ## No verificado
@@ -67,3 +67,4 @@ Las pruebas se ejecutan en Windows con SQLite y PostgreSQL 18.3. La CI añade Li
 | T2-02, T2-03, T2-04 | Alta con enlace de un uso, suspensión, baja y roles desde la consola, en Chrome solo con teclado; con seis procesos a la vez siempre queda un propietario, y sin el turno la prueba falla | `1e4c192` | La siguiente |
 | T2-05, T2-06 | Sesiones visibles y revocables, cuenta personal y contraseña de nuevo antes de lo sensible, sin perder lo enviado; en Chrome solo con teclado | `1da15bc` | La siguiente |
 | T2-08, T2-10 | Auditoría con filtros, conservación y `maintenance run`; API v1 con cada respuesta comprobada contra su esquema, y Swagger UI y ReDoc locales en Chrome sin infringir la CSP | `df85c31` | [Verde](https://github.com/Blandskron/KronIAM/actions/runs/50866599752), con PostgreSQL 18 y 19, Django 6 y la imagen en `amd64` y `arm64` |
+| T3-01 | [Prueba de DOT](17-prueba-dot.md): 56 casos en SQLite, PostgreSQL y Django 6. ADR-03 confirmada. Sin cambios en el producto | Pendiente | Pendiente |

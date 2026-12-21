@@ -29,7 +29,7 @@ Si el responsable se desactiva, el agente queda suspendido hasta reasignarlo. Ni
 
 ### Autenticación
 
-Orden de preferencia: `private_key_jwt`, secreto de cliente, clave de API. La primera depende de confirmar el soporte publicado en DOT (T6-02): aparece en su documentación de desarrollo, no en el registro de cambios de 3.4.2. SPIFFE se evalúa en E8.
+Orden de preferencia: `private_key_jwt`, secreto de cliente, clave de API. La primera [no existe en DOT 3.4.2](17-prueba-dot.md#lo-que-no-trae); T6-02 comprobará si una versión posterior la trae. SPIFFE se evalúa en E8.
 
 ## Autónomo o en nombre de alguien
 
@@ -41,7 +41,7 @@ Orden de preferencia: `private_key_jwt`, secreto de cliente, clave de API. La pr
 | Permiso efectivo | Los del agente | **Intersección** de persona, agente, aplicación y delegación |
 | Renovación | No | Limitada por la delegación |
 
-El permiso delegado se recalcula al emitir y al introspeccionar: si la persona pierde un permiso, el agente lo pierde a la vez. El intercambio de tokens (RFC 8693) no está confirmado en DOT; las cadenas de varios agentes quedan **fuera** hasta que una biblioteca establecida lo ofrezca.
+El permiso delegado se recalcula al emitir y al introspeccionar: si la persona pierde un permiso, el agente lo pierde a la vez. El intercambio de tokens (RFC 8693) [no existe en DOT 3.4.2](17-prueba-dot.md#lo-que-no-trae); las cadenas de varios agentes quedan **fuera** hasta que una biblioteca establecida lo ofrezca.
 
 ## Delegación y aprobación (E7)
 

@@ -23,7 +23,7 @@ flowchart LR
 | E0 | Leer y ejecutar este plan | — | hecho |
 | E1 | Instalar, crear el administrador, entrar, reiniciar y restaurar | 0.1 | 1 pendiente de 77 |
 | E2 | Gestionar personas y roles que se aplican en el servidor | 0.2 | hecho |
-| E3 | Usar KronIAM como inicio de sesión de otra aplicación | 0.3 | 59 |
+| E3 | Usar KronIAM como inicio de sesión de otra aplicación | 0.3 | 54 |
 | E4 | Activar correo, MFA y Google desde la consola | 0.4 → 1.0 | 58 |
 | E5 | Separar organizaciones y delegar su administración | 1.1 | 31 |
 | E6 | Dar identidad a servicios y agentes, y proteger un servidor MCP | 1.2 | 43 |
@@ -43,12 +43,11 @@ flowchart LR
 
 ## Bloques hasta la versión 1.0
 
-Se trabaja por bloques desde el 2026-12-20. Las 24 tareas pendientes (118 puntos) caben en 10 bloques, en este orden y sin romper dependencias. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
+Se trabaja por bloques desde el 2026-12-20. Las 23 tareas pendientes (113 puntos) caben en 9 bloques, en este orden y sin romper dependencias. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
 
 | Bloque | Etapa | Entrega | Tareas | Puntos |
 |---|---|---|---|---|
 | 5 | E1 | Prueba con personas; la organiza el propietario y no bloquea lo demás | T1-16 | 1 |
-| 10 | E3 | Prueba de DOT | T3-01 | 5 |
 | 11 | E3 | Aplicaciones y autorización | T3-02, T3-03, T3-04 | 18 |
 | 12 | E3 | Ciclo de los tokens | T3-05, T3-06, T3-10 | 13 |
 | 13 | E3 | Registro de aplicaciones y ejemplos | T3-07, T3-08, T3-09 | 15 |
@@ -82,15 +81,14 @@ Todas sus tareas están hechas; la evidencia, en [ESTADO](ESTADO.md#hecho). La A
 - **Objetivo observable:** una aplicación Django ajena inicia sesión con KronIAM usando una biblioteca estándar, recibe sus roles y pierde el acceso al suspender al usuario.
 - **Excluye:** registro dinámico, access token JWT, proveedores externos.
 - **Depende de:** E2.
-- **Riesgos:** límites de DOT (T3-01 va primero y puede reabrir ADR-03); issuer distinto entre contenedores (T3-08).
+- **Riesgos:** [carencias de DOT](17-prueba-dot.md#carencias-y-dónde-se-cierran), repartidas entre las tareas y parte de sus criterios; issuer distinto entre contenedores (T3-08).
 - **Documentación:** protocolo, producción y cuatro quickstarts.
 
 | ID | Tarea y resultado | Depende | Componentes | Criterios de aceptación | Est. |
 |---|---|---|---|---|---|
-| T3-01 | Prueba de concepto de DOT con usuario propio, Python 3.14 y los dos motores | — | oidc | Informe sobre `resource`, `aud`, `iss`, rotación, secretos con hash e issuer en la raíz; ADR-03 confirmado o reabierto | 5 |
-| T3-02 | Modelos de aplicación y cliente | T3-01 | applications | Cliente con organización; retornos exactos; secreto con hash, visible una vez | 5 |
+| T3-02 | Modelos de aplicación y cliente | — | applications | Cliente con organización; retornos exactos; secreto con hash, visible una vez | 5 |
 | T3-03 | Código de autorización, PKCE, acceso y consentimiento | T3-02 | oidc | Rechaza `plain`, implícito, contraseña, código repetido y retorno no exacto | 8 |
-| T3-04 | Descubrimiento, JWKS y claves | T3-01 | oidc, core | `kid` presente; rotar mantiene válidos los ID Token vigentes; ajustes RFC 9700 comprobados | 5 |
+| T3-04 | Descubrimiento, JWKS y claves | — | oidc, core | `kid` presente; rotar mantiene válidos los ID Token vigentes; ajustes RFC 9700 comprobados | 5 |
 | T3-05 | Claims mínimos, roles por aplicación y audiencia | T3-03, T3-04 | oidc, authorization | Una aplicación no ve roles de otra; token de A rechazado para B | 5 |
 | T3-06 | Renovación, revocación e introspección | T3-05 | oidc | Reutilizar renovación revoca la familia; usuario suspendido queda inactivo en la siguiente introspección | 5 |
 | T3-07 | Registrar aplicación desde la consola | T3-02 | console | Tipos web, frontend y API; muestra issuer y retornos con copia; definir roles y asignarlos | 5 |
