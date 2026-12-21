@@ -9,7 +9,7 @@ KronIAM está en diseño. Empieza por [docs/ESTADO.md](docs/ESTADO.md); el índi
 
 ## Trabajo
 
-1. Una tarea del backlog por vez, con sus dependencias hechas y sus criterios cumplidos.
+1. Un bloque del [roadmap](docs/13-roadmap.md) por vez, con sus dependencias hechas y los criterios de cada tarea cumplidos.
 2. Las decisiones están en [docs/06-decisiones.md](docs/06-decisiones.md). Para apartarte de una, cámbiala allí con el motivo.
 3. Al terminar, retira la ficha del backlog y anota la evidencia en `docs/ESTADO.md`.
 4. No llames implementado o validado a algo sin código o prueba enlazados.
@@ -29,7 +29,7 @@ uv run ruff format && uv run ruff check && uv run mypy
 
 - La dirección de las dependencias entre módulos está en `tests/architecture.py`. `config/` compone la aplicación y ningún módulo lo importa. Un módulo nuevo se añade allí, en `pyproject.toml` y en `tests/check_dist.py`; un paquete externo, allí y en `docs/05-arquitectura-y-dominio.md`.
 - El servidor exige claves: `KRONIAM_DATA_DIR=<carpeta existente> uv run kroniam migrate` las crea junto con la base. Las pruebas usan un directorio temporal.
-- `django.contrib.admin` no está instalado. No existe `create_superuser`: el propietario solo nace en la inicialización (T1-07).
+- `django.contrib.admin` no está instalado. No existe `create_superuser`: el propietario solo nace en `installation.services`, con `kroniam create-owner` o el código de `kroniam setup-code`.
 
 ## Seguridad
 

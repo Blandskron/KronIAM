@@ -5,27 +5,26 @@
 ## Dónde estamos
 
 - E0 (inventario y diseño): **hecha**, pendiente de que el propietario la revise.
-- Producto: configuración validada, registros JSON, salud, claves propias por instalación, auditoría de solo inserción, límite de intentos y tablas de usuario, organización, membresía y roles. Solo responde `/health/live` y `/health/ready`: todavía no se puede entrar ni administrar nada.
+- Producto: la instancia se inicializa una sola vez por terminal, con `kroniam migrate` y `kroniam create-owner`. Hay configuración validada, registros, salud, claves propias, auditoría y límite de intentos. **Todavía no se puede entrar**: el servidor solo responde `/health/live` y `/health/ready`.
 - Referencias: retiradas del árbol; siguen en el commit `9443bb1`.
-- Siguiente tarea: **T1-07**, en el [backlog del primer hito](14-backlog-hito-1.md).
+- Siguiente: **bloque 2** (T1-10, T1-09, T1-11 y T1-17) del [roadmap](13-roadmap.md#bloques-hasta-la-versión-10), con sus fichas en el [backlog del primer hito](14-backlog-hito-1.md).
 
 ## Tablero
 
 | Ciclo | Tareas | Estado |
 |---|---|---|
-| C2 | T1-07, T1-08 | Sigue T1-07 |
-| C3 | T1-09, T1-10, T1-11, T1-17 | Pendiente |
+| C3 | T1-09, T1-10, T1-11, T1-17 | Sigue T1-10 |
 | C4 | T1-12, T1-13, T1-14 | Pendiente |
 | C5 | T1-15, T1-16 | Pendiente |
 
 ## Cómo retomar
 
 1. Leer [AGENTS.md](../AGENTS.md) y este archivo.
-2. Tomar la primera tarea pendiente cuyas dependencias estén hechas. **Una sola.**
-3. Leer su ficha y los documentos que enlaza.
+2. Tomar el primer bloque pendiente del [roadmap](13-roadmap.md). **Uno solo.**
+3. Leer sus fichas y los documentos que enlaza.
 4. Confirmar versiones de dependencias: los datos de este plan son del 2026-12-20.
 5. Implementar con pruebas, en ambos motores cuando afecte a datos.
-6. Retirar la ficha del backlog, añadir una fila a [Hecho](#hecho) con la evidencia y actualizar el tablero.
+6. Retirar las fichas del backlog, añadir una fila a [Hecho](#hecho) con la evidencia y actualizar el tablero.
 7. Si un hecho contradice el plan, cambiar el documento y la decisión afectada, no solo el código.
 
 ## Hechos, hipótesis y decisiones
@@ -38,7 +37,7 @@
 
 ## No verificado
 
-- T1-05, T1-06 y el traslado a la raíz en Linux y PostgreSQL 19: pendiente de subir el cambio a la CI.
+- T1-06, T1-07 y T1-08 en Linux y PostgreSQL 19: pendiente de la CI.
 - Construcción de cualquier imagen.
 - Productos comparados: solo documentación, sin instalarlos.
 - Uso real de la clave de Identity Bridge.
@@ -58,5 +57,6 @@ Las pruebas se ejecutan en Windows con SQLite y PostgreSQL 18.3. La CI añade Li
 | T1-02 | Configuración validada, registros JSON y salud | `fa20028` | [Verde](https://github.com/Blandskron/KronIAM/actions/runs/50708474518) |
 | T1-04 | Usuario, organización, membresía, rol y asignación | `d2c0d40` | La misma |
 | T1-03 | Claves de instancia y cifrado con rotación | `2ef276f` | La misma |
-| T1-05 | Auditoría de solo inserción; módulos en la raíz | `0b0d00a` | Pendiente |
-| T1-06 | Límite de intentos: de 50 simultáneos pasan 10, con hilos y con procesos | `git log --grep=T1-06` | Pendiente |
+| T1-05 | Auditoría de solo inserción; módulos en la raíz | `0b0d00a` | [Verde](https://github.com/Blandskron/KronIAM/actions/runs/50710041227) |
+| T1-06 | Límite de intentos: de 50 simultáneos pasan 10, con hilos y con procesos | `90c56e5` | Pendiente |
+| T1-07, T1-08 | Inicialización atómica: de 20 intentos en 4 procesos se crea un propietario; `setup-code` y `create-owner` | `git log --grep=T1-07` | Pendiente |

@@ -21,7 +21,7 @@ flowchart LR
 | Etapa | Al terminar se puede… | Versión | Puntos |
 |---|---|---|---|
 | E0 | Leer y ejecutar este plan | — | hecho |
-| E1 | Instalar, crear el administrador, entrar, reiniciar y restaurar | 0.1 | 51 pendientes de 77 |
+| E1 | Instalar, crear el administrador, entrar, reiniciar y restaurar | 0.1 | 40 pendientes de 77 |
 | E2 | Gestionar personas y roles que se aplican en el servidor | 0.2 | 47 |
 | E3 | Usar KronIAM como inicio de sesión de otra aplicación | 0.3 | 59 |
 | E4 | Activar correo, MFA y Google desde la consola | 0.4 → 1.0 | 58 |
@@ -41,13 +41,12 @@ flowchart LR
 
 **Regla de salida común:** suite verde en SQLite y PostgreSQL, sin regresiones, documentación y [estado](ESTADO.md) actualizados y recorrido demostrado con la imagen, no solo en desarrollo.
 
-## Agrupación propuesta hasta la versión 1.0
+## Bloques hasta la versión 1.0
 
-Estado: `PROPUESTA`. Las 44 tareas pendientes (215 puntos) caben en 18 bloques, en este orden y sin romper dependencias. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
+Se trabaja por bloques desde el 2026-12-20. Las 42 tareas pendientes (204 puntos) caben en 17 bloques, en este orden y sin romper dependencias. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
 
 | Bloque | Etapa | Entrega | Tareas | Puntos |
 |---|---|---|---|---|
-| 1 | E1 | Inicialización por terminal | T1-07, T1-08 | 11 |
 | 2 | E1 | Acceso, asistente y recuperación | T1-10, T1-09, T1-11, T1-17 | 16 |
 | 3 | E1 | Imagen y su control | T1-12, T1-13, T1-15 | 11 |
 | 4 | E1 | Copia y restauración | T1-14 | 8 |
@@ -85,7 +84,7 @@ E5 a E8 se agruparán al llegar: dependen de lo que se aprenda antes, y E8 se el
 
 | ID | Tarea y resultado | Depende | Componentes | Criterios de aceptación | Est. |
 |---|---|---|---|---|---|
-| T2-01 | Catálogo de permisos, roles y servicio de decisión | T1-07 | authorization | Deniega por defecto; tabla de casos con rol, ámbito, caducidad y suspensión | 8 |
+| T2-01 | Catálogo de permisos, roles y servicio de decisión | — | authorization | Deniega por defecto; tabla de casos con rol, ámbito, caducidad y suspensión | 8 |
 | T2-02 | Ciclo de vida del usuario con `allauth.account` | T1-09 | accounts | Alta, activación, suspensión y baja; registro público apagado y probado; ninguna alta da rol de plataforma | 5 |
 | T2-03 | Gestión de personas en la consola | T2-01, T2-02 | console | Buscar, crear, suspender; la contraseña inicial es un enlace de un uso, visible una vez | 5 |
 | T2-04 | Asignar roles con límite de delegación | T2-01, T2-03 | authorization, console | Nadie concede lo que no tiene; el último propietario no puede perderse, tampoco con dos peticiones simultáneas | 5 |

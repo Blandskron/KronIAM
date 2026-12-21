@@ -12,7 +12,7 @@ from accounts.emails import normalize_email
 
 
 class UserManager(BaseUserManager["User"]):
-    """Sin ``create_superuser``: el propietario solo nace en la inicialización (T1-07)."""
+    """Sin ``create_superuser``: el propietario solo nace en ``installation.services``."""
 
     def create_user(self, email: str, password: str | None = None, **fields: Any) -> User:
         """Crea un usuario validado. Sin contraseña no puede entrar con ella."""

@@ -18,7 +18,7 @@ Todo informe indica tipo, versión, motor y entorno.
 | # | Escenario | Tipo | Se cumple en |
 |---|---|---|---|
 | 1 | Instalación vacía hasta la consola | Integración, imagen | T1-16 |
-| 2 | Inicialización con 20 intentos simultáneos | Integración, dos motores | T1-07 |
+| 2 | Inicialización con 20 intentos simultáneos | Integración, dos motores | Hecho |
 | 3 | Recrear el contenedor conserva usuarios, configuración y claves | Integración, imagen | T1-16 |
 | 4 | Puertos 8000, 8080 y otro | Integración, imagen | T1-15 |
 | 5 | Entrar, salir y revocar sesión | Integración | T1-09, T2-05 |

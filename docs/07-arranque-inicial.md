@@ -1,6 +1,6 @@
 # 07. Arranque inicial y recuperación
 
-Estado: `PROPUESTA`. Comandos y nombres son el contrato que implementará E1; **todavía no funcionan**.
+Estado: funcionan `setup-code`, `create-owner` y la inicialización ([services.py](../installation/services.py)). El asistente del navegador, la imagen y los comandos `recover` siguen siendo `PROPUESTA`.
 
 ## Recorrido de la persona
 
@@ -37,9 +37,9 @@ Mientras no está inicializada solo responden `/setup/`, los estáticos y `/heal
 | Propiedad | Valor |
 |---|---|
 | Origen | Generador criptográfico del sistema, 128 bits o más, en grupos legibles |
-| Emisión | Solo por CLI o secreto montado (`KRONIAM_SETUP_CODE_FILE`) |
-| Almacenamiento | Hash; nunca en claro ni en registros |
-| Vida | 30 minutos desde su emisión. Un código montado cuenta desde el primer arranque que lo lee |
+| Emisión | Solo por CLI o secreto montado (`KRONIAM_SETUP_CODE_FILE`, 20 caracteres o más) |
+| Almacenamiento | HMAC; nunca en claro ni en registros |
+| Vida | 30 minutos desde su emisión. Un código montado cuenta desde el primer arranque que lo lee; reiniciar no lo renueva |
 | Uso | Se consume en la misma transacción que crea al administrador |
 | Reemisión | Invalida el anterior |
 | Límite | 10 fallos por 15 minutos para **toda** la instancia, no por IP; contador atómico en la base |
@@ -50,15 +50,14 @@ Tras inicializar, un código montado se ignora y se avisa de que puede retirarse
 
 Dentro de una transacción:
 
-1. `UPDATE … SET state='initialized' WHERE state='uninitialized'`. Si no cambia exactamente una fila, se aborta con "ya inicializada".
-2. Comprobar y consumir el código.
-3. Crear usuario, organización por defecto, membresía, rol `platform.owner` y evento de auditoría.
+1. `UPDATE … SET state='initialized', code_hash='' WHERE state='uninitialized'` y, desde el navegador, también con el código vigente. Una sola sentencia comprueba el código, lo consume y decide quién gana. Si no cambia una fila, se aborta.
+2. Crear usuario, organización por defecto, membresía, rol `platform.owner` y evento de auditoría.
 
 Después de confirmar se escribe el marcador en el volumen.
 
 La condición del paso 1 funciona igual en SQLite y PostgreSQL y con varios procesos, sin bloqueos propios de un motor. Si falla cualquier paso, no queda usuario ni estado cambiado. Si el proceso cae antes de escribir el marcador, el siguiente arranque lo reconstruye desde la base.
 
-El fallo de código se cuenta en una transacción aparte, para que el aborto no borre el intento.
+El intento se cuenta antes y en una transacción aparte, para que el aborto no lo borre. El correo y la contraseña se validan antes de gastarlo. Un código erróneo, caducado, sustituido o usado da el mismo mensaje y deja un evento de auditoría.
 
 ## Qué ocurre después
 
@@ -68,6 +67,7 @@ El fallo de código se cuenta en una transacción aparte, para que el aborto no 
 | Actualización | Igual; las migraciones no tocan el estado |
 | Restauración completa | Vuelve inicializada, con sus usuarios y claves |
 | Base vacía con volumen antiguo | **Bloqueada**: no reabre el asistente |
+| Base de una instancia con el volumen de otra | **Bloqueada** |
 | Base antigua sin claves | No arranca. No genera otras en silencio |
 | Base inaccesible | 503; nunca se interpreta como "sin inicializar" |
 | Base y volumen nuevos | Es una instalación nueva: pide código |
@@ -77,7 +77,7 @@ Crear usuarios por registro, invitación o proveedor social **nunca** concede ro
 ## Alternativa por línea de comandos
 
 ```bash
-docker exec -it kroniam kroniam create-owner --email ana@example.org
+docker exec -it kroniam kroniam create-owner --email ana@example.org --name Ana
 ```
 
 Pide la contraseña sin mostrarla, o la lee de `--password-file`. No existe `--password`, porque quedaría en el historial. Usa el mismo servicio y la misma condición atómica. Si ya está inicializada, falla y no modifica nada.

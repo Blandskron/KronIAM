@@ -77,9 +77,13 @@ def create_keys(folder: Path) -> None:
     keys.ensure(load({"KRONIAM_DATA_DIR": str(folder)}), lambda: False)
 
 
-def migrate(*arguments: str, **extra: str) -> subprocess.CompletedProcess[str]:
+def migrate(**extra: str) -> subprocess.CompletedProcess[str]:
+    return kroniam("migrate", "--verbosity", "0", **extra)
+
+
+def kroniam(*arguments: str, **extra: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, MANAGE, "migrate", "--verbosity", "0", *arguments],
+        [sys.executable, MANAGE, *arguments],
         env=environment(**extra),
         capture_output=True,
         encoding="utf-8",
@@ -113,6 +117,20 @@ def test_lost_keys_are_not_replaced(tmp_path: Path) -> None:
     assert result.returncode != 0
     assert "falta alguna de sus claves" in result.stderr
     assert not (tmp_path / "keys").exists()
+
+
+def test_new_installation_with_a_mounted_code(tmp_path: Path) -> None:
+    data = {"KRONIAM_DATA_DIR": str(tmp_path)}
+    # La primera migración crea las claves y ya las necesita para guardar el código.
+    first = migrate(KRONIAM_SETUP_CODE="codigo-montado-" + SENTINEL, **data)
+    assert first.returncode == 0
+    assert SENTINEL not in first.stdout + first.stderr
+
+    result = kroniam("setup-code", **data)
+
+    assert result.returncode == 0
+    assert len(result.stdout.strip()) == 34
+    assert "Caduca en 30 minutos" in result.stderr
 
 
 def test_unreachable_database_creates_no_keys(tmp_path: Path) -> None:

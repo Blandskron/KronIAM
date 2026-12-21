@@ -5,21 +5,18 @@ sirven para leer lo anterior. Se crean una vez, antes que las tablas; por eso, s
 hay tablas y falta una clave, se ha perdido y no se genera otra.
 """
 
-import json
 import os
 import secrets
-import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 from pathlib import Path
 
+from core import files, instance
 from core.config import Config, ConfigurationError
 from core.crypto import Key, Keyring
 
 MASTER_FILE = "master.key"
 SECRET_FILE = "secret.key"  # noqa: S105 - nombre de archivo
-INSTANCE_FILE = "instance.json"
 # El mínimo que exige ``check --deploy``.
 SECRET_MIN_LENGTH = 50
 
@@ -67,13 +64,12 @@ def load(config: Config) -> Keys | None:
 
 def ensure(config: Config, database_in_use: Callable[[], bool]) -> Keys:
     """Carga las claves y crea las que falten, solo si la instalación es nueva."""
-    instance = config.data_dir / INSTANCE_FILE
     folder = config.data_dir / "keys"
     if not config.data_dir.is_dir():
         raise ConfigurationError(["KRONIAM_DATA_DIR no existe o no es un directorio."])
 
     keys = load(config)
-    if keys is None and (instance.exists() or database_in_use()):
+    if keys is None and (instance.path(config).exists() or database_in_use()):
         # Otro proceso pudo crearlas entre ambas comprobaciones: siempre van primero.
         keys = load(config)
         if keys is None:
@@ -82,18 +78,13 @@ def ensure(config: Config, database_in_use: Callable[[], bool]) -> Keys:
         if keys is None:
             folder.mkdir(mode=0o700, exist_ok=True)
             if config.master_key is None:
-                _create(folder / MASTER_FILE, Key.generate().encode())
+                files.create(folder / MASTER_FILE, Key.generate().encode())
             if config.secret_key is None:
-                _create(folder / SECRET_FILE, secrets.token_urlsafe(64))
+                files.create(folder / SECRET_FILE, secrets.token_urlsafe(64))
             # Se vuelven a leer: si dos procesos compiten, ambos usan la que ganó.
             keys = load(config)
-        if not instance.exists():
-            identity = {
-                "version": 1,
-                "instance_id": str(uuid.uuid4()),
-                "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
-            }
-            _create(instance, json.dumps(identity, indent=2))
+        if not instance.path(config).exists():
+            instance.create(config)
     except OSError as error:
         raise ConfigurationError(
             [f"No se puede escribir en KRONIAM_DATA_DIR ({type(error).__name__})."]
@@ -115,27 +106,3 @@ def _read(path: Path) -> str | None:
         return None
     except OSError, UnicodeDecodeError:
         raise ConfigurationError([f"No se puede leer '{path}'."]) from None
-
-
-def _create(path: Path, content: str) -> None:
-    """Crea ``path`` completo o no lo crea. Si ya existe, lo respeta."""
-    temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}")
-    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    try:
-        with os.fdopen(descriptor, "w", encoding="ascii", newline="\n") as file:
-            file.write(content + "\n")
-            file.flush()
-            os.fsync(file.fileno())
-        try:
-            # A diferencia de renombrar, enlazar falla si el destino existe.
-            os.link(temporary, path)
-        except FileExistsError:
-            return
-    finally:
-        temporary.unlink()
-    if os.name == "posix":
-        directory = os.open(path.parent, os.O_RDONLY)
-        try:
-            os.fsync(directory)
-        finally:
-            os.close(directory)

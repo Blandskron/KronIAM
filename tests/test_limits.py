@@ -1,7 +1,4 @@
-import os
-import subprocess
-import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from threading import Barrier
@@ -9,26 +6,16 @@ from threading import Barrier
 import pytest
 from django.db import connection, transaction
 from django.utils import timezone
+from processes import run_together
 
 from core.limits import Decision, Limit, attempt, purge, reset
 from core.models import AttemptCounter
 
 LIMIT = Limit("test", attempts=10, window=timedelta(minutes=15))
-WORKER = """
-import os, sys
+IMPORTS = """
 from datetime import timedelta
-import django
-django.setup()
-from django.conf import settings
-from django.db import connection
-settings.SECRET_KEY = os.environ["TEST_SECRET"]
-connection.settings_dict["NAME"] = os.environ["TEST_DB_NAME"]
 from core.limits import Limit, attempt
 limit = Limit("test", attempts=10, window=timedelta(minutes=15))
-connection.ensure_connection()
-print("listo", flush=True)
-sys.stdin.read(1)
-print(sum(attempt(limit, "ana@x.org").allowed for _ in range(10)))
 """
 
 type Clock = Callable[[timedelta], None]
@@ -81,42 +68,11 @@ def test_fifty_simultaneous_attempts_allow_exactly_ten(previous: str) -> None:
     assert AttemptCounter.objects.get().count == 10
 
 
-@pytest.fixture
-def workers(settings: object) -> Iterator[list[subprocess.Popen[str]]]:
-    env = os.environ | {
-        "DJANGO_SETTINGS_MODULE": "kroniam_test_settings",
-        "PYTHONPATH": os.pathsep.join(sys.path),
-        "TEST_SECRET": str(getattr(settings, "SECRET_KEY", "")),
-        "TEST_DB_NAME": str(connection.settings_dict["NAME"]),
-    }
-    processes = [
-        subprocess.Popen(
-            [sys.executable, "-c", WORKER],
-            env=env,
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            text=True,
-        )
-        for _ in range(4)
-    ]
-    yield processes
-    for process in processes:
-        process.kill()
-        process.communicate()
-
-
 @pytest.mark.django_db(transaction=True)
-def test_processes_share_the_count(workers: list[subprocess.Popen[str]]) -> None:
-    for process in workers:
-        assert process.stdout
-        assert process.stdout.readline().strip() == "listo"
-    for process in workers:
-        assert process.stdin
-        process.stdin.write("x")
-        process.stdin.flush()
-    totals = [int(process.communicate(timeout=60)[0]) for process in workers]
+def test_processes_share_the_count() -> None:
+    code = "print(sum(attempt(limit, 'ana@x.org').allowed for _ in range(10)))"
 
-    assert sum(totals) == 10
+    assert sum(int(output) for output in run_together(IMPORTS, code, 4)) == 10
 
 
 # Ventana

@@ -46,6 +46,7 @@ def test_valid_production() -> None:
         "KRONIAM_DATA_DIR",
         "KRONIAM_MASTER_KEY",
         "KRONIAM_SECRET_KEY",
+        "KRONIAM_SETUP_CODE",
     ],
 )
 def test_value_and_file_together_are_rejected(name: str) -> None:
@@ -177,7 +178,8 @@ def test_all_problems_are_reported_together() -> None:
 
 
 def test_representation_hides_secrets() -> None:
-    secrets = {"KRONIAM_MASTER_KEY": "centinela", "KRONIAM_SECRET_KEY": "centinela"}
+    names = ("KRONIAM_MASTER_KEY", "KRONIAM_SECRET_KEY", "KRONIAM_SETUP_CODE")
+    secrets = dict.fromkeys(names, "centinela")
     config: Config = load(PRODUCTION | secrets)
 
     assert "centinela" not in repr(config)

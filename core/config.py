@@ -48,6 +48,7 @@ class Config:
     database: dict[str, Any] = field(repr=False)
     master_key: str | None = field(repr=False)
     secret_key: str | None = field(repr=False)
+    setup_code: str | None = field(repr=False)
 
 
 def _read(env: Mapping[str, str], name: str) -> str | None:
@@ -190,6 +191,7 @@ def load(env: Mapping[str, str]) -> Config:
     database_is_valid = len(problems) == found
     master_key = get("KRONIAM_MASTER_KEY", lambda v: v, None)
     secret_key = get("KRONIAM_SECRET_KEY", lambda v: v, None)
+    setup_code = get("KRONIAM_SETUP_CODE", lambda v: v, None)
 
     if profile is Profile.PRODUCTION:
         if url_is_valid and not (public_url or "").startswith("https://"):
@@ -210,6 +212,7 @@ def load(env: Mapping[str, str]) -> Config:
         database=database,
         master_key=master_key,
         secret_key=secret_key,
+        setup_code=setup_code,
     )
 
 

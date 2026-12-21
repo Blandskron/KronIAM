@@ -6,56 +6,25 @@
 
 | Ciclo | Tareas | Puntos | Qué se puede enseñar al terminar |
 |---|---|---|---|
-| **C2 Inicialización** | T1-07, T1-08 | 11 | Una instancia se inicializa por terminal, una sola vez, aunque se intente en paralelo |
-| C3 Navegador | T1-09, T1-10, T1-11, T1-17 | 16 | Asistente, acceso, consola y recuperación |
+| **C3 Navegador** | T1-09, T1-10, T1-11, T1-17 | 16 | Asistente, acceso, consola y recuperación |
 | C4 Contenedor | T1-12, T1-13, T1-14 | 16 | Imagen limpia, copia y restauración |
 | C5 Cierre | T1-15, T1-16 | 8 | Recorrido completo medido y documentado |
 
-Aquí solo figura lo **pendiente**: 11 tareas, 51 puntos. T1-01 a T1-06 están hechas; su resultado está en el [estado](ESTADO.md#hecho) y sus fichas, en el historial de Git.
+Aquí solo figura lo **pendiente**: 9 tareas, 40 puntos. T1-01 a T1-08 están hechas; su resultado está en el [estado](ESTADO.md#hecho) y sus fichas, en el historial de Git.
 
 ```mermaid
 flowchart LR
-  T07[T1-07] --> T08[T1-08] --> T11[T1-11]
-  T10[T1-10] --> T11
+  T10[T1-10] --> T11[T1-11]
   T09[T1-09] --> T11
   T10 --> T12[T1-12] --> T13[T1-13] --> T15[T1-15]
-  T07 --> T14[T1-14]
-  T07 --> T17[T1-17]
-  T09 --> T17
+  T09 --> T17[T1-17]
   T11 --> T16[T1-16]
-  T14 --> T16
+  T14[T1-14] --> T16
   T15 --> T16
   T17 --> T16
 ```
 
 ## Tareas
-
-### T1-07 · Inicialización atómica
-- **Problema:** `Auth` convierte en superusuario al primer visitante.
-- **Resultado:** servicio único que inicializa la instancia.
-- **Alcance:** estado, código con hash, transacción, marcador y estado bloqueado. Diseño en [07](07-arranque-inicial.md).
-- **Depende de:** nada pendiente.
-- **Componentes:** `installation`.
-- **Criterios de aceptación:**
-  - Con 20 intentos simultáneos y código válido se crea un solo administrador, en ambos motores y con procesos distintos.
-  - Un fallo provocado en cada paso no deja usuario, organización ni estado parcial.
-  - Código caducado, usado, sustituido o erróneo: rechazado con el mismo mensaje.
-  - Un intento fallido cuenta aunque la transacción se revierta.
-  - Base vacía con marcador: estado bloqueado, sin asistente.
-  - Crear usuarios por cualquier otro camino no concede roles de plataforma.
-- **Estimación:** 8
-
-### T1-08 · Órdenes `setup-code` y `create-owner`
-- **Problema:** hay que probar el control del servidor sin escribir secretos en registros.
-- **Resultado:** emisión del código y alternativa sin navegador.
-- **Alcance:** ambas órdenes y `KRONIAM_SETUP_CODE_FILE`.
-- **Depende de:** T1-07.
-- **Componentes:** `installation`.
-- **Criterios de aceptación:**
-  - El código aparece solo en esa terminal; ni registros ni base lo contienen.
-  - No existe opción para pasar la contraseña como argumento.
-  - En una instancia inicializada ambas fallan sin cambiar nada.
-- **Estimación:** 3
 
 ### T1-09 · Acceso, sesión y cabeceras
 - **Problema:** la consola necesita una sesión segura.
@@ -86,7 +55,7 @@ flowchart LR
 - **Problema:** la persona debe poder terminar la instalación desde el navegador.
 - **Resultado:** `/setup/`, inicio de consola, página Sistema y Django Admin restringido.
 - **Alcance:** flujo de [07](07-arranque-inicial.md); sin gestión de personas.
-- **Depende de:** T1-08, T1-09, T1-10.
+- **Depende de:** T1-09, T1-10.
 - **Componentes:** `installation`, `console`.
 - **Criterios de aceptación:**
   - Antes de inicializar, las demás rutas no funcionan; después, `/setup/` da 404.
@@ -125,7 +94,7 @@ flowchart LR
 - **Problema:** perder la clave maestra hace irrecuperable la instalación.
 - **Resultado:** órdenes `backup create`, `verify` y `restore` para el perfil local.
 - **Alcance:** SQLite y claves; guía con `pg_dump` para PostgreSQL.
-- **Depende de:** T1-07.
+- **Depende de:** nada pendiente.
 - **Componentes:** `installation`, `core`.
 - **Criterios de aceptación:**
   - Copiar durante escrituras produce una base íntegra.
@@ -164,7 +133,7 @@ flowchart LR
 - **Problema:** olvidar la contraseña no puede obligar a reinstalar.
 - **Resultado:** `recover owner`, `recover grant-owner` y `recover reset-installation`.
 - **Alcance:** lo descrito en [07](07-arranque-inicial.md#recuperar-al-administrador) para E1.
-- **Depende de:** T1-07, T1-09.
+- **Depende de:** T1-09.
 - **Componentes:** `installation`, `accounts`.
 - **Criterios de aceptación:**
   - El enlace sirve una vez, caduca y cierra las sesiones previas.

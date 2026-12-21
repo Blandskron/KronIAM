@@ -15,7 +15,7 @@ class Organization(models.Model):
     name = models.CharField("nombre", max_length=150)
     slug = models.SlugField("identificador", max_length=63, unique=True)
     status = models.CharField("estado", max_length=16, choices=Status, default=Status.ACTIVE)
-    # La crea la inicialización (T1-07), no una migración.
+    # La crea ``installation.services``, no una migración.
     is_default = models.BooleanField("por defecto", default=False, editable=False)
     created_at = models.DateTimeField("creada", auto_now_add=True)
 

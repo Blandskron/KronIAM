@@ -19,4 +19,6 @@ def main() -> None:
         sys.exit(str(error))
     # Une los registros y los eventos de auditoría de una misma orden.
     request_id.set(uuid.uuid4().hex)
-    execute_from_command_line()
+    # Las órdenes se escriben con guion y Python nombra sus módulos con guion bajo.
+    arguments = [*sys.argv[:1], *(a.replace("-", "_") for a in sys.argv[1:2] if a[:1] != "-")]
+    execute_from_command_line(arguments + sys.argv[len(arguments) :])

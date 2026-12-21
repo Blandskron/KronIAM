@@ -8,6 +8,7 @@ from django.db.migrations.recorder import MigrationRecorder
 
 from core import keys
 from core.config import ConfigurationError
+from installation import services
 
 
 def database_in_use() -> bool:
@@ -15,16 +16,27 @@ def database_in_use() -> bool:
 
 
 class Command(migrate.Command):
-    """``migrate`` de Django, que antes asegura las claves de la instancia."""
+    """``migrate`` de Django: antes asegura las claves y después prepara la instalación."""
 
     def handle(self, *args: Any, **options: Any) -> None:
-        if not (options["check_unapplied"] or options["plan"]):
+        only_reports = options["check_unapplied"] or options["plan"]
+        if not only_reports:
             try:
-                keys.ensure(settings.KRONIAM, database_in_use)
+                found = keys.ensure(settings.KRONIAM, database_in_use)
             except ConfigurationError as error:
                 raise CommandError(str(error)) from None
             except Error as error:
                 raise CommandError(
                     f"Base de datos inaccesible ({type(error).__name__}); no se ha creado nada."
                 ) from None
+            if settings.KRONIAM_KEYS is None:
+                # Acaban de crearse: este proceso arrancó sin ellas.
+                settings.KRONIAM_KEYS = found
+                settings.SECRET_KEY = found.secret
         super().handle(*args, **options)
+        if only_reports or options["app_label"]:
+            return
+        try:
+            services.prepare()
+        except ConfigurationError as error:
+            raise CommandError(str(error)) from None
