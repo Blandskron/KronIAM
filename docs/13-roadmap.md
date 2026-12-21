@@ -21,7 +21,7 @@ flowchart LR
 | Etapa | Al terminar se puede… | Versión | Puntos |
 |---|---|---|---|
 | E0 | Leer y ejecutar este plan | — | hecho |
-| E1 | Instalar, crear el administrador, entrar, reiniciar y restaurar | 0.1 | 77 |
+| E1 | Instalar, crear el administrador, entrar, reiniciar y restaurar | 0.1 | 51 pendientes de 77 |
 | E2 | Gestionar personas y roles que se aplican en el servidor | 0.2 | 47 |
 | E3 | Usar KronIAM como inicio de sesión de otra aplicación | 0.3 | 59 |
 | E4 | Activar correo, MFA y Google desde la consola | 0.4 → 1.0 | 58 |
@@ -40,6 +40,33 @@ flowchart LR
 | E5 y E6 pueden intercambiarse | E6 necesita E3, no varias organizaciones |
 
 **Regla de salida común:** suite verde en SQLite y PostgreSQL, sin regresiones, documentación y [estado](ESTADO.md) actualizados y recorrido demostrado con la imagen, no solo en desarrollo.
+
+## Agrupación propuesta hasta la versión 1.0
+
+Estado: `PROPUESTA`. Las 44 tareas pendientes (215 puntos) caben en 18 bloques, en este orden y sin romper dependencias. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
+
+| Bloque | Etapa | Entrega | Tareas | Puntos |
+|---|---|---|---|---|
+| 1 | E1 | Inicialización por terminal | T1-07, T1-08 | 11 |
+| 2 | E1 | Acceso, asistente y recuperación | T1-10, T1-09, T1-11, T1-17 | 16 |
+| 3 | E1 | Imagen y su control | T1-12, T1-13, T1-15 | 11 |
+| 4 | E1 | Copia y restauración | T1-14 | 8 |
+| 5 | E1 | Recorrido completo y guías | T1-16 | 5 |
+| 6 | E2 | Permisos y aislamiento | T2-01, T2-07, T2-09 | 16 |
+| 7 | E2 | Personas y roles | T2-02, T2-03, T2-04 | 15 |
+| 8 | E2 | Sesiones y panel personal | T2-05, T2-06 | 8 |
+| 9 | E2 | API y consulta de auditoría | T2-08, T2-10 | 8 |
+| 10 | E3 | Prueba de DOT | T3-01 | 5 |
+| 11 | E3 | Aplicaciones y autorización | T3-02, T3-03, T3-04 | 18 |
+| 12 | E3 | Ciclo de los tokens | T3-05, T3-06, T3-10 | 13 |
+| 13 | E3 | Registro de aplicaciones y ejemplos | T3-07, T3-08, T3-09 | 15 |
+| 14 | E3 | Conformidad OIDC | T3-11 | 8 |
+| 15 | E4 | Capacidades y correo | T4-02, T4-03, T4-04, T4-12 | 19 |
+| 16 | E4 | MFA y passkeys | T4-01, T4-05, T4-08 | 13 |
+| 17 | E4 | Proveedores externos | T4-06, T4-07, T4-11 | 16 |
+| 18 | E4 | Datos y migración | T4-09, T4-10 | 10 |
+
+E5 a E8 se agruparán al llegar: dependen de lo que se aprenda antes, y E8 se elige por demanda.
 
 ## E1. Arranque
 
@@ -65,7 +92,7 @@ flowchart LR
 | T2-05 | Sesiones visibles y revocables | T2-02 | accounts | Revocar surte efecto en la siguiente petición; suspender las cierra todas | 5 |
 | T2-06 | Panel personal | T2-05 | account_portal | Cambiar datos y contraseña; cerrar otras sesiones; un usuario normal no ve la consola | 3 |
 | T2-07 | Aislamiento por organización y arnés de pruebas | T2-01 | organizations | Consulta sin organización falla en pruebas; dos organizaciones de prueba no se ven | 5 |
-| T2-08 | Consulta y retención de auditoría; mantenimiento | T1-05, T2-01 | audit | Filtros por actor y fecha; retención aplicada; acceso solo con rol | 3 |
+| T2-08 | Consulta y retención de auditoría; `maintenance run`, que también llama a `core.limits.purge` | T2-01 | audit | Filtros por actor y fecha; retención aplicada; acceso solo con rol | 3 |
 | T2-09 | Contrato de acceso por endpoint | T2-01 | api, console | Un endpoint sin clasificar rompe la suite | 3 |
 | T2-10 | API v1, OpenAPI, Swagger UI y ReDoc | T2-07, T2-09 | api | Esquema válido y versionado; activos locales; exige sesión con rol | 5 |
 

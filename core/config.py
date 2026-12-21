@@ -134,6 +134,8 @@ def _database(value: str | None, data_dir: Path) -> dict[str, Any]:
             "OPTIONS": {
                 "init_command": "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;",
                 "transaction_mode": "IMMEDIATE",
+                # Segundos de espera si otro proceso está escribiendo.
+                "timeout": 20,
             },
         }
     invalid = ValueError(

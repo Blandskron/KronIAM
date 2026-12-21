@@ -6,27 +6,19 @@
 
 | Ciclo | Tareas | Puntos | Qué se puede enseñar al terminar |
 |---|---|---|---|
-| **C1 Cimientos** | T1-01, T1-02, T1-03, T1-04 | 20 | El servicio arranca en los dos motores, crea sus claves y responde a salud |
-| C2 Inicialización | T1-05, T1-06, T1-07, T1-08 | 17 | Una instancia se inicializa por terminal, una sola vez, aunque se intente en paralelo |
+| **C2 Inicialización** | T1-07, T1-08 | 11 | Una instancia se inicializa por terminal, una sola vez, aunque se intente en paralelo |
 | C3 Navegador | T1-09, T1-10, T1-11, T1-17 | 16 | Asistente, acceso, consola y recuperación |
 | C4 Contenedor | T1-12, T1-13, T1-14 | 16 | Imagen limpia, copia y restauración |
 | C5 Cierre | T1-15, T1-16 | 8 | Recorrido completo medido y documentado |
 
-**Primer ciclo que debe implementarse: C1**, en el orden T1-01 → T1-02 → T1-04 → T1-03. Una tarea por vez, cada una con sus pruebas.
+Aquí solo figura lo **pendiente**: 11 tareas, 51 puntos. T1-01 a T1-06 están hechas; su resultado está en el [estado](ESTADO.md#hecho) y sus fichas, en el historial de Git.
 
 ```mermaid
 flowchart LR
-  T01[T1-01] --> T02[T1-02] --> T03[T1-03] --> T07[T1-07]
-  T01 --> T04[T1-04] --> T05[T1-05] --> T07
-  T04 --> T07
-  T02 --> T06[T1-06] --> T07 --> T08[T1-08]
-  T05 --> T09[T1-09]
-  T06 --> T09
-  T02 --> T10[T1-10] --> T11[T1-11]
-  T08 --> T11
-  T09 --> T11
-  T03 --> T12[T1-12] --> T13[T1-13] --> T15[T1-15]
-  T10 --> T12
+  T07[T1-07] --> T08[T1-08] --> T11[T1-11]
+  T10[T1-10] --> T11
+  T09[T1-09] --> T11
+  T10 --> T12[T1-12] --> T13[T1-13] --> T15[T1-15]
   T07 --> T14[T1-14]
   T07 --> T17[T1-17]
   T09 --> T17
@@ -38,87 +30,11 @@ flowchart LR
 
 ## Tareas
 
-### T1-01 · Esqueleto del proyecto
-- **Problema:** no hay producto; las referencias no deben mezclarse con él.
-- **Resultado:** paquete instalable con la orden `kroniam`. Desde T1-05, los módulos están en la raíz.
-- **Alcance:** `pyproject.toml`, bloqueo con hashes, módulos vacíos de E1, formato, tipos, CI. No incluye modelos.
-- **Depende de:** nada.
-- **Componentes:** raíz, módulos, `tests`, `.github/workflows`.
-- **Criterios de aceptación:**
-  - `kroniam check` termina bien con Python 3.14 y Django 5.2.
-  - La CI ejecuta la suite en SQLite y PostgreSQL.
-  - Una prueba falla si un módulo importa contra el sentido permitido o si algo importa una carpeta de referencia.
-  - No se modifica ningún archivo de las siete referencias.
-- **Estimación:** 5
-
-### T1-02 · Configuración, registros y salud
-- **Problema:** las referencias leen variables sin validar y confían en cualquier proxy.
-- **Resultado:** configuración tipada que falla pronto y con mensajes claros.
-- **Alcance:** variables y `*_FILE`, perfiles, URL pública, hosts, proxies, registros JSON, `/health/live` y `/health/ready`.
-- **Depende de:** T1-01.
-- **Componentes:** `core`.
-- **Criterios de aceptación:**
-  - Valor y archivo a la vez para un mismo dato impiden arrancar.
-  - Perfil de producción con HTTP o SQLite impide arrancar.
-  - `X-Forwarded-*` desde un origen no fiable se ignora; `Host` desconocido recibe 400.
-  - Los registros ocultan contraseñas, códigos, cookies y cabecera `Authorization`.
-  - Sin base accesible, `ready` responde 503 y `live` 200.
-- **Estimación:** 5
-
-### T1-03 · Claves y cifrado en el volumen
-- **Problema:** cada instalación necesita secretos propios y duraderos.
-- **Resultado:** clave maestra y `SECRET_KEY` creadas una vez; utilidad de cifrado con identificador de clave.
-- **Alcance:** `/data/keys`, permisos, claves montadas, `instance.json`. No incluye claves OIDC.
-- **Depende de:** T1-02.
-- **Componentes:** `core`.
-- **Criterios de aceptación:**
-  - Dos procesos simultáneos terminan con la misma clave.
-  - Una clave ausente con base inicializada impide arrancar y **no** genera otra.
-  - Se puede cifrar con una clave nueva y leer lo cifrado con la anterior.
-  - Un valor alterado no se descifra. No hay alternativa en claro.
-- **Estimación:** 5
-
-### T1-04 · Usuario y organización mínimos
-- **Problema:** cambiar el modelo de usuario o añadir organización después es destructivo.
-- **Resultado:** primera migración con las tablas estructurales.
-- **Alcance:** usuario con UUID, correo normalizado, Argon2id y validadores; organización, membresía, rol y asignación mínimos. Sin interfaz.
-- **Depende de:** T1-01.
-- **Componentes:** `accounts`, `organizations`, `authorization`.
-- **Criterios de aceptación:**
-  - `Ana@X.org` y `ana@x.org` no pueden coexistir en ninguno de los dos motores.
-  - Contraseña de 14 caracteres rechazada, frase de 64 aceptada, comunes rechazadas.
-  - Migrar desde cero y comprobar migraciones pendientes no deja cambios.
-  - No se crea ningún usuario, contraseña ni dato de demostración.
-- **Estimación:** 5
-
-### T1-05 · Auditoría esencial
-- **Problema:** la inicialización ya debe dejar rastro.
-- **Resultado:** servicio de auditoría de solo inserción.
-- **Alcance:** modelo, servicio, limpieza de metadatos, correlación. Sin pantalla.
-- **Depende de:** T1-04.
-- **Componentes:** `audit`.
-- **Criterios de aceptación:**
-  - Si la operación se revierte, su evento también.
-  - Actualizar o borrar un evento desde el modelo falla.
-  - Un metadato con nombre sensible se oculta aunque esté anidado.
-- **Estimación:** 3
-
-### T1-06 · Límite de intentos en base de datos
-- **Problema:** la memoria del proceso no se comparte y Redis no es obligatorio.
-- **Resultado:** contador atómico por ventana.
-- **Alcance:** servicio y limpieza; claves protegidas con HMAC.
-- **Depende de:** T1-02.
-- **Componentes:** `core`.
-- **Criterios de aceptación:**
-  - Con límite 10 y 50 intentos simultáneos pasan exactamente 10, en ambos motores.
-  - La tabla no contiene correos ni direcciones IP en claro.
-- **Estimación:** 3
-
 ### T1-07 · Inicialización atómica
 - **Problema:** `Auth` convierte en superusuario al primer visitante.
 - **Resultado:** servicio único que inicializa la instancia.
 - **Alcance:** estado, código con hash, transacción, marcador y estado bloqueado. Diseño en [07](07-arranque-inicial.md).
-- **Depende de:** T1-03, T1-04, T1-05, T1-06.
+- **Depende de:** nada pendiente.
 - **Componentes:** `installation`.
 - **Criterios de aceptación:**
   - Con 20 intentos simultáneos y código válido se crea un solo administrador, en ambos motores y con procesos distintos.
@@ -145,7 +61,7 @@ flowchart LR
 - **Problema:** la consola necesita una sesión segura.
 - **Resultado:** entrar y salir con contraseña.
 - **Alcance:** vistas de acceso, cookies, CSRF, CSP, límites. Sin recuperación por correo.
-- **Depende de:** T1-05, T1-06.
+- **Depende de:** nada pendiente.
 - **Componentes:** `accounts`.
 - **Criterios de aceptación:**
   - El identificador de sesión cambia al entrar; salir exige POST e invalida la sesión en servidor.
@@ -158,7 +74,7 @@ flowchart LR
 - **Problema:** la interfaz debe ser coherente y funcionar sin Internet.
 - **Resultado:** plantilla y componentes con KronDesignSystem 0.1.0-alpha.1.
 - **Alcance:** activos fijados con hash, avisos de licencia, claro y oscuro, formulario, aviso y error.
-- **Depende de:** T1-02.
+- **Depende de:** nada pendiente.
 - **Componentes:** `console`, estáticos.
 - **Criterios de aceptación:**
   - Ninguna petición a otro dominio ni infracción de CSP en la consola del navegador.
@@ -184,7 +100,7 @@ flowchart LR
 - **Problema:** la persona no debe compilar nada.
 - **Resultado:** imagen local reproducible.
 - **Alcance:** Dockerfile multietapa, `.dockerignore` de lista permitida, arranque, migración, parada. Elegir servidor web.
-- **Depende de:** T1-03, T1-10.
+- **Depende de:** T1-10.
 - **Componentes:** `Dockerfile`, `deploy`.
 - **Criterios de aceptación:**
   - Arranca sin red, con usuario sin privilegios y raíz de solo lectura.

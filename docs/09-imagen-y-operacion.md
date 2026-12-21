@@ -1,6 +1,6 @@
 # 09. Imagen, persistencia y operación
 
-Estado: `PROPUESTA`, salvo la configuración, los registros, la salud (T1-02) y las claves (T1-03), que tienen código. No se ha construido ninguna imagen. En este equipo hay cliente Docker 29.9.3; no se comprobó el motor.
+Estado: `PROPUESTA`, salvo la configuración, los registros, la salud y las claves, que tienen código. No se ha construido ninguna imagen. En este equipo hay cliente Docker 29.9.3; no se comprobó el motor.
 
 ## Seis conceptos distintos
 
@@ -56,7 +56,7 @@ El arranque informa de todos los problemas juntos y no repite los valores.
 | Construcción | Multietapa; base Python 3.14 *slim* fijada por digest | T1-12 |
 | Usuario | UID fijo sin privilegios; solo lectura salvo `/data` y `/tmp` | T1-12 |
 | Parada | SIGTERM, terminar peticiones, salir en 30 s | T1-12 |
-| Registros | JSON por salida estándar, sin secretos ni cuerpos. Una línea por petición, con el patrón de la ruta y no la ruta real | T1-02 |
+| Registros | JSON por salida estándar, sin secretos ni cuerpos. Una línea por petición, con el patrón de la ruta y no la ruta real | Hecho |
 | Etiquetas | `0.1.0` inmutable; `0.1` y `latest` móviles. La guía usa la completa | T1-15 |
 | Arquitecturas | `linux/amd64`. `linux/arm64` se anuncia solo si pasa su prueba de arranque | T1-15 |
 

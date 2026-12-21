@@ -34,6 +34,9 @@ if TEST_DB == "postgresql":
         }
     }
 elif TEST_DB == "sqlite":
-    DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}}
+    # La configuración del producto sobre un archivo: en memoria no hay WAL ni bloqueos reales.
+    DATABASES = {
+        "default": KRONIAM.database | {"TEST": {"NAME": os.path.join(_data, "test.sqlite3")}}  # noqa: F405
+    }
 else:
     raise ValueError(f"KRONIAM_TEST_DB no admite {TEST_DB!r}")

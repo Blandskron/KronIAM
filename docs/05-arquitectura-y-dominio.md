@@ -50,25 +50,25 @@ Reglas:
 
 1. Las interfaces llaman a servicios; no escriben modelos.
 2. Cada servicio recibe un **actor** explícito y comprueba la autorización dentro.
-3. Las dependencias van en un solo sentido; lo verifica una prueba de imports (T1-01).
+3. Las dependencias van en un solo sentido; lo verifica una prueba de imports.
 4. Toda operación con efecto escribe su evento de auditoría en la misma transacción, con `audit.services.record`, que falla fuera de una.
 
 ### Tecnología de partida
 
 | Pieza | Elección | Evidencia | Se confirma en |
 |---|---|---|---|
-| Python | 3.14 | [Correcciones activas, soporte hasta 2030-10](https://devguide.python.org/versions/); Agnara exige ≥ 3.14 | T1-01 |
-| Django | 5.2 LTS (5.2.20 al consultar) | [Soporte hasta abril de 2028](https://www.djangoproject.com/download/); [Python 3.14 desde 5.2.8](https://docs.djangoproject.com/en/5.2/faq/install/) | T1-01 |
+| Python | 3.14 | [Correcciones activas, soporte hasta 2030-10](https://devguide.python.org/versions/); Agnara exige ≥ 3.14 | En uso |
+| Django | 5.2 LTS (5.2.20 al consultar) | [Soporte hasta abril de 2028](https://www.djangoproject.com/download/); [Python 3.14 desde 5.2.8](https://docs.djangoproject.com/en/5.2/faq/install/) | En uso |
 | Proveedor OIDC | django-oauth-toolkit 3.4.2 | [Cambios 3.4](https://raw.githubusercontent.com/django-oauth/django-oauth-toolkit/3.4.2/CHANGELOG.md) | T3-01 |
 | Cuentas, MFA, social | django-allauth 65.23.2 | [MFA](https://docs.allauth.org/en/latest/mfa/introduction.html) | T2-02, T4-01 |
 | API | DRF 3.18.3 y drf-spectacular 0.30.0 con *sidecar* | Metadatos de PyPI | T2-10 |
-| Contraseñas | Argon2id (`argon2-cffi` 25.1.0) | OWASP | T1-04 |
-| Cifrado | `cryptography` 51 (AES-256-GCM) | Biblioteca establecida | T1-03 |
+| Contraseñas | Argon2id (`argon2-cffi` 25.1.0) | OWASP | En uso |
+| Cifrado | `cryptography` 51 (AES-256-GCM) | Biblioteca establecida | En uso |
 | Estáticos | WhiteNoise 6.12.0 | Metadatos de PyPI | T1-10 |
 | Servidor | Gunicorn 27.0.1; sus clasificadores llegan a Python 3.13 | Metadatos de PyPI | T1-12; alternativa Granian |
 | Interfaz | Plantillas Django y KronDesignSystem | [12](12-interfaces-y-documentacion.md) | T1-10 |
 
-Las versiones exactas se fijan con archivo de bloqueo y hashes en T1-01.
+Las versiones exactas se fijan con archivo de bloqueo y hashes y se comprueban en la CI.
 
 ## Modelo de dominio
 
