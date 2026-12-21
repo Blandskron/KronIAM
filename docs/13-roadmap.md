@@ -97,7 +97,7 @@ T3-01 a T3-07, T3-10, T3-12 y T3-13 están hechas; la evidencia, en [ESTADO](EST
 
 | ID | Tarea y resultado | Depende | Componentes | Criterios de aceptación | Est. |
 |---|---|---|---|---|---|
-| T3-08 | Quickstart Django, red local y medición M5 | — | ejemplos | Funciona con la aplicación en contenedor y fuera de él; biblioteca OIDC de terceros; tiempo registrado | 5 |
+| T3-08 | Quickstart Django, red local y medición M5 | — | ejemplos | Funciona con la aplicación en contenedor y fuera de él; biblioteca OIDC de terceros; tiempo registrado. Dos APIs con su `resource`: el token de una es inactivo en la otra, comprobado sobre la imagen | 5 |
 | T3-09 | Quickstarts FastAPI, frontend y uno que no sea Python | T3-08 | ejemplos | Cada uno corre en CI contra la imagen; el del navegador canjea su código en `/oauth/token` desde otro origen (CORS), que hoy no se permite | 5 |
 | T3-11 | Suite de conformidad OIDC y guía de producción | T3-09, T3-14 | oidc, operación | Resultado publicado íntegro, con fallos si los hay; Compose con TLS probado. **Pasarla no es estar certificado** | 8 |
 | T3-14 | Publicar `amd64` y `arm64` bajo una etiqueta | — | operación | Un índice con las dos imágenes que probó la CI, cada una con su SBOM; metadatos OCI; la etiqueta de licencia espera a P-01. El script no publica sin confirmación | 3 |
@@ -116,16 +116,16 @@ T3-01 a T3-07, T3-10, T3-12 y T3-13 están hechas; la evidencia, en [ESTADO](EST
 | T4-02 | Motor de capacidades: estados, revisiones, precedencia | — | capabilities | Los siete estados se calculan; volver atrás funciona; ningún secreto en respuestas, registros ni auditoría | 8 |
 | T4-03 | Correo SMTP con prueba | T4-02 | capabilities | Prueba solo al correo del administrador que la pide; fallo mostrado sin credenciales | 3 |
 | T4-04 | Verificación y recuperación | T4-03 | accounts | Un uso, caducidad, respuesta idéntica, no salta el MFA | 5 |
-| T4-05 | TOTP y códigos de recuperación | T4-01, T4-02 | accounts | Código no reutilizable entre procesos; política obligatoria sin bloquear a nadie | 5 |
+| T4-05 | TOTP y códigos de recuperación | T4-01, T4-02 | accounts | Código no reutilizable entre procesos; códigos de respaldo de un solo uso; política obligatoria sin bloquear a nadie. La aplicación lo comprueba con `amr` (`pwd`, `otp`) y `acr` en el ID Token, además de `auth_time`, `max_age` y `prompt=login`, que ya existen. Perder el factor y recuperarse revoca sesiones y tokens; suspender lo corta todo | 5 |
 | T4-06 | Google con asistente y vinculación segura | T4-01, T4-02 | accounts, console | Correo coincidente **no** vincula; la prueba no crea usuario; se identifica por `sub` | 8 |
 | T4-07 | GitHub, Microsoft y OIDC genérico | T4-06 | accounts | Alcances mínimos; descubrimiento protegido contra SSRF | 5 |
 | T4-08 | Passkeys | T4-05 | accounts | Alta y acceso en dos navegadores; aviso si la URL no lo permite | 5 |
 | T4-09 | Paso de SQLite a PostgreSQL | T3-11 | operación | Mismos recuentos y `sub`; clientes siguen funcionando; vuelta atrás documentada | 5 |
-| T4-10 | Exportar y anonimizar la propia cuenta | T4-04 | account_portal | Exportación completa; auditoría seudonimizada; el último propietario no puede borrarse | 5 |
+| T4-10 | Exportar y anonimizar la propia cuenta | T4-04 | account_portal | Exportación completa; auditoría seudonimizada; el último propietario no puede borrarse. Anonimizar revoca sesiones, tokens y permisos dados a aplicaciones; una cuenta no ve ni exporta datos de otra; la retención de la auditoría (`KRONIAM_AUDIT_RETENTION_DAYS`) queda documentada como límite | 5 |
 | T4-11 | Prevención de bloqueo y `restore-local` | T4-05, T4-06 | capabilities | Se rechaza todo cambio que deje sin acceso al último propietario | 3 |
 | T4-12 | Código por correo | T4-04 | accounts | Límite de envíos; no se presenta como segundo factor si el correo permite recuperar la contraseña | 3 |
 | T4-13 | Registro abierto opcional | T4-04 | accounts, capabilities | Apagado por defecto; exige correo verificado; respuesta idéntica exista o no la cuenta; límite de altas; nunca concede roles de plataforma ni de administración | 5 |
-| T4-14 | Importar identidades desde la terminal | T4-01, T4-04, T4-06, T5-01 | accounts, organizations, installation | `kroniam import-users` con un JSONL neutro: personas, organizaciones, membresías y vínculos (emisor, `sub`). Ensayo sin escribir; todo o nada; repetible; informa de cada conflicto; devuelve la correspondencia de identificadores. Rechaza contraseñas y secretos | 8 |
+| T4-14 | Importar identidades desde la terminal | T4-01, T4-04, T4-06, T5-01 | accounts, organizations, installation | `kroniam import-users` con un JSONL neutro: personas, organizaciones, membresías y vínculos (emisor, `sub`). Ensayo sin escribir; todo o nada; repetible; informa de cada conflicto y el resultado de cada registro; devuelve la correspondencia de identificadores. Rechaza contraseñas y secretos. Las personas entran pendientes o suspendidas y se activan con un enlace; un correo ya existente es un conflicto, nunca una vinculación; no da de baja a quien falte salvo que se pida | 8 |
 
 **Para llamar 1.0:** E1-E4, E9 y la primera parte de E5 cerradas, conformidad OIDC publicada, actualización 0.3 → 1.0 probada con datos, licencia y `SECURITY.md`, y estado de la revisión externa declarado.
 
@@ -156,9 +156,9 @@ T3-01 a T3-07, T3-10, T3-12 y T3-13 están hechas; la evidencia, en [ESTADO](EST
 
 | ID | Tarea y resultado | Depende | Criterios de aceptación | Est. |
 |---|---|---|---|---|
-| T6-01 | Cuentas de servicio | T4-02 | `client_credentials`, alcance y audiencia limitados; revocar es inmediato | 5 |
+| T6-01 | Cuentas de servicio | T4-02 | `client_credentials`, alcance y audiencia limitados; caducidad; rotar el secreto y revocar son inmediatos; un token para un recurso se rechaza en otro; ejemplo documentado | 5 |
 | T6-02 | Autenticación asimétrica de cliente | T6-01 | Confirmada en versión publicada de DOT, o informe de aplazamiento | 5 |
-| T6-03 | Claves de API | T6-01 | Hash, prefijo, caducidad; autentican de verdad; revocar conserva el rastro | 5 |
+| T6-03 | Claves de API | T6-01 | Hash, prefijo, caducidad, rotación; autentican de verdad; limitadas a un recurso; revocar conserva el rastro | 5 |
 | T6-04 | Identidades de agente | T6-01 | Responsable activo obligatorio; al desactivarlo, el agente se suspende | 5 |
 | T6-05 | Recursos MCP y audiencia | T6-01 | Sin `resource` válido no hay token; `iss` presente | 5 |
 | T6-06 | CIMD experimental | T6-05 | Lista de dominios; batería SSRF; apagado por defecto | 5 |
