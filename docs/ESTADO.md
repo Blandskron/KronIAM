@@ -5,7 +5,7 @@
 ## Dónde estamos
 
 - E0 (inventario y diseño): **hecha**, pendiente de que el propietario la revise.
-- Producto: se instala desde el navegador o la terminal, se entra con contraseña y se ve el estado de la instancia en la consola. El acceso de administrador se recupera con `kroniam recover`. Hay una imagen de contenedor local, sin publicar. Se copia y se restaura cifrada en SQLite, y con una guía en PostgreSQL. Todavía no hay gestión de personas ni aplicaciones.
+- Producto: se instala desde el navegador o la terminal, se entra con contraseña y se ve el estado de la instancia en la consola. El acceso de administrador se recupera con `kroniam recover`. Hay una imagen de desarrollo en Docker Hub, `blandskron/kroniam:0.1.0.dev0`. Se copia y se restaura cifrada en SQLite, y con una guía en PostgreSQL. Todavía no hay gestión de personas ni aplicaciones.
 - Referencias: retiradas del árbol; siguen en el commit `9443bb1`.
 - Siguiente: **bloque 5** (T1-16, recorrido completo, medición y guías) del [roadmap](13-roadmap.md#bloques-hasta-la-versión-10), con su ficha en el [backlog del primer hito](14-backlog-hito-1.md).
 

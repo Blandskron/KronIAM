@@ -128,6 +128,6 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 | ID | Decisión | Recomendación | Bloquea |
 |---|---|---|---|
 | P-01 | Licencia del repositorio | Apache-2.0: concesión expresa de patentes, y es la de Agnara | Publicar; copiar código de referencias sin licencia |
-| P-02 | Registro y nombre de la imagen | `ghcr.io/blandskron/kroniam` | Publicar la imagen, no construirla |
+| P-02 | Registro y nombre de la imagen | Docker Hub, `blandskron/kroniam`: el propietario publicó ahí la primera imagen el 2026-12-21. Falta decidir si también GHCR | Nada |
 | P-03 | ¿Se usó alguna vez la clave de Identity Bridge? | Tratarla como comprometida | Nada del producto |
 | P-04 | Uso de logotipos de KronDesignSystem | Empezar solo con texto | La marca, no E1 |

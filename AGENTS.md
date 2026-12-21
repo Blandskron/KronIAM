@@ -26,7 +26,7 @@ uv run pytest                  # SQLite; test_browser.py necesita Google Chrome
 KRONIAM_TEST_DB=postgresql uv run pytest   # usa PGHOST, PGPORT, PGUSER y PGPASSWORD
 uv run ruff format && uv run ruff check && uv run mypy
 
-# Imagen, con Docker en marcha. No se publica.
+# Imagen, con Docker en marcha. Publicarla exige autorización.
 uv run python deploy/build_image.py
 KRONIAM_TEST_IMAGE=kroniam:<versión> uv run pytest tests/test_image.py
 ```

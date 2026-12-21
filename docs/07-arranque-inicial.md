@@ -1,11 +1,11 @@
 # 07. Arranque inicial y recuperación
 
-Estado: funcionan el asistente, `setup-code`, `create-owner`, `recover` y la inicialización ([services.py](../installation/services.py), [recovery.py](../installation/recovery.py)). La imagen y los comandos de E4 siguen siendo `PROPUESTA`.
+Estado: funcionan el asistente, `setup-code`, `create-owner`, `recover` y la inicialización ([services.py](../installation/services.py), [recovery.py](../installation/recovery.py)). La imagen es de desarrollo; los comandos de E4 siguen siendo `PROPUESTA`.
 
 ## Recorrido de la persona
 
 ```bash
-docker run -d --name kroniam -p 8080:8000 -v kroniam-data:/data ghcr.io/blandskron/kroniam:0.1.0
+docker run -d --name kroniam -p 8080:8000 -v kroniam-data:/data blandskron/kroniam:0.1.0.dev0
 docker exec kroniam kroniam setup-code
 ```
 
