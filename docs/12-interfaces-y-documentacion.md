@@ -29,7 +29,7 @@ Plantillas Django con componentes reutilizables y poco JavaScript, servido local
 
 ## KronDesignSystem
 
-Consultado el 2026-12-20, `HEAD` `980c1229320e7b8849ce16c708780378ea0d41a2`, licencia MIT.
+Consultado el 2026-12-20 y, sin cambios, el 2026-12-21: `HEAD` `980c1229320e7b8849ce16c708780378ea0d41a2`, licencia MIT.
 
 | Hecho verificado | Consecuencia |
 |---|---|
@@ -39,13 +39,15 @@ Consultado el 2026-12-20, `HEAD` `980c1229320e7b8849ce16c708780378ea0d41a2`, lic
 | Activación: `.kron`, `data-brand="kroniam"`, `data-theme`, `data-density` | Plantilla base |
 | Tipografías OFL e iconos ISC/MIT | Se incluyen con sus avisos |
 | WCAG 2.2 AA es su objetivo, no una certificación | KronIAM hace sus propias pruebas |
-| Los logotipos requieren autorización aparte | Se empieza con el nombre en texto (P-04) |
+| Los logotipos requieren autorización aparte | Hoy, el nombre en texto. El logotipo de BLANDSKRON llega con T9-01 (P-04) |
 
-No se abrió su sitio web; los datos salen del repositorio y de npm. Una capa propia de plantillas aísla sus clases, para absorber cambios de la versión alfa en un solo lugar.
+No se abrió su sitio web; los datos salen del repositorio y de npm. La plantilla base, los campos y los avisos son comunes, pero las demás plantillas todavía escriben sus clases; T9-02 las reúne en una capa propia, para absorber cambios de la versión alfa en un solo lugar.
+
+Cómo evolucionan la identidad, el tema y las pantallas está en [19](19-evolucion-visual.md).
 
 ### Accesibilidad
 
-Teclado completo, foco visible, errores asociados a su campo, contraste AA, respeto a movimiento reducido, claro y oscuro según el sistema con selección manual. [test_browser.py](../tests/test_browser.py) recorre la instalación, la consola, las personas y la recuperación en Chrome solo con teclado, pasa axe en ambos temas y comprueba 320 y 1280 px. Falta una revisión manual con lector de pantalla.
+Teclado completo, foco visible, errores asociados a su campo, contraste AA, respeto a movimiento reducido, claro y oscuro según el sistema con selección manual. [test_browser.py](../tests/test_browser.py) recorre la instalación, la consola, las personas y la recuperación en Chrome solo con teclado, pasa axe en ambos temas y comprueba 320 y 1280 px. Faltan otros navegadores y una revisión manual con lector de pantalla (T9-06).
 
 ## API
 

@@ -27,10 +27,10 @@ Con `KRONIAM_PUBLIC_URL` definida, `create-owner --password-file` basta: `/healt
 |---|---|---|
 | `0.3.0.dev1` | 11 a 13 | Empezar a integrar: inicio de sesión, tokens, roles, registro por terminal y red interna |
 | `0.3.0` | 14 y 15 | Integrar con ejemplos y conformidad publicada, en `amd64` y `arm64` |
-| `0.4.0` | 16 y 17 | Varias organizaciones, organización activa en el token y directorio de miembros |
-| `0.5.0` | 18 y 19 | Correo, recuperación, registro opcional, Google e importación de cuentas |
+| `0.4.0` | 22, 16 y 17 | Varias organizaciones, organización activa en el token y directorio de miembros |
+| `0.5.0` | 23, 18 y 19 | Correo, recuperación, registro opcional, Google e importación de cuentas |
 | `0.6.0` | 20 y 21 | MFA, passkeys, otros proveedores, exportación y paso a PostgreSQL |
-| `1.0.0` | — | [Condiciones del roadmap](13-roadmap.md#e4-capacidades-progresivas-y-versión-10) |
+| `1.0.0` | 24 | [Condiciones del roadmap](13-roadmap.md#e4-capacidades-progresivas-y-versión-10) |
 | `1.2.0` | E6 | Servidores MCP |
 
 - Publicar cada una exige autorización. Las estables, además, licencia (P-01).

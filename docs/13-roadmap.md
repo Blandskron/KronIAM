@@ -30,6 +30,9 @@ flowchart LR
 | E6 | Dar identidad a servicios y agentes, y proteger un servidor MCP | 1.2 | 43 |
 | E7 | Delegar en un agente con aprobación humana | 1.3 | 34 |
 | E8 | Operar con réplicas, SSO empresarial y SCIM | 1.4+ | 74 |
+| E9, transversal | Ver un solo producto, con su identidad, en todas las pantallas | 0.4 → 1.0 | 28 |
+
+E9 no va al final: se reparte entre las demás ([bloques 22 a 24](#bloques-hasta-la-versión-10)).
 
 ### Cambios respecto a la hipótesis inicial
 
@@ -39,13 +42,14 @@ flowchart LR
 | Copia, restauración y SBOM bajan de E8 a E1 | [ADR-15](06-decisiones.md#adr-15) |
 | Organización por defecto y aislamiento en E1-E2, interfaz en E5 | Seguridad estructural antes que función |
 | Seis tareas de E5 pasan delante de E4 (2026-12-21) | Un consumidor con varias organizaciones las necesita, y fijan el contrato del token ([18](18-sistemas-consumidores.md#versiones-de-la-imagen)) |
+| E9, evolución visual, en tres entregas intercaladas (2026-12-21) | Rehacer pantallas una vez y no dos, sin retrasar la 0.3 ([19](19-evolucion-visual.md#orden-y-coste)) |
 | E5 y E6 pueden intercambiarse | E6 necesita E3, no varias organizaciones |
 
 **Regla de salida común:** suite verde en SQLite y PostgreSQL, sin regresiones, documentación y [estado](ESTADO.md) actualizados y recorrido demostrado con la imagen, no solo en desarrollo.
 
 ## Bloques hasta la versión 1.0
 
-Se trabaja por bloques desde el 2026-12-20. Las 31 tareas pendientes (147 puntos) caben en 11 bloques, en este orden y sin romper dependencias. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
+Se trabaja por bloques desde el 2026-12-20. Las 37 tareas pendientes (175 puntos) caben en 14 bloques, **en el orden de la tabla** y sin romper dependencias; el número solo identifica al bloque. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
 
 | Bloque | Etapa | Entrega | Tareas | Puntos | Versión al cerrarlo |
 |---|---|---|---|---|---|
@@ -54,12 +58,15 @@ Se trabaja por bloques desde el 2026-12-20. Las 31 tareas pendientes (147 puntos
 | 13 | E3 | Registro de aplicaciones y red interna | T3-07, T3-12, T3-13 | 15 | `0.3.0.dev1` |
 | 14 | E3 | Ejemplos y dos arquitecturas | T3-08, T3-09, T3-14 | 13 | — |
 | 15 | E3 | Conformidad OIDC | T3-11 | 8 | `0.3.0` |
+| 22 | E9 | Identidad y piezas de interfaz | T9-01, T9-02 | 8 | — |
 | 16 | E5 | Varias organizaciones | T5-01, T5-03, T5-04 | 13 | — |
 | 17 | E5 | Organización en el token, directorio y aislamiento | T5-06, T5-07, T5-08 | 13 | `0.4.0` |
+| 23 | E9 | Tema único y pantallas | T9-03, T9-04, T9-05 | 15 | — |
 | 18 | E4 | Capacidades, correo y registro | T4-02, T4-03, T4-04, T4-13 | 21 | — |
 | 19 | E4 | Google e importación | T4-01, T4-06, T4-14 | 19 | `0.5.0` |
 | 20 | E4 | MFA y passkeys | T4-05, T4-08, T4-11, T4-12 | 16 | — |
 | 21 | E4 | Otros proveedores, datos y migración | T4-07, T4-09, T4-10 | 15 | `0.6.0` |
+| 24 | E9 | Verificación visual y accesible | T9-06 | 5 | — |
 
 Publicar cada versión exige autorización del propietario. El resto de E5 y E6 a E8 se agruparán al llegar: dependen de lo que se aprenda antes, y E8 se elige por demanda.
 
@@ -128,7 +135,7 @@ T3-01 a T3-04 están hechas; la evidencia, en [ESTADO](ESTADO.md#hecho).
 | T4-13 | Registro abierto opcional | T4-04 | accounts, capabilities | Apagado por defecto; exige correo verificado; respuesta idéntica exista o no la cuenta; límite de altas; nunca concede roles de plataforma ni de administración | 5 |
 | T4-14 | Importar identidades desde la terminal | T4-01, T4-04, T4-06, T5-01 | accounts, organizations, installation | `kroniam import-users` con un JSONL neutro: personas, organizaciones, membresías y vínculos (emisor, `sub`). Ensayo sin escribir; todo o nada; repetible; informa de cada conflicto; devuelve la correspondencia de identificadores. Rechaza contraseñas y secretos | 8 |
 
-**Para llamar 1.0:** E1-E4 y la primera parte de E5 cerradas, conformidad OIDC publicada, actualización 0.3 → 1.0 probada con datos, licencia y `SECURITY.md`, y estado de la revisión externa declarado.
+**Para llamar 1.0:** E1-E4, E9 y la primera parte de E5 cerradas, conformidad OIDC publicada, actualización 0.3 → 1.0 probada con datos, licencia y `SECURITY.md`, y estado de la revisión externa declarado.
 
 ## E5. Organizaciones y administración delegada
 
@@ -200,3 +207,23 @@ T3-01 a T3-04 están hechas; la evidencia, en [ESTADO](ESTADO.md#hecho).
 | T8-10 | Preparar revisión externa de seguridad | T3-11 | Alcance, modelo de amenazas e informe público de resultados | 5 |
 | T8-11 | Facebook, enlace mágico y API de correo | T4-12, T4-07 | Una guía y una prueba por capacidad | 5 |
 | T8-12 | Pasar a Django 6.2 LTS | T3-11 | Suite completa y actualización con datos; **antes de abril de 2028**, aunque el resto de E8 espere | 8 |
+
+## E9. Evolución visual
+
+- **Objetivo observable:** el asistente, el acceso, la cuenta, la consola y las herramientas técnicas muestran KronIAM by BLANDSKRON con las mismas piezas; el tema elegido en una vale en todas.
+- **Excluye:** SPA, marca por organización, tema guardado en la cuenta, rediseño de herramientas de terceros.
+- **Depende de:** T3-07, para no rehacer Aplicaciones; lo demás es independiente.
+- **Ya hecho, no se repite:** tokens y tipografías de KDS, detección del tema del sistema, elección manual con cookie y axe en ambos temas ([punto de partida](19-evolucion-visual.md#de-dónde-se-parte)).
+- **Riesgos:** KDS es alfa; falta el logotipo vectorial (P-04).
+- **Documentación:** [19](19-evolucion-visual.md) y [ADR-18](06-decisiones.md#adr-18).
+
+Criterio común: ninguna prueba de recorrido, permiso o CSP se relaja, y todo formulario sigue funcionando sin JavaScript.
+
+| ID | Tarea y resultado | Depende | Componentes | Criterios de aceptación | Est. |
+|---|---|---|---|---|---|
+| T9-01 | Identidad KronIAM by BLANDSKRON | — | core | Logotipo entregado por el propietario, sin deformar ni teñir; la variante correcta en claro, oscuro y tema del sistema, sin parpadeo; una sola mención para el lector de pantalla; icono de pestaña si hay original vectorial. Archivos locales con hash y aviso de marca; todo en una carpeta y una plantilla | 3 |
+| T9-02 | Piezas de interfaz y actualización de KDS | — | core | Botón, campo, aviso, estado, tabla, lista vacía, paginación, cabecera de página y confirmación como plantillas propias; una prueba impide clases `k-*` nuevas fuera de ellas, con la lista de pantallas pendientes a la vista. Una orden descarga una versión exacta de KDS, comprueba su integridad y rehace la copia, sin Node | 5 |
+| T9-03 | Un solo tema en todas las superficies | T9-02 | core, console, api | Selector compacto con sistema, claro y oscuro, usable con teclado y sin JavaScript; la elección sobrevive a salir y reiniciar el navegador. Django Admin, Swagger UI y ReDoc la siguen, sin selector propio; si una herramienta no admite el oscuro, se fija en claro y se documenta. La CSP no cambia | 5 |
+| T9-04 | Asistente, acceso, permiso, cuenta y errores | T9-01, T9-02 | installation, accounts, oidc, account_portal, core | Todas usan las piezas y salen de la lista de pendientes; el permiso sigue mostrando aplicación, organización, datos y destino sin desplegar nada; mismo texto exista o no la cuenta; 320 px sin desbordar | 5 |
+| T9-05 | Consola | T9-01, T9-02, T3-07 | console | Navegación que admite las secciones previstas sin rehacerse y muestra solo lo permitido; tablas legibles a 320 px; estados con texto; lo irreversible pide confirmación y se distingue de lo demás. La lista de pendientes queda vacía | 5 |
+| T9-06 | Verificación visual y accesible | T9-03, T9-04, T9-05 | operación | Recorridos en Chrome, Firefox y WebKit en la CI; capturas de referencia de cada pantalla en ambos temas y en móvil y escritorio, que fallan si cambian sin aceptarlo; zoom al 400 %, contraste forzado y movimiento reducido; revisión manual con NVDA registrada, con sus fallos. **No se declara conformidad WCAG** | 5 |

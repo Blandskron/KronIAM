@@ -27,6 +27,7 @@
 | [16 Backlog de Agnara](16-backlog-agnara.md) | ¿Qué mejoras generales convendría proponer allí? |
 | [17 Prueba de django-oauth-toolkit](17-prueba-dot.md) | ¿Qué hace la biblioteca de OIDC y qué debe añadir KronIAM? |
 | [18 Sistemas consumidores](18-sistemas-consumidores.md) | ¿Qué necesita quien se integra y en qué versión llega? |
+| [19 Evolución visual](19-evolucion-visual.md) | ¿Cómo se adopta el KronDesignSystem y la identidad? |
 
 ## Etiquetas
 

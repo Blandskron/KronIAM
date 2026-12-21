@@ -97,7 +97,7 @@ Solo pasa a "Probado" con enlace a su ejecución.
 | Agnara | 1.0.4 | Metadatos compatibles; sin integrar |
 | MCP | 2026-07-28 | Especificación leída |
 | A2A | 1.0 | Especificación leída, subconjunto definido |
-| Navegadores | Dos últimas versiones de Chrome, Firefox, Safari y Edge | Sin probar |
+| Navegadores | Dos últimas versiones de Chrome, Firefox, Safari y Edge | Chrome actual, probado; Firefox y WebKit, T9-06 |
 
 ## Afirmaciones públicas
 

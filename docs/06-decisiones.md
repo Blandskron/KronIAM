@@ -148,6 +148,16 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 - **Consecuencia:** entra en las copias. Al restaurar una anterior a una rotación por fuga vuelve la clave filtrada, y hay que rotar otra vez ([operación](09-imagen-y-operacion.md#claves-de-firma)).
 - **Descartado:** un archivo por clave, que obliga a recargar DOT en cada proceso; derivarla de la maestra, que impediría rotarlas por separado.
 
+## ADR-18
+
+**KronDesignSystem es la base visual, como copia local detrás de una capa propia.** La identidad es KronIAM by BLANDSKRON. La desarrolla la etapa E9 ([19](19-evolucion-visual.md)).
+
+- **Porque** el ecosistema ya tiene tokens, componentes y una marca `kroniam` registrada; repetirlos aquí los haría divergir.
+- **Independencia:** versión exacta con hash, sin CDN, Node ni npm en la imagen. Ningún módulo de dominio lo conoce, y las aplicaciones conectadas no tienen que usarlo.
+- **Coste:** es alfa. Cambiar de versión exige revisar la capa y las capturas, y no es automático.
+- **Descartado:** depender del paquete npm al construir, que añade Node a la cadena de suministro; un sistema propio; editar la copia.
+- **Revisar si** KDS se abandona o rompe la compatibilidad sin alternativa: la copia seguiría funcionando y se mantendría desde la capa propia.
+
 ## Pendientes del propietario
 
 | ID | Decisión | Recomendación | Bloquea |
@@ -155,4 +165,4 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 | P-01 | Licencia del repositorio | Apache-2.0: concesión expresa de patentes, y es la de Agnara | Publicar `0.3.0` y las siguientes estables; copiar código de referencias sin licencia |
 | P-02 | Registro y nombre de la imagen | Docker Hub, `blandskron/kroniam`: el propietario publicó ahí la primera imagen el 2026-12-21. Falta decidir si también GHCR | Nada |
 | P-03 | ¿Se usó alguna vez la clave de Identity Bridge? | Tratarla como comprometida | Nada del producto |
-| P-04 | Uso de logotipos de KronDesignSystem | Empezar solo con texto | La marca, no E1 |
+| P-04 | Logotipo de BLANDSKRON. El propietario entregó el 2026-12-21 [dos variantes en WebP](19-evolucion-visual.md#logotipo-recibido) y pidió incorporarlo a KronIAM | Entregar el original en SVG y confirmar que el símbolo del círculo sirve de icono. La marca queda fuera de la licencia del código | El icono de pestaña de T9-01; el resto, no |
