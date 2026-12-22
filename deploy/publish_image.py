@@ -5,7 +5,9 @@ Uso: ``python deploy/publish_image.py --repository blandskron/kroniam [--run <id
 No construye nada. Descarga con ``gh`` los artefactos de la ejecución de CI del commit actual,
 que debe haber pasado entera, y comprueba que cada imagen sea de su arquitectura, de esta
 versión y de este commit. Después enseña lo que hará y **solo publica si se escribe la
-etiqueta completa**: no hay opción para saltarse la confirmación.
+etiqueta completa**, o si se da con ``--confirm``, que el propietario autorizó el 2026-12-22
+para publicar las versiones de desarrollo sin estar delante. No hay forma de saltarse la
+etiqueta.
 
 Sube cada imagen con su SBOM adjunto (``<versión>-amd64`` y ``<versión>-arm64``) y crea el
 índice ``<versión>`` que apunta a las dos. Necesita el almacén de containerd en Docker, que
@@ -137,9 +139,14 @@ def main(
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--repository", required=True, help="Por ejemplo blandskron/kroniam.")
     parser.add_argument("--run", help="Ejecución de CI. Por defecto, la del commit actual.")
+    parser.add_argument(
+        "--confirm",
+        metavar="ETIQUETA",
+        help="La etiqueta completa, en vez de escribirla. Solo con autorización del propietario.",
+    )
     args = parser.parse_args(argv)
     try:
-        if not interactive():
+        if args.confirm is None and not interactive():
             raise Refused("Hace falta una terminal: la publicación se confirma escribiendo.")
         commit = build_image.revision()
         if commit.endswith("-dirty") or commit == "unknown":
@@ -152,7 +159,10 @@ def main(
             images = load(run_id, version, commit, Path(folder), call)
         plan = Plan(args.repository, version, commit, run_id, images)
         print(plan.describe())
-        if ask(f"Escribe {plan.tag} para publicar: ").strip() != plan.tag:
+        answer = args.confirm
+        if answer is None:
+            answer = ask(f"Escribe {plan.tag} para publicar: ")
+        if answer.strip() != plan.tag:
             raise Refused("No coincide. No se ha publicado nada.")
         print(publish(plan, call))
     except Refused as reason:

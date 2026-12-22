@@ -92,6 +92,24 @@ def test_nothing_is_published_without_a_terminal() -> None:
 
 
 @pytest.mark.parametrize(
+    ("given", "published"),
+    [(f"blandskron/kroniam:{VERSION}", True), ("blandskron/kroniam:latest", False), ("", False)],
+)
+def test_the_owner_can_give_the_exact_tag_beforehand(given: str, published: bool) -> None:
+    fake = Fake()
+
+    code = publish_image.main(
+        ["--repository", "blandskron/kroniam", "--confirm", given],
+        call=fake,
+        ask=lambda _: pytest.fail("no pregunta"),
+        interactive=lambda: False,
+    )
+
+    assert code == (0 if published else 1)
+    assert bool(fake.pushed()) is published
+
+
+@pytest.mark.parametrize(
     "fake",
     [
         Fake(conclusion="failure"),
