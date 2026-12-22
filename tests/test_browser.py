@@ -11,7 +11,7 @@ from kroniam_test_settings import TEST_DB
 from playwright.sync_api import Browser, Page, Route, expect
 from relying import REGISTER, VERIFIER, challenge
 from running import free_port, kroniam, migrate, server
-from smtp_box import mailbox
+from smtp_box import mailbox, read
 
 PASSWORD = "caballo grapa correcto bateria"
 WCAG = {"runOnly": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]}
@@ -650,7 +650,7 @@ def test_joining_and_entering_by_email_with_the_keyboard(chrome: Browser, tmp_pa
                 if len(box.messages) >= count:
                     break
                 time.sleep(0.1)
-            found = re.search(pattern, box.messages[count - 1][1])
+            found = re.search(pattern, read(box.messages[count - 1][1])[1])
             assert found, box.messages
             return found[0]
 

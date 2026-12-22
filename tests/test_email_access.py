@@ -5,8 +5,6 @@ import threading
 from collections.abc import Callable, Iterator
 from dataclasses import replace
 from datetime import timedelta
-from email import message_from_bytes
-from email.header import decode_header, make_header
 from typing import Any
 
 import pytest
@@ -18,7 +16,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from processes import run_together
 from pytest_django import Settings
-from smtp_box import Mailbox, mailbox
+from smtp_box import Mailbox, mailbox, read
 
 from accounts.models import (
     EXPIRING,
@@ -69,13 +67,6 @@ def box(owner: User, settings: Settings) -> Iterator[Mailbox]:
 def turn_on(code: str) -> None:
     capabilities.add(CATALOG[code], CLI)
     capabilities.activate(CATALOG[code], CLI)
-
-
-def read(message: str) -> tuple[str, str]:
-    parsed = message_from_bytes(message.encode())
-    payload = parsed.get_payload(decode=True)
-    assert isinstance(payload, bytes)
-    return str(make_header(decode_header(parsed["Subject"]))), payload.decode()
 
 
 def link(box: Mailbox, start: str) -> str:

@@ -14,8 +14,6 @@ import pytest
 from containers import IMAGE, POSTGRES, Lab, docker, wait_healthy
 from playwright.sync_api import Browser, expect
 
-from installation import backup
-
 GUIDES = Path(__file__).parent.parent / "docs/guias"
 ORIGIN = "http://localhost:8080"
 EMAIL = "ana@example.org"
@@ -175,10 +173,3 @@ def test_milestone_following_the_guides(
         assert response.status == 404
     log_in()
     page.close()
-
-
-def test_postgresql_guide_leaves_out_every_live_access() -> None:
-    text = (GUIDES / "copia.md").read_text(encoding="utf-8")
-
-    for model in backup.EPHEMERAL:
-        assert f"--exclude-table-data={model._meta.db_table}" in text

@@ -9,6 +9,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from email import message_from_bytes
+from email.header import decode_header, make_header
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +30,14 @@ class Mailbox:
     connections: int = 0
     messages: list[tuple[str, str]] = field(default_factory=list)
     tls: ssl.SSLContext | None = None
+
+
+def read(message: str) -> tuple[str, str]:
+    """Asunto y texto, vengan codificados como vengan."""
+    parsed = message_from_bytes(message.encode())
+    payload = parsed.get_payload(decode=True)
+    assert isinstance(payload, bytes)
+    return str(make_header(decode_header(parsed["Subject"]))), payload.decode()
 
 
 class _Handler(socketserver.StreamRequestHandler):

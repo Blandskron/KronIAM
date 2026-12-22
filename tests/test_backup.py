@@ -13,6 +13,7 @@ from running import Browser, get, kroniam, migrate, server
 from core import sealed
 from installation import backup
 
+ROOT = Path(__file__).parent.parent
 BACKUP_PASSWORD = "una frase solo para la copia"
 
 
@@ -290,3 +291,10 @@ def test_postgresql_points_to_the_guide(saved: Path, empty: Path) -> None:
     code, output = run("restore", saved / "copia", empty, saved / "b", KRONIAM_DATABASE_URL=url)
 
     assert (code, "pg_dump" in output, "centinela" in output) == (1, True, False)
+
+
+def test_postgresql_guide_leaves_out_every_live_access() -> None:
+    text = (ROOT / "docs/guias/copia.md").read_text(encoding="utf-8")
+
+    for model in backup.EPHEMERAL:
+        assert f"--exclude-table-data={model._meta.db_table}" in text
