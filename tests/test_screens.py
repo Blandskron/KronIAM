@@ -239,8 +239,8 @@ def compare(shot: bytes, reference: Path) -> str:
                 problem = f"{count} píxeles distintos"
     if problem and MODE == "accept":
         reference.parent.mkdir(exist_ok=True)
-        # Con paleta ocupa la cuarta parte y no se nota.
-        now.quantize(256, dither=Image.Dither.NONE).save(reference, optimize=True)
+        # Sin paleta: con 256 colores, los bordes de los logotipos cambian los de estado.
+        now.save(reference, optimize=True)
         return ""
     return problem
 
