@@ -57,7 +57,7 @@ Los paquetes A a E están hechos y la 1.0.0 está autorizada por el propietario 
 | `0.5.0.dev1`, publicada | A | Configurar, probar y activar el correo desde la consola |
 | `0.5.0.dev2`, publicada | B | Recuperar la contraseña, verificar el correo, registrarse y entrar con un código, todo por correo |
 | `0.6.0.dev1`, publicada | C, D y E | Segundo factor, también obligatorio, passkeys, entrar con Google, Microsoft, GitHub u OpenID Connect, `restore-local`, `import-users`, paso a PostgreSQL y datos propios. Sustituye a `0.5.0.dev3`, que no se publicó |
-| `1.0.0` | A a E, y E5 entera | La primera estable: lo anterior, invitaciones, políticas por organización y un [contrato](guias/contrato.md) que se mantiene. Sustituye a las estables `0.4.0` a `0.6.0`, que no se publicaron |
+| `1.0.0`, publicada | A a E, y E5 entera | La primera estable: lo anterior, invitaciones, políticas por organización y un [contrato](guias/contrato.md) que se mantiene. Sustituye a las estables `0.4.0` a `0.6.0`, que no se publicaron |
 | `1.2.0` | E6 | Servidores MCP |
 
 - Publicar una estable exige autorización; las `dev` la tienen.

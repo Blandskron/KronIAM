@@ -119,6 +119,7 @@ En [Docker Hub](https://hub.docker.com/r/blandskron/kroniam/tags), sin firma ni 
 
 | Etiqueta | Arquitecturas | Commit |
 |---|---|---|
+| `1.0.0` | `amd64` y `arm64`, con SBOM | `7d62434` |
 | `0.6.0.dev1` | `amd64` y `arm64`, con SBOM | `b3bbfba` |
 | `0.5.0.dev2` | `amd64` y `arm64`, con SBOM | `809e197` |
 | `0.5.0.dev1` | `amd64` y `arm64`, con SBOM | `e10dc1a` |
