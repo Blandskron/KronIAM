@@ -9,7 +9,7 @@ from datetime import timedelta
 from io import StringIO
 from threading import Barrier
 from typing import Any
-from urllib.parse import urlencode
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import pytest
 from django.conf import settings as current
@@ -250,6 +250,21 @@ def test_the_form_needs_its_csrf_token(app: App) -> None:
     browser.force_login(app.user)
     sent = browser.post("/oauth/authorize", {"decision": "allow"}, query_params=app.query())
     assert sent.status_code == 403
+
+
+def test_a_request_sent_by_post_continues_as_get(app: App) -> None:
+    """OpenID Connect admite la petición en el cuerpo; pasa a la dirección sin cambiar nada."""
+    browser = Http(enforce_csrf_checks=True)
+    browser.force_login(app.user)
+    sent = browser.post("/oauth/authorize", app.query())
+    assert sent.status_code == 303
+    location = urlsplit(sent["Location"])
+    assert location.path == "/oauth/authorize"
+    assert {key: values[0] for key, values in parse_qs(location.query).items()} == app.query()
+    assert browser.get(sent["Location"]).templates[0].name == "oidc/consent.html"
+    # Con la petición en la dirección es el formulario de permiso, y necesita su token.
+    decided = browser.post("/oauth/authorize", app.query(), query_params=app.query())
+    assert decided.status_code == 403
 
 
 def test_cancelling_tells_the_application(app: App) -> None:
@@ -564,6 +579,19 @@ def test_the_theme_button_also_leaves_with_a_page(app: App) -> None:
     target = f"/oauth/authorize?{urlencode(app.query())}"
     assert app.browser.post("/theme/", {"next": target}).context["url"] == target
     assert app.browser.post("/theme/", {"next": "/account/"}).status_code == 302
+
+
+def test_the_page_that_leaves_goes_on_once_through_a_lowercase_step(app: App) -> None:
+    """La recarga pasa por una clave en minúsculas: hay navegadores que la convierten."""
+    app.code()
+    target = f"/oauth/authorize?{urlencode(app.query())}"
+    page = app.browser.post("/theme/", {"next": target})
+    step = page.context["step"]
+    assert step == step.lower()
+    assert f'content="0;url={step}"' in page.content.decode()
+    assert app.browser.get(step.upper().replace("/LEAVE/", "/leave/"))["Location"] == target
+    # Una sola vez; una clave desconocida lleva al inicio.
+    assert app.browser.get(step)["Location"] == "/"
 
 
 # A la vez

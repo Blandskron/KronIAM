@@ -1,12 +1,13 @@
 from django.urls import URLPattern, URLResolver, include, path
 
 from console.admin import site
-from core import health, theme
+from core import health, http, theme
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("health/live", health.live, name="health-live"),
     path("health/ready", health.ready, name="health-ready"),
     path("theme/", theme.choose, name="theme"),
+    path("leave/<str:key>/", http.leaving, name="leave"),
     path("setup/", include("installation.urls")),
     path("django-admin/", site.urls),
     path("", include("accounts.urls")),

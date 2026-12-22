@@ -21,7 +21,7 @@ from django.http import (
 )
 from django.shortcuts import render
 from django.urls import reverse
-from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.csrf import csrf_exempt, csrf_protect
 from django.views.decorators.http import require_POST, require_safe
 from jwcrypto import jwk, jwt
 from jwcrypto.common import JWException
@@ -149,9 +149,25 @@ def _shared(data: dict[str, Any]) -> JsonResponse:
 
 
 @public
+@csrf_exempt
 @form_view
 @issuer_required
 def authorize(request: HttpRequest) -> HttpResponse:
+    """Recibe la petición en la dirección o, como permite OpenID Connect, en un POST.
+
+    Un POST sin nada en la dirección es la petición de una aplicación: pasa a la dirección
+    con un 303 y sigue como GET, sin cambiar nada. El formulario de permiso se envía a la
+    dirección con la petición, y ese conserva la protección CSRF.
+    """
+    if request.method == "POST" and not request.GET:
+        response = HttpResponseRedirect(f"{request.path}?{request.POST.urlencode()}")
+        response.status_code = 303
+        return response
+    return _authorize(request)
+
+
+@csrf_protect
+def _authorize(request: HttpRequest) -> HttpResponse:
     """Comprueba la petición, quién es la persona y qué permite, en ese orden.
 
     La petición va siempre en la dirección: el formulario de permiso se envía a ella misma, y

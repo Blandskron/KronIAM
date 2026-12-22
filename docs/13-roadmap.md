@@ -38,14 +38,13 @@ E9 no va al final: se reparte entre las demás ([bloques 22 a 24](#bloques-hasta
 
 ## Bloques hasta la versión 1.0
 
-Se trabaja por bloques desde el 2026-12-20. Las 22 tareas pendientes (105 puntos) caben en 9 bloques, **en el orden de la tabla** y sin romper dependencias; el número solo identifica al bloque. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
+Se trabaja por bloques desde el 2026-12-20. Las 21 tareas pendientes (100 puntos) caben en 8 bloques, **en el orden de la tabla** y sin romper dependencias; el número solo identifica al bloque. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
 
-Desde el 2026-12-21, a petición del propietario, varios bloques sin dependencias entre sí pueden ir en un mismo **paquete**: se revisa el código junto y las suites completas se ejecutan una vez, al final del paquete. Los bloques 14 y 16 fueron el primero; el 16 se adelantó al 22, que no depende de él. Los bloques 15 y 17, el segundo.
+Desde el 2026-12-21, a petición del propietario, varios bloques sin dependencias entre sí pueden ir en un mismo **paquete**: se revisa el código junto y las suites completas se ejecutan una vez, al final del paquete. Los bloques 14 y 16 fueron el primero; el 16 se adelantó al 22, que no depende de él. Los bloques 15 y 17, el segundo; el 15 se cerró con la conformidad publicada.
 
 | Bloque | Etapa | Entrega | Tareas | Puntos | Versión al cerrarlo |
 |---|---|---|---|---|---|
 | 5 | E1 | Prueba con personas; la organiza el propietario y no bloquea lo demás | T1-16 | 1 | — |
-| 15 | E3 | Conformidad OIDC | T3-11 | 5 | `0.3.0` |
 | 22 | E9 | Identidad y piezas de interfaz | T9-01, T9-02 | 8 | `0.4.0` |
 | 23 | E9 | Tema único y pantallas | T9-03, T9-04, T9-05 | 15 | — |
 | 18 | E4 | Capacidades, correo y registro | T4-02, T4-03, T4-04, T4-13 | 21 | — |
@@ -59,7 +58,8 @@ Desde el 2026-12-21, a petición del propietario, varios bloques sin dependencia
 | Versión | Bloques | Qué puede hacer el consumidor |
 |---|---|---|
 | `0.3.0.dev1`, publicada | 11 a 13 | Empezar a integrar: inicio de sesión, tokens, roles, registro por terminal y red interna |
-| `0.3.0` | 14 y 15 | Integrar con ejemplos y conformidad publicada, en `amd64` y `arm64`. Con 16 ya hecho, también varias organizaciones y grupos |
+| `0.3.0.dev2` | 14, 16 y 17 | Varias organizaciones con la elegida en el token, grupos, directorio de miembros y licencia, en `amd64` y `arm64` |
+| `0.3.0` | 15 | Lo anterior con la conformidad publicada y sus correcciones |
 | `0.4.0` | 22, con 16 y 17 ya hechos | Varias organizaciones, organización activa en el token, directorio de miembros e identidad visual |
 | `0.5.0` | 23, 18 y 19 | Correo, recuperación, registro opcional, Google e importación de cuentas |
 | `0.6.0` | 20 y 21 | MFA, passkeys, otros proveedores, exportación y paso a PostgreSQL |
@@ -93,11 +93,7 @@ Hecha salvo T1-16, que organiza el propietario y no es código. Lo demás de E1 
 - **Riesgo resuelto:** Authlib rechaza el descubrimiento leído por la dirección interna salvo que se le dé el issuer; con él, funciona ([ADR-16](06-decisiones.md#adr-16)).
 - **Documentación:** protocolo, producción y cuatro quickstarts.
 
-Solo queda T3-11; las demás están hechas y su evidencia está en [ESTADO](ESTADO.md#hecho).
-
-| ID | Tarea y resultado | Depende | Componentes | Criterios de aceptación | Est. |
-|---|---|---|---|---|---|
-| T3-11 | Suite de conformidad OIDC | — | oidc | Resultado publicado íntegro, con fallos si los hay. **Pasarla no es estar certificado.** La guía de producción y el Compose con TLS ya están hechos | 5 |
+Hecha. La evidencia está en [ESTADO](ESTADO.md#hecho) y el resultado de conformidad, en [conformidad](conformidad/README.md).
 
 ## E4. Capacidades progresivas y versión 1.0
 
@@ -118,7 +114,7 @@ Solo queda T3-11; las demás están hechas y su evidencia está en [ESTADO](ESTA
 | T4-06 | Google con asistente y vinculación segura | T4-01, T4-02 | accounts, console | Correo coincidente **no** vincula; la prueba no crea usuario; se identifica por `sub` | 8 |
 | T4-07 | GitHub, Microsoft y OIDC genérico | T4-06 | accounts | Alcances mínimos; descubrimiento protegido contra SSRF | 5 |
 | T4-08 | Passkeys | T4-05 | accounts | Alta y acceso en dos navegadores; aviso si la URL no lo permite | 5 |
-| T4-09 | Paso de SQLite a PostgreSQL | T3-11 | operación | Mismos recuentos y `sub`; clientes siguen funcionando; vuelta atrás documentada | 5 |
+| T4-09 | Paso de SQLite a PostgreSQL | — | operación | Mismos recuentos y `sub`; clientes siguen funcionando; vuelta atrás documentada | 5 |
 | T4-10 | Exportar y anonimizar la propia cuenta | T4-04 | account_portal | Exportación completa; auditoría seudonimizada; el último propietario no puede borrarse. Anonimizar revoca sesiones, tokens y permisos dados a aplicaciones; una cuenta no ve ni exporta datos de otra; la retención de la auditoría (`KRONIAM_AUDIT_RETENTION_DAYS`) queda documentada como límite | 5 |
 | T4-11 | Prevención de bloqueo y `restore-local` | T4-05, T4-06 | capabilities | Se rechaza todo cambio que deje sin acceso al último propietario | 3 |
 | T4-12 | Código por correo | T4-04 | accounts | Límite de envíos; no se presenta como segundo factor si el correo permite recuperar la contraseña | 3 |
@@ -182,7 +178,7 @@ T5-01, T5-03, T5-04, T5-06, T5-07 y T5-08 están hechas; la evidencia, en [ESTAD
 
 | ID | Tarea y resultado | Depende | Criterios de aceptación | Est. |
 |---|---|---|---|---|
-| T8-01 | Prueba de carga y límites publicados | T3-11 | Método y equipo descritos; decide sobre ADR-11 | 5 |
+| T8-01 | Prueba de carga y límites publicados | — | Método y equipo descritos; decide sobre ADR-11 | 5 |
 | T8-02 | Varias réplicas | T8-01 | Sesiones, límites y claves coherentes; actualización sin corte | 8 |
 | T8-04 | SSO OIDC por organización con dominio verificado | T5-05, T4-07 | Un proveedor no puede afirmar correos de otro dominio | 8 |
 | T8-05 | SCIM | — | Alta y baja con dos proveedores; freno ante bajas masivas | 8 |
@@ -190,9 +186,9 @@ T5-01, T5-03, T5-04, T5-06, T5-07 y T5-08 están hechas; la evidencia, en [ESTAD
 | T8-07 | Webhooks firmados | — | Reintentos, firma, protección SSRF y de repetición | 8 |
 | T8-08 | Métricas y trazas | T8-01 | Sin datos personales; acceso protegido | 3 |
 | T8-09 | Decisión por relación con motor externo | — | Interfaz probada con OpenFGA o Cerbos; si falla, deniega | 8 |
-| T8-10 | Preparar revisión externa de seguridad | T3-11 | Alcance, modelo de amenazas e informe público de resultados | 5 |
+| T8-10 | Preparar revisión externa de seguridad | — | Alcance, modelo de amenazas e informe público de resultados | 5 |
 | T8-11 | Facebook, enlace mágico y API de correo | T4-12, T4-07 | Una guía y una prueba por capacidad | 5 |
-| T8-12 | Pasar a Django 6.2 LTS | T3-11 | Suite completa y actualización con datos; **antes de abril de 2028**, aunque el resto de E8 espere | 8 |
+| T8-12 | Pasar a Django 6.2 LTS | — | Suite completa y actualización con datos; **antes de abril de 2028**, aunque el resto de E8 espere | 8 |
 
 ## E9. Evolución visual
 

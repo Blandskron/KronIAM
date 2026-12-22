@@ -217,9 +217,17 @@ def main() -> int:
                     "uv", "run", "--no-project", "--with-requirements",
                     str(suite / "scripts/requirements.txt"), "python",
                     str(suite / "scripts/run-test-plan.py"), "--no-parallel",
-                    "--export-dir", str(options.out.resolve()), PLAN, str(config),
+                    "--export-dir", str(options.out.resolve()), PLAN, config.name,
                 ],
-                env=os.environ | {"CONFORMANCE_SERVER": f"{SUITE}/", "CONFORMANCE_DEV_MODE": "1"},
+                # Relativa: el guion de la suite parte los argumentos por «:», también «C:».
+                cwd=config.parent,
+                env=os.environ
+                | {
+                    "CONFORMANCE_SERVER": f"{SUITE}/",
+                    "CONFORMANCE_DEV_MODE": "1",
+                    # Todas las pruebas, aunque fallen seguidas: el resultado se publica entero.
+                    "CONFORMANCE_MAX_CONSECUTIVE_FAILURES": "1000",
+                },
                 capture_output=True, encoding="utf-8", timeout=7200,
             )  # fmt: skip
             (options.out / "salida.txt").write_text(result.stdout + result.stderr, encoding="utf-8")

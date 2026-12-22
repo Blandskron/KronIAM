@@ -146,6 +146,7 @@ def values(alfa: Side, organization: Organization, session: str, consent: str) -
         "uuid:consent_id": consent,
         "str:code": "editor",
         "str:token": "x",
+        "str:key": "x",
     }
 
 
@@ -195,6 +196,10 @@ def test_the_other_organization_reaches_nothing(sides: tuple[Side, Side]) -> Non
                 # Lo de la propia cuenta vuelve a ella sin hacer nada con lo ajeno.
                 if kind == SESSION and response.status_code == 302:
                     assert response["Location"] == "/account/", url
+                    continue
+                # El paso de salida es de cada sesión: una clave ajena lleva al inicio.
+                if route.startswith("/leave/") and response.status_code == 302:
+                    assert response["Location"] == "/", url
                     continue
                 assert response.status_code in {401, 403, 404, 405}, (method, url)
     assert tried > 150

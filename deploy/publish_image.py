@@ -58,7 +58,7 @@ class Plan:
         lines = [
             f"Índice {self.tag}, del commit {self.commit} (CI {self.run_id}):",
             *(f"  {arch}: {self.tag}-{arch} con su SBOM" for arch in self.images),
-            "Sin etiqueta latest. La de licencia espera a P-01.",
+            "Sin etiqueta latest. Licencia Apache-2.0.",
         ]
         return "\n".join(lines)
 

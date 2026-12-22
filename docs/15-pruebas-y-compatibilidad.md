@@ -27,7 +27,7 @@ Todo informe indica tipo, versión, motor y entorno.
 | 8 | Aislamiento entre organizaciones | Integración | Consultas, decisión, cada ruta y cada token ([test_crossing.py](../tests/test_crossing.py)) |
 | 9 | Proveedor incompleto o caído no rompe el acceso | Simulada e integración | T4-02, T4-06 |
 | 10 | Login OIDC con cliente independiente | Integración | T3-08, T3-09 |
-| 11 | Suite de la OpenID Foundation | Conformidad | T3-11 |
+| 11 | Suite de la OpenID Foundation | Conformidad | T3-11, [resultado](conformidad/README.md) |
 | 12 | MFA, recuperación y códigos | Integración | T4-04, T4-05 |
 | 13 | Cuentas de servicio y claves de API | Integración | T6-01, T6-03 |
 | 14 | Cliente MCP oficial sin Agnara | Integración | T6-08 |

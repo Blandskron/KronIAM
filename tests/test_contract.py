@@ -25,6 +25,7 @@ OWNER = "owner"
 PERSON = "5e2b6b39-0a53-4b52-a7a5-0d4b0b1f0a01"
 SAMPLES = {
     "str:token": "x",
+    "str:key": "x",
     "uuid:person_id": PERSON,
     "uuid:assignment_id": PERSON,
     "uuid:session_id": PERSON,
@@ -88,7 +89,7 @@ def test_an_unclassified_endpoint_is_detected() -> None:
 def test_public_endpoints_are_the_expected_ones() -> None:
     """Abrir una ruta al público se decide aquí."""
     assert {url for url, kind in OWN if kind == PUBLIC} == {
-        *("/health/live", "/health/ready", "/theme/", "/setup/"),
+        *("/health/live", "/health/ready", "/theme/", "/setup/", "/leave/x/"),
         *("/login/", "/logout/", "/recover/x/", "/django-admin/login/"),
         *("/.well-known/openid-configuration", "/.well-known/oauth-authorization-server"),
         *("/oauth/authorize", "/oauth/token", "/oauth/userinfo", "/oauth/jwks.json"),
