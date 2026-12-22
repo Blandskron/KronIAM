@@ -33,7 +33,7 @@ Todo informe indica tipo, versión, motor y entorno.
 | 14 | Cliente MCP oficial sin Agnara | Integración | T6-08 |
 | 15 | Cliente A2A oficial | Integración | T7-04 |
 | 16 | OpenAPI coincide con la API real | Integración | Hecho |
-| 17 | Actualizar con datos de la versión anterior | Manual, imagen | En cada versión. `0.3.0.dev1` → `0.4.0.dev1` en SQLite, el 2026-12-21: siguen el acceso, la aplicación, las claves de firma y el issuer, y la versión antigua se niega a abrir la base. `0.4.0.dev1` → `0.4.0.dev2`, el 2026-12-22, igual, salvo que el esquema no cambia y se puede volver atrás. Falta automatizarlo y repetirlo en PostgreSQL |
+| 17 | Actualizar con datos de la versión anterior | Manual, imagen | En cada versión. `0.3.0.dev1` → `0.4.0.dev1` en SQLite, el 2026-12-21: siguen el acceso, la aplicación, las claves de firma y el issuer, y la versión antigua se niega a abrir la base. `0.4.0.dev1` → `0.4.0.dev2`, el 2026-12-22, igual, salvo que el esquema no cambia y se puede volver atrás. `0.4.0.dev2` → `0.5.0.dev1`, el 2026-12-22, en SQLite y PostgreSQL 18: siguen la cuenta, su `sub`, la contraseña y la clave de firma, y la versión anterior se niega a abrir la base. No se probó con aplicaciones registradas. Falta automatizarlo (T9-08) |
 | 18 | Restaurar en una instalación vacía | Integración, imagen | Hecho |
 | 19 | Google, GitHub y Microsoft reales | **Manual**, cuentas de prueba | T4-06, T4-07 |
 

@@ -59,7 +59,7 @@ Se trabaja por paquetes desde el 2026-12-22, en el orden de la tabla. Sustituyen
 | `0.4.0.dev1`, publicada | 14 a 17 y 22 | Varias organizaciones con la elegida en el token, grupos, directorio de miembros, conformidad publicada con sus correcciones, firma visual y licencia, en `amd64` y `arm64`. Sustituye a `0.3.0.dev2`, que no se publicó |
 | `0.4.0.dev2`, publicada | 23 | El tema elegido en todas las pantallas, la consola con navegación lateral y confirmación de lo irreversible |
 | `0.4.0` | 14 a 17, 22 y 23 | Lo anterior como versión estable, cuando el propietario la autorice |
-| `0.5.0.dev1`, sin publicar | A | Configurar, probar y activar el correo desde la consola |
+| `0.5.0.dev1`, publicada | A | Configurar, probar y activar el correo desde la consola |
 | `0.5.0` | A a C | Correo, recuperación, registro opcional, Google y MFA |
 | `0.6.0` | D y E | Passkeys, otros proveedores, importación de cuentas, exportación y paso a PostgreSQL |
 | `1.0.0` | E | [Condiciones del roadmap](#e4-capacidades-progresivas-y-versión-10) |
