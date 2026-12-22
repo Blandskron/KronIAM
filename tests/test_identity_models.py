@@ -192,6 +192,10 @@ def test_migrations_create_no_data() -> None:
     models = {
         "User",
         "PasswordLink",
+        "RecoveryLink",
+        "VerificationLink",
+        "SignupLink",
+        "LoginCode",
         "UserSession",
         "Organization",
         "Membership",

@@ -13,9 +13,11 @@ from django.http import HttpRequest
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
 
-from accounts.models import PasswordLink, User
-from accounts.sessions import close_sessions, open_sessions
+from accounts.models import LoginCode, PasswordLink, RecoveryLink, User
+from accounts.sessions import WITHOUT_PASSWORD, close_sessions, open_sessions
 from audit.services import ANONYMOUS, Actor, Outcome, record
+from capabilities.catalog import RECOVERY
+from capabilities.services import in_use
 from core import limits
 
 WINDOW = timedelta(minutes=15)
@@ -58,8 +60,8 @@ class InvalidLinkError(AccessError):
 
 def log_in(request: HttpRequest, email: str, password: str) -> User:
     """Comprueba la contraseña y abre sesión. ``email`` debe llegar normalizado."""
-    _spend_attempt(CLIENT_LIMIT, _client(request))
-    _spend_attempt(ACCOUNT_LIMIT, email)
+    spend_attempt(CLIENT_LIMIT, client_address(request))
+    spend_attempt(ACCOUNT_LIMIT, email)
     # ``ModelBackend`` calcula un hash también si la cuenta no existe.
     user = auth.authenticate(request, username=email, password=password)
     if not isinstance(user, User):
@@ -73,10 +75,13 @@ def log_in(request: HttpRequest, email: str, password: str) -> User:
 
 
 @transaction.atomic
-def start_session(request: HttpRequest, user: User) -> None:
-    """Abre sesión con un identificador nuevo."""
+def start_session(request: HttpRequest, user: User, via: str = "") -> None:
+    """Abre sesión con un identificador nuevo. ``via`` dice cómo, si no fue con contraseña."""
     auth.login(request, user)
-    record("session.started", actor=Actor.user(user.pk), subject_id=user.pk)
+    if via:
+        request.session[WITHOUT_PASSWORD] = True
+    metadata = {"via": via} if via else {}
+    record("session.started", actor=Actor.user(user.pk), subject_id=user.pk, metadata=metadata)
 
 
 @transaction.atomic
@@ -111,7 +116,7 @@ def change_password(request: HttpRequest, current: str, new: str) -> None:
     with transaction.atomic():
         user.set_password(new)
         user.save(update_fields=["password"])
-        PasswordLink.objects.filter(user=user).delete()
+        forget_links(user)
         close_sessions(user)
         auth.login(request, user)
         by = Actor.user(user.pk)
@@ -141,7 +146,7 @@ def revoke_sessions(request: HttpRequest, session_id: UUID | None = None) -> Non
 def _check_own_password(request: HttpRequest, password: str, action: str) -> User:
     """Con el límite del acceso: una sesión robada no sirve para adivinar la contraseña."""
     user = logged_in(request)
-    _spend_attempt(ACCOUNT_LIMIT, user.email)
+    spend_attempt(ACCOUNT_LIMIT, user.email)
     if not user.check_password(password):
         with transaction.atomic():
             by = Actor.user(user.pk)
@@ -151,13 +156,13 @@ def _check_own_password(request: HttpRequest, password: str, action: str) -> Use
     return user
 
 
-def _spend_attempt(limit: limits.Limit, subject: str) -> None:
+def spend_attempt(limit: limits.Limit, subject: str) -> None:
     decision = limits.attempt(limit, subject)
     if not decision.allowed:
         raise TooManyLoginsError(decision.retry_after)
 
 
-def _client(request: HttpRequest) -> str:
+def client_address(request: HttpRequest) -> str:
     """Dirección del cliente. En IPv6 cuenta la red /64, que es de un solo abonado."""
     address: str = request.META.get("REMOTE_ADDR", "")
     try:
@@ -175,27 +180,37 @@ def _client(request: HttpRequest) -> str:
 
 
 @transaction.atomic
-def issue_password_link(user: User, lifetime: timedelta, actor: Actor) -> tuple[str, datetime]:
-    """Devuelve el secreto de un enlace de un solo uso, que sustituye al anterior."""
+def issue_password_link(
+    user: User, lifetime: timedelta, actor: Actor, *, by_email: bool = False
+) -> tuple[str, datetime]:
+    """Devuelve el secreto de un enlace de un solo uso, que sustituye al anterior de su clase."""
+    model = RecoveryLink if by_email else PasswordLink
     token = secrets.token_urlsafe(32)
     expires_at = timezone.now() + lifetime
-    PasswordLink.objects.update_or_create(
-        user=user, defaults={"token_hash": _hash(token), "expires_at": expires_at}
+    model.objects.update_or_create(
+        user=user,
+        defaults={
+            "token_hash": hash_secret("accounts.password_link", token),
+            "expires_at": expires_at,
+        },
     )
-    record("password.link_issued", actor=actor, subject_id=user.pk)
+    metadata = {"via": "email"} if by_email else {}
+    record("password.link_issued", actor=actor, subject_id=user.pk, metadata=metadata)
     return token, expires_at
 
 
-def find_password_link(token: str) -> PasswordLink:
-    link = (
-        PasswordLink.objects.select_related("user")
-        .filter(
-            token_hash=_hash(token),
-            expires_at__gt=timezone.now(),
-            user__status__in=(User.Status.INVITED, User.Status.ACTIVE),
-        )
-        .first()
+def find_password_link(token: str) -> PasswordLink | RecoveryLink:
+    usable = {
+        "token_hash": hash_secret("accounts.password_link", token),
+        "expires_at__gt": timezone.now(),
+        "user__status__in": (User.Status.INVITED, User.Status.ACTIVE),
+    }
+    link: PasswordLink | RecoveryLink | None = (
+        PasswordLink.objects.select_related("user").filter(**usable).first()
     )
+    # Al desactivar la recuperación dejan de valer también los ya enviados.
+    if link is None and in_use(RECOVERY):
+        link = RecoveryLink.objects.select_related("user").filter(**usable).first()
     if link is None:
         raise InvalidLinkError
     return link
@@ -207,26 +222,47 @@ def set_password_with_link(token: str, password: str) -> User:
     Al cambiar la contraseña, Django deja de aceptar las sesiones anteriores.
     """
     link = find_password_link(token)
+    by_email = isinstance(link, RecoveryLink)
     validate_password(password, link.user)
     with transaction.atomic(durable=True):
         # El borrado decide quién usa el enlace si llegan dos peticiones a la vez.
-        used, _ = PasswordLink.objects.filter(
-            token_hash=link.token_hash, expires_at__gt=timezone.now()
-        ).delete()
+        used, _ = (
+            type(link)
+            .objects.filter(token_hash=link.token_hash, expires_at__gt=timezone.now())
+            .delete()
+        )
         if not used:
             raise InvalidLinkError
         user = link.user
         user.set_password(password)
         user.save(update_fields=["password"])
+        forget_links(user)
         limits.reset(ACCOUNT_LIMIT, user.email)
-        record("password.changed", actor=ANONYMOUS, subject_id=user.pk, metadata={"via": "link"})
+        via = "email" if by_email else "link"
+        record("password.changed", actor=ANONYMOUS, subject_id=user.pk, metadata={"via": via})
         if User.objects.filter(pk=user.pk, status=User.Status.INVITED).update(
             status=User.Status.ACTIVE
         ):
             user.status = User.Status.ACTIVE
             record("user.activated", actor=ANONYMOUS, subject_id=user.pk)
+        if by_email:
+            mark_email_verified(user, ANONYMOUS)
     return user
 
 
-def _hash(token: str) -> str:
-    return salted_hmac("accounts.password_link", token, algorithm="sha256").hexdigest()
+def forget_links(user: User) -> None:
+    """Con otra contraseña, lo que se entregó antes para entrar deja de valer."""
+    for model in (PasswordLink, RecoveryLink, LoginCode):
+        model.objects.filter(user=user).delete()
+
+
+def mark_email_verified(user: User, actor: Actor) -> None:
+    """Va en la transacción de quien llama. Solo cuenta la primera vez."""
+    now = timezone.now()
+    if User.objects.filter(pk=user.pk, email_verified_at=None).update(email_verified_at=now):
+        user.email_verified_at = now
+        record("email.verified", actor=actor, subject_id=user.pk)
+
+
+def hash_secret(purpose: str, secret: str) -> str:
+    return salted_hmac(purpose, secret, algorithm="sha256").hexdigest()

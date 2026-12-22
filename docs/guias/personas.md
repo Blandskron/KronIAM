@@ -8,7 +8,7 @@ Se gestionan en **Consola → Personas**. Hace falta el rol de propietario; el a
 2. Copia el enlace que aparece: no se vuelve a mostrar. Sirve una vez y caduca en 48 horas.
 3. Envíaselo por un canal de confianza. Quien lo abra podrá fijar la contraseña de esa cuenta.
 
-Nadie puede registrarse por su cuenta, y una cuenta nueva no tiene ningún rol. Si el enlace caduca o alguien olvida su contraseña, usa **Crear enlace de contraseña** en su ficha.
+Nadie puede registrarse por su cuenta si no activas el [registro abierto](correo.md#qué-puedes-activar-después), y una cuenta nueva no tiene ningún rol. Si el enlace caduca o alguien olvida su contraseña, usa **Crear enlace de contraseña** en su ficha.
 
 ## Conceder un rol
 

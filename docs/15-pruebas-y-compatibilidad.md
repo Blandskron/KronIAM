@@ -28,7 +28,7 @@ Todo informe indica tipo, versión, motor y entorno.
 | 9 | Proveedor incompleto o caído no rompe el acceso | Simulada e integración | T4-02, T4-06 |
 | 10 | Login OIDC con cliente independiente | Integración | Hecho ([test_examples.py](../tests/test_examples.py)) |
 | 11 | Suite de la OpenID Foundation | Conformidad | Ejecutada, [con fallos](conformidad/README.md) |
-| 12 | MFA, recuperación y códigos | Integración | T4-04, T4-05 |
+| 12 | MFA, recuperación y códigos | Integración | Hecho por correo ([test_email_access.py](../tests/test_email_access.py)); MFA, en T4-05 |
 | 13 | Cuentas de servicio y claves de API | Integración | T6-01, T6-03 |
 | 14 | Cliente MCP oficial sin Agnara | Integración | T6-08 |
 | 15 | Cliente A2A oficial | Integración | T7-04 |

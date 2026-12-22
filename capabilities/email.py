@@ -93,8 +93,8 @@ EMAIL = Capability(
     code="email",
     name="Correo SMTP",
     summary=(
-        "Conecta tu servidor de correo. Por ahora solo envía el mensaje de prueba: "
-        "la recuperación de la contraseña por correo llegará en otra versión."
+        "Conecta tu servidor de correo. Con él, cada persona puede verificar su dirección, "
+        "y puedes activar la recuperación, el registro y el código por correo."
     ),
     fields=(
         Field("host", "Servidor", smtp.clean_host, help="Por ejemplo, smtp.example.org."),

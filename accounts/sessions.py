@@ -13,8 +13,10 @@ from django.utils import timezone
 
 from accounts.models import User, UserSession
 
-# Hora de la última contraseña escrita, dentro de la propia sesión.
+# Hora de la última vez que demostró quién es, dentro de la propia sesión.
 AUTHENTICATED_AT = "authenticated_at"
+# Se entró sin escribir la contraseña: lo sensible la pide igualmente.
+WITHOUT_PASSWORD = "without_password"  # noqa: S105
 
 # El orden importa: Edge y Opera también dicen ser Chrome, y todos, Safari.
 BROWSERS = {
@@ -40,6 +42,7 @@ def register(sender: Any, request: HttpRequest, user: User, **kwargs: Any) -> No
     """Receptor de ``user_logged_in``: ninguna forma de entrar deja una sesión sin anotar."""
     session = request.session
     session[AUTHENTICATED_AT] = int(time.time())
+    session.pop(WITHOUT_PASSWORD, None)
     if session.session_key is None:
         session.create()
     key = session.session_key

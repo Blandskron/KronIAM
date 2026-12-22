@@ -25,6 +25,7 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
         "sub": "openid",
         "name": "profile",
         "email": "email",
+        "email_verified": "email",
         "roles": "roles",
         "organization": "openid",
     }
@@ -33,9 +34,16 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
         return {
             "name": lambda request: request.user.display_name,
             "email": lambda request: request.user.email,
+            "email_verified": lambda request: request.user.email_verified_at is not None or None,
             "roles": lambda request: roles_of(request.user, request.client, request.organization),
             "organization": lambda request: str(request.organization.pk),
         }
+
+    def get_oidc_claims(self, token: Any, token_handler: Any, request: Any) -> dict[str, Any]:
+        """``email_verified`` solo aparece cuando es cierto: hay aplicaciones que rechazan un
+        ``false`` y no un correo del que no se dice nada."""
+        claims: dict[str, Any] = super().get_oidc_claims(token, token_handler, request)
+        return {name: value for name, value in claims.items() if value is not None}
 
     def _load_application(self, client_id: str, request: Any) -> Any:
         """PostgreSQL no admite el carácter nulo ni para buscar."""

@@ -1,0 +1,11 @@
+{% extends "core/base.html" %}
+{% block title %}Escribe el código{% endblock %}
+{% block content %}
+{% ui "header" title="Escribe el código" lead="Si hay una cuenta con ese correo, te hemos enviado un código. Vale 10 minutos y solo en este navegador." %}{% endui %}
+{% ui "post" layout="card" %}
+  {{ form }}
+  {% ui "button" label="Entrar" %}
+{% endui %}
+<p>{{ again }}</p>
+<p><a href="{% url 'login-code' %}">Pedir otro código</a></p>
+{% endblock %}

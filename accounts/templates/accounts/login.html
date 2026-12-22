@@ -7,4 +7,7 @@
   {{ form }}
   {% ui "button" label="Entrar" %}
 {% endui %}
+{% if login_code %}<p><a href="{% url 'login-code' %}{% if next != "/" %}?next={{ next|urlencode:"" }}{% endif %}">Entrar con un código por correo</a></p>{% endif %}
+{% if recovery %}<p><a href="{% url 'recover' %}">He olvidado la contraseña</a></p>{% endif %}
+{% if signup %}<p><a href="{% url 'signup' %}">Crear una cuenta</a></p>{% endif %}
 {% endblock %}

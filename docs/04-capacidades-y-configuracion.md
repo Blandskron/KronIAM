@@ -1,6 +1,6 @@
 # 04. Capacidades base, opcionales y configuración progresiva
 
-Estado: la base obligatoria, las organizaciones múltiples, el centro de configuración y el correo SMTP están [hechos](ESTADO.md#hecho). El resto de las capacidades opcionales es `PROPUESTA`.
+Estado: la base obligatoria, las organizaciones múltiples, el centro de configuración, el correo SMTP y la recuperación, el código y el registro por correo están [hechos](ESTADO.md#hecho). El resto de las capacidades opcionales es `PROPUESTA`.
 
 ## Dos preguntas distintas
 
@@ -52,10 +52,10 @@ Todas nacen **desactivadas**. Las organizaciones múltiples son la excepción: y
 |---|---|---|---|---|---|---|---|---|
 | Correo SMTP | Mensajería | I | Servidor del cliente | Habilita verificación y recuperación | Bloqueado si otra capacidad lo necesita | No | Fuga de credenciales | E4 |
 | API de proveedor de correo | Mensajería | I | Cuenta externa | Alternativa a SMTP | Igual | No | Dependencia externa | E8 |
-| Verificación de correo | Identidad | I | Correo | Los nuevos deben verificar | No borra verificaciones previas | No | Usuarios fuera | E4 |
+| Verificación de correo | Identidad | I | Correo | Va con el correo, sin activarla aparte: cada persona puede verificar el suyo, y el registro abierto lo exige | No borra verificaciones previas | No | Usuarios fuera | E4 |
 | Recuperación por correo | Autenticación | I | Correo | Enlace de un uso | Queda la CLI o un administrador | No | Toma por el buzón | E4 |
-| Código por correo | Autenticación | I | Correo | Alternativa a contraseña | Quien solo use esto debe fijar otro método antes | No | No es un segundo factor si la contraseña se recupera por ese mismo correo | E4 |
-| Registro abierto | Identidad | I | Verificación de correo | Cualquiera puede crear una cuenta, sin roles de administración | Las cuentas creadas se conservan | No | Altas masivas, enumeración | E4 |
+| Código por correo | Autenticación | I | Correo | Alternativa a la contraseña, que todos conservan | Se entra con la contraseña | No | No es un segundo factor si la contraseña se recupera por ese mismo correo | E4 |
+| Registro abierto | Identidad | I | Correo | Cualquiera puede crear una cuenta, sin roles, en la organización inicial | Las cuentas creadas se conservan | No | Altas masivas, enumeración | E4 |
 | Enlace mágico | Autenticación | I | Correo | Igual | Igual | No | Escáneres que abren enlaces | E8 |
 | TOTP y códigos de recuperación | MFA | I, O | Clave de cifrado | Registro por usuario; política obligatoria opcional | Las inscripciones se conservan | No | Bloqueo | E4 |
 | Passkeys / WebAuthn | MFA y acceso | I | HTTPS y dominio estable | Resistente a suplantación | Se conservan | No; **cambiar de dominio las invalida** | Dominio mal elegido | E4 |
@@ -89,7 +89,7 @@ Todas nacen **desactivadas**. Las organizaciones múltiples son la excepción: y
 
 ## Centro de configuración
 
-Está en la consola, en **Capacidades** ([services.py](../capabilities/services.py), [test_capabilities.py](../tests/test_capabilities.py)). Lo ve quien tiene `kroniam:system:read`; lo cambia quien tiene `kroniam:system:manage`, que solo da el rol de propietario. Una capacidad nueva se declara en [catalog.py](../capabilities/catalog.py) con sus campos, su prueba y sus dependencias.
+Está en la consola, en **Capacidades** ([services.py](../capabilities/services.py), [test_capabilities.py](../tests/test_capabilities.py)). Lo ve quien tiene `kroniam:system:read`; lo cambia quien tiene `kroniam:system:manage`, que solo da el rol de propietario. Una capacidad nueva se declara con sus campos, su prueba y sus dependencias en [catalog.py](../capabilities/catalog.py), o en el módulo que la usa si está por encima, que la registra al arrancar ([email_access](../email_access/capabilities.py)). La que no tiene datos propios no se prueba: le basta con que funcione aquello de lo que depende.
 
 Lo guardado no se usa hasta probarlo y activarlo. Mientras tanto sigue en uso la configuración anterior.
 

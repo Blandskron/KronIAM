@@ -80,7 +80,13 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 
 **MFA.** Alta con reautenticación. Diez códigos de recuperación de un uso, mostrados una vez. Un administrador puede retirar el MFA de otro: cierra sus sesiones, le avisa y queda auditado. Un TOTP no se acepta dos veces; el registro está en la base, no en la memoria del proceso.
 
-**Recuperación y verificación.** Enlace aleatorio de un uso, guardado como hash: 15 minutos desde el servidor, 48 horas el que un propietario entrega en mano y 30 minutos por correo (E4). Respuesta idéntica exista o no la cuenta. Recuperar no inicia sesión, no salta el MFA y cierra las demás sesiones.
+**Recuperación y verificación.** Enlace aleatorio de un uso, guardado como hash: 15 minutos desde el servidor, 48 horas el que un propietario entrega en mano y 30 minutos por correo. Recuperar no inicia sesión, así que no podrá saltar el MFA, y cierra las demás. Verificar exige la sesión de esa cuenta y pulsar un botón: algunos programas de correo abren solos los enlaces.
+
+**Pedir algo por correo.** La respuesta es idéntica haya o no cuenta. Buscarla, crear el enlace y enviarlo ocurre después de responder ([background.py](../core/background.py)), así que el tiempo tampoco lo dice. Límites: 5 mensajes por hora a una dirección, sumando todos los motivos; 30 peticiones cada 15 minutos por cliente; 200 altas por hora en la instancia ([services.py](../email_access/services.py)). Quien conozca un correo puede agotar los suyos durante una hora: quedan la contraseña, el enlace de un propietario y `kroniam recover owner`. Los envíos pendientes se pierden si el proceso muere.
+
+**Código por correo.** 8 cifras, 10 minutos, 5 intentos y solo en el navegador que lo pidió. Sustituye a la contraseña y no es un segundo factor. Una sesión abierta así escribe la contraseña antes de cada operación sensible.
+
+**Registro abierto.** Hasta abrir el enlace no existe la cuenta, y nadie puede dejarle una contraseña puesta a un correo ajeno. La cuenta nace sin roles, en la organización inicial: puede entrar en todas las aplicaciones que esa organización usa. KronIAM solo les comunica que no tiene roles; limitar lo que hace es cosa de cada aplicación.
 
 **Auditoría.** Solo inserción desde la aplicación, y la única salida es vencer su plazo; no protege frente al administrador de la base ni frente a SQL directo. Conservación por defecto de 365 días, configurable con un mínimo de 30, que aplica `kroniam maintenance run`. La leen el propietario y el auditor, también por la API. Al dar de baja a un usuario se borran su correo, nombre y contraseña, y se conservan los hechos con su identificador. Nunca contiene contraseñas, tokens, códigos ni secretos.
 

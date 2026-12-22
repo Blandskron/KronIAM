@@ -10,7 +10,7 @@ ALLOWED: dict[str, set[str]] = {
     "core": set(),
     "audit": {"core"},
     "capabilities": {"core", "audit"},
-    "accounts": {"core", "audit"},
+    "accounts": {"core", "audit", "capabilities"},
     "organizations": {"core", "accounts", "audit"},
     "authorization": {"core", "accounts", "organizations", "audit"},
     "api": {"core", "accounts", "audit", "organizations", "authorization", "applications"}
@@ -20,7 +20,8 @@ ALLOWED: dict[str, set[str]] = {
     "applications": {"core", "audit", "accounts", "organizations", "authorization"},
     "oidc": {"core", "audit", "accounts", "organizations", "authorization", "applications"}
     | {"installation"},
-    "account_portal": {"core", "accounts", "authorization", "oidc"},
+    "account_portal": {"core", "accounts", "authorization", "capabilities", "oidc"},
+    "email_access": {"core", "audit", "capabilities", "accounts", "organizations", "installation"},
     "console": {"core", "audit", "accounts", "organizations", "authorization", "installation"}
     | {"applications", "capabilities", "oidc"},
 }

@@ -14,7 +14,7 @@
     <tr><th scope="row">Estado</th><td>{% ui "status" label=status.state.value tone=tone %}</td></tr>
     {% if added %}
     {% for label, value, managed in facts %}<tr><th scope="row">{{ label }}</th><td>{{ value|default:"—" }}{% if managed %} (lo fija el despliegue){% endif %}</td></tr>{% endfor %}
-    <tr><th scope="row">Última prueba</th><td>{% if checked_at %}{{ checked_at|date:"Y-m-d H:i" }} UTC{% else %}Nunca{% endif %}</td></tr>
+    {% if capability.check %}<tr><th scope="row">Última prueba</th><td>{% if checked_at %}{{ checked_at|date:"Y-m-d H:i" }} UTC{% else %}Nunca{% endif %}</td></tr>{% endif %}
     {% endif %}
   </tbody>
 {% endui %}

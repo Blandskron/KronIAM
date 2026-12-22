@@ -1,0 +1,11 @@
+{% extends "core/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% ui "header" title=title lead=lead %}{% endui %}
+{% ui "post" layout="card" %}
+  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+  {{ form }}
+  {% ui "button" label="Enviar" %}
+{% endui %}
+<p><a href="{% url 'login' %}{% if next and next != "/" %}?next={{ next|urlencode:"" }}{% endif %}">Volver a la página de acceso</a></p>
+{% endblock %}

@@ -14,6 +14,8 @@ from accounts.sessions import device, open_sessions
 from accounts.views import form_view
 from authorization.catalog import Permission
 from authorization.services import is_allowed
+from capabilities.email import EMAIL
+from capabilities.services import in_use
 from core.access import session_required
 from core.forms import KronForm
 from oidc.services import grants, revoke_consent
@@ -53,7 +55,13 @@ def home(request: HttpRequest) -> HttpResponse:
         return redirect("account")
     current = request.session.session_key
     sessions = [(s, device(s.user_agent), s.session_id == current) for s in open_sessions(user)]
-    context = {"form": form, "sessions": sessions, "grants": grants(user)}
+    context = {
+        "form": form,
+        "sessions": sessions,
+        "grants": grants(user),
+        "verified": user.email_verified_at is not None,
+        "can_verify": in_use(EMAIL.code),
+    }
     return _render(request, "home", context)
 
 

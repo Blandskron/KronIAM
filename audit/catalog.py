@@ -3,6 +3,7 @@
 ACTIONS = {
     "application_role.group_granted": "Rol de aplicación concedido a un grupo",
     "application_role.group_revoked": "Rol de aplicación retirado a un grupo",
+    "email.verified": "Correo verificado",
     "group.created": "Grupo creado",
     "group.deleted": "Grupo eliminado",
     "group.member_added": "Persona añadida a un grupo",
@@ -54,6 +55,7 @@ ACTIONS = {
     "platform_owner.granted": "Propietario recuperado desde el servidor",
     "role.granted": "Rol concedido",
     "role.revoked": "Rol retirado",
+    "session.code_sent": "Código de acceso enviado por correo",
     "session.confirmed": "Contraseña confirmada",
     "session.ended": "Salida",
     "session.revoked": "Sesiones cerradas",

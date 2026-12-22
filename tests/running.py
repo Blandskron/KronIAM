@@ -46,7 +46,7 @@ def get(port: int, path: str, **headers: str) -> int:
 
 @contextmanager
 def server(log: Path, **extra: str) -> Iterator[int]:
-    port = free_port()
+    port = int(extra.pop("TEST_PORT", "0")) or free_port()
     with log.open("w", encoding="utf-8") as output:
         process = subprocess.Popen(
             [sys.executable, "-c", SERVE, str(port)],

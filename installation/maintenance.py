@@ -11,7 +11,7 @@ from django.utils import timezone
 from oauth2_provider.models import AccessToken, IDToken, RefreshToken, get_grant_model
 from oauth2_provider.settings import oauth2_settings
 
-from accounts.models import PasswordLink
+from accounts.models import EXPIRING
 from audit.models import AuditEvent
 from audit.services import CLI, record
 from core import limits
@@ -37,7 +37,9 @@ def run() -> Summary:
     expired = Session.objects.filter(expire_date__lte=now)
     sessions = expired.count()
     expired.delete()
-    links = PasswordLink.objects.filter(expires_at__lte=now).delete()[0]
+    links = sum(
+        model._default_manager.filter(expires_at__lte=now).delete()[0] for model in EXPIRING
+    )
     issued = _purge_issued(now)
     attempts = limits.purge()
     with transaction.atomic():

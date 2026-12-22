@@ -6,9 +6,9 @@
 
 - **Producto:** proveedor OpenID Connect autohospedable, con consola, cuenta personal, organizaciones, grupos, auditoría y API de solo lectura. E1, E2, E3 y la primera parte de E5 están hechas, salvo la prueba con personas (T1-16).
 - **Versión:** `0.5.0.dev1`. Las publicadas están en [imagen](09-imagen-y-operacion.md#versiones-publicadas).
-- **Lo último:** el paquete A, con el centro de configuración y el correo SMTP. Por ahora el correo solo envía la prueba.
-- **Siguiente:** el **paquete B**, recuperación, registro y código por correo ([roadmap](13-roadmap.md#paquetes-hasta-la-versión-10)).
-- **Del propietario:** T1-16, que necesita a 3 personas, y las decisiones P-02 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). Ninguna bloquea el paquete B.
+- **Sin publicar:** el paquete B, con todo lo que usa el correo.
+- **Siguiente:** el **paquete C**, Google, MFA y prevención de bloqueo ([roadmap](13-roadmap.md#paquetes-hasta-la-versión-10)).
+- **Del propietario:** T1-16, que necesita a 3 personas, y las decisiones P-02 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). El paquete C se prueba con un Google simulado; comprobarlo con el real necesita una cuenta de prueba del propietario.
 
 ## Cómo retomar
 
@@ -38,6 +38,7 @@ La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, 
 | Organizaciones | Grupos, administración delegada, organización elegida en el token y directorio de miembros; ninguna ruta deja ver ni cambiar lo de otra | [test_organizations.py](../tests/test_organizations.py), [test_directory.py](../tests/test_directory.py), [test_crossing.py](../tests/test_crossing.py), [test_isolation.py](../tests/test_isolation.py) |
 | Integración | Cuatro ejemplos seguidos en Chrome contra la imagen: Django, FastAPI, frontend y Node | [test_examples.py](../tests/test_examples.py) |
 | Capacidades y correo | Siete estados calculados, prueba antes de activar, vuelta a lo último que funcionó, dependencias, secretos cifrados y precedencia del despliegue; SMTP con STARTTLS o TLS y prueba a quien la pide | [test_capabilities.py](../tests/test_capabilities.py), [test_browser.py](../tests/test_browser.py) |
+| Acceso por correo | Recuperación, verificación, registro abierto y código; misma respuesta y mismo trabajo haya o no cuenta, un solo uso también a la vez, límites por dirección, cliente e instancia; desactivado no existe | [test_email_access.py](../tests/test_email_access.py), [test_browser.py](../tests/test_browser.py) |
 | Imagen y producción | Sin privilegios y de solo lectura; SBOM y vulnerabilidades; Compose con PostgreSQL y TLS; publicación de lo que probó la CI | [test_image.py](../tests/test_image.py), [test_production.py](../tests/test_production.py), [test_publish.py](../tests/test_publish.py) |
 | Interfaz | Recorridos en Chrome solo con teclado y sin errores de axe; firma de marca, todas las pantallas con las piezas, un solo tema también en Django Admin y Swagger UI, navegación según permisos y confirmación de lo irreversible; copia de KDS repetible | [test_browser.py](../tests/test_browser.py), [test_console.py](../tests/test_console.py), [test_pieces.py](../tests/test_pieces.py), [test_update_kds.py](../tests/test_update_kds.py) |
 

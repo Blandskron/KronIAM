@@ -155,6 +155,14 @@ def test_the_whole_flow(app: App) -> None:
     assert entered.metadata == {"client_id": app.client.client_id, "organization": organization}
 
 
+def test_a_verified_email_is_told_with_its_scope(app: App) -> None:
+    User.objects.filter(pk=app.user.pk).update(email_verified_at=timezone.now())
+
+    told = claims_of(app.tokens(scope="openid email")["id_token"])[1]
+    assert told["email_verified"] is True
+    assert "email_verified" not in claims_of(app.tokens()["id_token"])[1]
+
+
 def test_only_the_scopes_accepted_are_told(app: App) -> None:
     data = app.tokens()
     assert "email" not in claims_of(data["id_token"])[1]

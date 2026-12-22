@@ -6,6 +6,8 @@ from django.views.decorators.http import require_http_methods, require_POST
 from accounts import services
 from accounts.forms import LoginForm, NewPasswordForm
 from accounts.services import InvalidCredentialsError, InvalidLinkError, TooManyLoginsError
+from capabilities.catalog import LOGIN_CODE, RECOVERY, SIGNUP
+from capabilities.services import in_use
 from core.access import public
 from core.http import after_form, local_path
 
@@ -30,7 +32,14 @@ def login(request: HttpRequest) -> HttpResponse:
             status, retry_after = 429, error.retry_after
         else:
             return after_form(request, target)
-    response = render(request, "accounts/login.html", {"form": form, "next": target}, status=status)
+    context = {
+        "form": form,
+        "next": target,
+        "recovery": in_use(RECOVERY),
+        "signup": in_use(SIGNUP),
+        "login_code": in_use(LOGIN_CODE),
+    }
+    response = render(request, "accounts/login.html", context, status=status)
     if retry_after:
         response["Retry-After"] = retry_after
     return response
@@ -57,6 +66,9 @@ def set_password(request: HttpRequest, token: str) -> HttpResponse:
             messages.success(request, "Contraseña cambiada. Ya puedes entrar con ella.")
             return redirect("login")
     except InvalidLinkError as error:
-        context = {"title": str(error), "text": "Pide otro a quien administra el servidor."}
+        text = "Pide otro a quien administra el servidor."
+        if in_use(RECOVERY):
+            text = "Pide otro en la página de acceso, con «He olvidado la contraseña»."
+        context = {"title": str(error), "text": text}
         return render(request, "core/message.html", context, status=404)
     return render(request, "accounts/set_password.html", {"form": form, "email": link.user.email})

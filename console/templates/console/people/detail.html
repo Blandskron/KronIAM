@@ -4,7 +4,7 @@
 {% ui "header" title=person.display_name|default:person.email %}{% endui %}
 {% ui "table" label="Datos" %}
   <tbody>
-    <tr><th scope="row">Correo</th><td>{{ person.email }}</td></tr>
+    <tr><th scope="row">Correo</th><td>{{ person.email }} · {% if person.email_verified_at %}Verificado{% else %}Sin verificar{% endif %}</td></tr>
     <tr><th scope="row">Estado</th><td>{% ui "status" label=person.get_status_display state=person.status %}</td></tr>
     <tr><th scope="row">Alta</th><td>{{ person.created_at|date:"Y-m-d H:i" }} UTC</td></tr>
     <tr><th scope="row">Último acceso</th><td>{% if person.last_login %}{{ person.last_login|date:"Y-m-d H:i" }} UTC{% else %}Nunca{% endif %}</td></tr>

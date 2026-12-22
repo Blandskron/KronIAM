@@ -50,6 +50,8 @@ class User(AbstractBaseUser, PermissionsMixin):
         "estado", max_length=16, choices=Status, default=Status.INVITED, db_index=True
     )
     created_at = models.DateTimeField("creado", auto_now_add=True)
+    # Cuándo demostró que recibe el correo. Un enlace entregado en mano no lo demuestra.
+    email_verified_at = models.DateTimeField("correo verificado", null=True, blank=True)
 
     objects: ClassVar[UserManager] = UserManager()
 
@@ -89,19 +91,82 @@ class User(AbstractBaseUser, PermissionsMixin):
         return self.is_superuser
 
 
-class PasswordLink(models.Model):
-    """Enlace vigente para fijar la contraseña, uno por persona. Solo guarda el hash."""
+class PersonalLink(models.Model):
+    """Enlace vigente de un solo uso, uno por persona. Solo guarda el hash."""
 
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="+", primary_key=True)
     token_hash = models.CharField(max_length=64, unique=True)
     expires_at = models.DateTimeField()
 
     class Meta:
-        verbose_name = "enlace de contraseña"
-        verbose_name_plural = "enlaces de contraseña"
+        abstract = True
 
     def __str__(self) -> str:
         return f"Enlace de {self.user_id}"
+
+
+class PasswordLink(PersonalLink):
+    """Para fijar la contraseña, entregado en mano o desde el servidor."""
+
+    class Meta:
+        verbose_name = "enlace de contraseña"
+        verbose_name_plural = "enlaces de contraseña"
+
+
+class RecoveryLink(PersonalLink):
+    """Para fijar la contraseña, enviado por correo.
+
+    Aparte del anterior: lo pide cualquiera, y no debe anular el que entregó un propietario.
+    """
+
+    class Meta:
+        verbose_name = "enlace de recuperación"
+        verbose_name_plural = "enlaces de recuperación"
+
+
+class VerificationLink(PersonalLink):
+    """Para demostrar que recibe el correo de su cuenta."""
+
+    class Meta:
+        verbose_name = "enlace de verificación"
+        verbose_name_plural = "enlaces de verificación"
+
+
+class SignupLink(models.Model):
+    """Para crear una cuenta. Hasta que se usa no hay cuenta, nombre ni contraseña."""
+
+    email = models.EmailField(primary_key=True)
+    token_hash = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        verbose_name = "enlace de registro"
+        verbose_name_plural = "enlaces de registro"
+
+    def __str__(self) -> str:
+        return "Enlace de registro"
+
+
+class LoginCode(models.Model):
+    """Código para entrar. Solo sirve en el navegador que lo pidió, que guarda ``flow``."""
+
+    flow_hash = models.CharField(max_length=64, primary_key=True)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    code_hash = models.CharField(max_length=64)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        verbose_name = "código de acceso"
+        verbose_name_plural = "códigos de acceso"
+
+    def __str__(self) -> str:
+        return f"Código de {self.user_id}"
+
+
+# Todo lo que se entrega para entrar o fijar una contraseña y caduca.
+EXPIRING: tuple[type[models.Model], ...] = (
+    *(PasswordLink, RecoveryLink, VerificationLink, SignupLink, LoginCode),
+)
 
 
 class UserSession(models.Model):

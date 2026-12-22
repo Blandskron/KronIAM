@@ -4,6 +4,8 @@ Se hace desde el servidor: quien puede ejecutar órdenes en él ya controla la i
 
 ## Olvidaste la contraseña
 
+Si la [recuperación por correo](correo.md#qué-puedes-activar-después) está activa, usa «He olvidado la contraseña» en la página de acceso. Si no, desde el servidor:
+
 ```bash
 docker exec kroniam kroniam recover owner --email ana@example.org
 ```

@@ -1,0 +1,11 @@
+{% extends "core/base.html" %}
+{% block title %}Crear tu cuenta{% endblock %}
+{% block content %}
+{% ui "header" title="Crear tu cuenta" %}{% endui %}
+<p>Para <strong>{{ email }}</strong>.</p>
+{% ui "post" layout="card" %}
+  <input type="text" name="username" value="{{ email }}" autocomplete="username" hidden>
+  {{ form }}
+  {% ui "button" label="Crear cuenta" %}
+{% endui %}
+{% endblock %}

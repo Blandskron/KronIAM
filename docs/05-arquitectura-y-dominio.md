@@ -35,10 +35,11 @@ Cada módulo es una carpeta en la raíz del repositorio. `config/` los compone: 
 | `core` | Configuración, reloj, cifrado, claves de firma, límites de intentos, errores, plantilla base y estáticos | — |
 | `audit` | Eventos | core |
 | `capabilities` | Centro de configuración y correo SMTP. Quien lo llama comprueba el permiso: está por debajo de `authorization` | core, audit |
-| `accounts` | Usuario, correo y sesiones; identidad externa en E4 | core, audit |
+| `accounts` | Usuario, correo y sesiones; identidad externa en E4 | core, audit, capabilities |
 | `organizations` | Organización y membresía; invitación en E5 | core, accounts, audit |
 | `authorization` | Permisos, roles, asignaciones, decisión | core, accounts, organizations, audit |
 | `installation` | Estado de instalación, código de arranque, recuperación | todos los anteriores |
+| `email_access` | Recuperar, verificar, registrarse y entrar con lo que llega al correo. Sus tablas están en `accounts` | core, audit, capabilities, accounts, organizations, installation |
 | `applications` | Aplicación, cliente OAuth y qué organizaciones la usan | core, accounts, organizations, authorization, audit |
 | `oidc` | Integración con DOT: autorización, tokens, claims, descubrimiento, consentimiento | core, accounts, organizations, applications, authorization, installation, audit |
 | `machine` (E6) | Cuentas de servicio, agentes, claves de API | applications, authorization |
@@ -102,6 +103,7 @@ erDiagram
 | **InstallationState** | Fila única. `uninitialized` → `initialized`. `instance_id`, fecha, versión | E1 |
 | **User** | UUID propio desde la primera migración, que es el `sub`. Correo normalizado único, en minúsculas y solo ASCII; sin nombre de usuario. Estado: `invited`, `active`, `suspended`, `deleted` | E1 |
 | **AuditEvent** | Solo inserción: actor, sujeto, acción, objetivo, organización, resultado, correlación. Guarda identificadores, no claves foráneas ni correos | E1 |
+| **PasswordLink**, **RecoveryLink**, **VerificationLink**, **SignupLink**, **LoginCode** | De un uso y con caducidad; solo guardan el hash. El enlace entregado en mano y el pedido por correo van aparte: pedir uno no anula el otro. Con otra contraseña dejan de valer los de entrar | E1 y E4 |
 | **Organization** | UUID, slug, estado. Existe siempre una **por defecto** | E1 (tabla), E2 (reglas) |
 | **Membership** | Única por (usuario, organización). `invited`, `active`, `suspended`, `revoked` | E1 (tabla), E2 (reglas) |
 | **Role**, **RoleAssignment** | Ámbito `platform` u `organization`. Asignación: sujeto, rol, ámbito, quién la concedió y caducidad opcional. Los roles del sistema no se editan | E1 (tablas), E2 (roles del sistema) |

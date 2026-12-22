@@ -9,6 +9,7 @@ from django.db import connection
 
 from audit.models import AuditEvent
 from capabilities import services as capabilities
+from capabilities.catalog import RECOVERY
 from capabilities.email import EMAIL
 from core.config import Profile
 from installation.models import InstallationState
@@ -43,13 +44,15 @@ def facts() -> list[tuple[str, str]]:
 
 def notices() -> list[Notice]:
     """Limitaciones que conviene conocer, según la configuración actual."""
-    found = [
-        Notice(
-            "Recuperar el acceso",
-            "KronIAM todavía no envía enlaces por correo. Para recuperar tu acceso, "
-            "ejecuta «kroniam recover owner» en el servidor.",
+    found = []
+    if not capabilities.in_use(RECOVERY):
+        found.append(
+            Notice(
+                "Recuperar el acceso",
+                "Nadie puede recuperar su contraseña por correo: actívalo en Capacidades. "
+                "Tu acceso se recupera siempre con «kroniam recover owner» en el servidor.",
+            )
         )
-    ]
     url = public_url()
     if url is None:
         found.append(

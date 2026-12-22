@@ -149,6 +149,8 @@ Quien pregunta se identifica con el identificador y el secreto de un cliente con
 
 Nunca incluye correo, roles de otra aplicación ni roles de plataforma.
 
+Con el alcance `email`, el ID Token y `userinfo` añaden `email_verified: true` cuando la persona demostró que recibe ese correo. Si no, el claim no aparece: no debe leerse como verificado.
+
 **Varios servicios por petición.** Cada servicio valida el token que recibe y puede guardar la respuesta un máximo de 60 s y nunca más allá de `exp`, con el SHA-256 del token como clave. Ese es el retraso con que notará una suspensión. Las respuestas `active: false` no hace falta guardarlas. Los servicios de una misma aplicación comparten audiencia; si deben aislarse entre sí, son aplicaciones distintas.
 
 **Cómo se pide.** La aplicación pide `resource` con su identificador de recurso al autorizar o al canjear; solo admite el suyo. Sin él, el token sirve para `userinfo` pero ninguna API lo acepta. Un token de renovación o desconocido responde `active: false`. Sin identificarse, o con un cliente sin secreto, la respuesta es 401.

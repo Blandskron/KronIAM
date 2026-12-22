@@ -4,7 +4,7 @@ KronIAM está en desarrollo. Empieza por [docs/ESTADO.md](docs/ESTADO.md); el í
 
 ## Qué es producto y qué no
 
-- **Producto:** los módulos de la raíz (`core/`, `audit/`, `capabilities/`, `accounts/`, `account_portal/`, `api/`, `organizations/`, `authorization/`, `applications/`, `oidc/`, `installation/`, `console/`), `config/`, `deploy/`, `Dockerfile`, `tests/` y `docs/`.
+- **Producto:** los módulos de la raíz (`core/`, `audit/`, `capabilities/`, `accounts/`, `email_access/`, `account_portal/`, `api/`, `organizations/`, `authorization/`, `applications/`, `oidc/`, `installation/`, `console/`), `config/`, `deploy/`, `Dockerfile`, `tests/` y `docs/`.
 - **Ejemplos:** `examples/` son aplicaciones ajenas que se integran con KronIAM. No importan el producto ni entran en la imagen; cada una fija sus dependencias.
 - **Referencias:** se retiraron del árbol el 2026-12-20; su código está en el commit `9443bb1`. No se reincorporan ni se importan. Lo que sigue vigente de ellas está en [decisiones](docs/06-decisiones.md#pendientes-del-propietario) (licencia) y [seguridad](docs/08-seguridad.md#clave-comprometida-de-las-referencias) (clave comprometida).
 
@@ -45,7 +45,8 @@ uv run python deploy/publish_image.py --repository blandskron/kroniam --confirm 
 - API: una vista hereda de `api.base.ApiView` y declara `access`. Si cambia el esquema, `uv run python tests/openapi.py` actualiza su copia. Una acción de auditoría nueva se nombra en `audit/catalog.py`.
 - OAuth: `oidc/server.py` lista los flujos que existen; no se montan las rutas de DOT. Las claves de firma salen de `core.signing`, nunca de un ajuste. Una vista que pueda acabar en otro sitio tras un formulario declara `leaves_site`.
 - Interfaz: colores y componentes de `core/static/kds`, que no se edita y se rehace con `deploy/update_kds.py`. Las pantallas usan las piezas `{% ui "…" %}` de `core/templates/ui`, nunca clases `k-*`. Las plantillas no llevan estilos, guiones ni URL externas: la CSP los bloquea. La marca está en `core/static/brand` y `core/templates/brand`.
-- Capacidades: una opcional se declara en `capabilities/catalog.py`, nace desactivada y se prueba antes de activarse. Un formulario con secretos usa `recent_password_to_open`.
+- Capacidades: una opcional se declara en `capabilities/catalog.py` o la registra su módulo, nace desactivada y se prueba antes de activarse. Un formulario con secretos usa `recent_password_to_open`. Sus vistas responden 404 si `capabilities.services.in_use(...)` es falso.
+- Correo: `capabilities.mail.send`, siempre desde `core.background` y sin mirar antes de responder si la cuenta existe.
 - Organizaciones: una vista dentro de una organización declara `permission_required(permiso, within=...)`, que comprueba el permiso en ella. Un grupo solo da roles de organización o de aplicación, nunca de plataforma.
 
 ## Seguridad

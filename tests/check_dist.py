@@ -16,6 +16,7 @@ PACKAGES = {
     "audit",
     "authorization",
     "capabilities",
+    "email_access",
     "config",
     "console",
     "core",

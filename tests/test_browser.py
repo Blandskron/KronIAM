@@ -1,6 +1,7 @@
 """Recorrido completo en Chrome, contra un servidor real y solo con teclado."""
 
 import re
+import time
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
@@ -619,4 +620,124 @@ def test_setting_up_email_with_the_keyboard(chrome: Browser, tmp_path: Path) -> 
         page.keyboard.press("Enter")
         expect(page.get_by_role("heading", level=1)).to_have_text("Desactivar Correo SMTP")
         assert_accessible(page, tmp_path)
+    assert not problems, problems
+
+
+def test_joining_and_entering_by_email_with_the_keyboard(chrome: Browser, tmp_path: Path) -> None:
+    """Con el envío en segundo plano de verdad: registro, código, verificación y recuperación."""
+    port = free_port()
+    origin = f"http://localhost:{port}"
+    secret_file = tmp_path / "password"
+    secret_file.write_text(PASSWORD, encoding="utf-8")
+
+    with mailbox() as box:
+        data = {
+            "KRONIAM_DATA_DIR": str(tmp_path),
+            "KRONIAM_PUBLIC_URL": origin,
+            "KRONIAM_SMTP_HOST": "127.0.0.1",
+            "KRONIAM_SMTP_PORT": str(box.port),
+            "KRONIAM_SMTP_SECURITY": "none",
+            "KRONIAM_SMTP_SENDER": "iam@example.org",
+        }
+        assert migrate(**data).returncode == 0
+        created = kroniam(
+            *("create-owner", "--email", "ana@x.org", "--password-file", str(secret_file)), **data
+        )
+        assert created.returncode == 0, created.stderr
+
+        def received(count: int, pattern: str) -> str:
+            for _ in range(100):
+                if len(box.messages) >= count:
+                    break
+                time.sleep(0.1)
+            found = re.search(pattern, box.messages[count - 1][1])
+            assert found, box.messages
+            return found[0]
+
+        with server(tmp_path / "log", TEST_PORT=str(port), **data):
+            page = chrome.new_page(reduced_motion="reduce")
+            problems = watch(page, origin)
+            page.goto(f"{origin}/console/capabilities/")
+            fill(page, email="ana@x.org", password=PASSWORD)
+            page.keyboard.press("Enter")
+            expect(page.get_by_role("heading", level=1)).to_have_text("Capacidades")
+            assert_accessible(page, tmp_path)
+            for code, steps in {
+                "email": ("Añadir", "Probar", "Activar"),
+                "recovery": ("Añadir", "Activar"),
+                "signup": ("Añadir", "Activar"),
+                "login-code": ("Añadir", "Activar"),
+            }.items():
+                page.goto(f"{origin}/console/capabilities/{code}/")
+                for step in steps:
+                    tab_to(page, step)
+                    page.keyboard.press("Enter")
+                    page.wait_for_load_state()
+                    expect(page.get_by_role("button", name=step, exact=True)).to_have_count(
+                        1 if step == "Probar" else 0
+                    )
+                expect(page.get_by_text("Activada.")).to_be_visible()
+            assert_accessible(page, tmp_path)
+            page.context.clear_cookies()
+
+            page.goto(f"{origin}/login/")
+            assert_accessible(page, tmp_path)
+            tab_to(page, "Crear una cuenta")
+            page.keyboard.press("Enter")
+            page.wait_for_url("**/signup/")
+            assert_accessible(page, tmp_path)
+            fill(page, email="luis@x.org")
+            page.keyboard.press("Enter")
+            expect(page.get_by_role("heading", level=1)).to_have_text("Mira tu correo")
+            assert_accessible(page, tmp_path)
+            page.goto(received(2, rf"{origin}/signup/[\w-]+/"))
+            assert_accessible(page, tmp_path)
+            fill(page, display_name="Luis", password=PASSWORD, password_again=PASSWORD)
+            page.keyboard.press("Enter")
+            expect(page.get_by_text("Cuenta creada")).to_be_visible()
+
+            tab_to(page, "Entrar con un código por correo")
+            page.keyboard.press("Enter")
+            page.wait_for_url("**/login/code/")
+            assert_accessible(page, tmp_path)
+            fill(page, email="luis@x.org")
+            page.keyboard.press("Enter")
+            page.wait_for_url("**/login/code/enter/")
+            fill(page, code="1")
+            page.keyboard.press("Enter")
+            expect(page.get_by_text("El código no es correcto")).to_be_visible()
+            assert_accessible(page, tmp_path)
+            fill(page, code=received(3, r"\d{4} \d{4}"))
+            page.keyboard.press("Enter")
+            expect(page.get_by_role("heading", level=1)).to_have_text("Tu cuenta")
+            expect(page.get_by_text("Verificado")).to_be_visible()
+            page.context.clear_cookies()
+
+            page.goto(f"{origin}/account/")
+            fill(page, email="ana@x.org", password=PASSWORD)
+            page.keyboard.press("Enter")
+            expect(page.get_by_role("heading", level=1)).to_have_text("Tu cuenta")
+            tab_to(page, "Verificar correo")
+            page.keyboard.press("Enter")
+            expect(page.get_by_text("Te hemos enviado un enlace")).to_be_visible()
+            assert_accessible(page, tmp_path)
+            page.goto(received(4, rf"{origin}/account/email/[\w-]+/"))
+            assert_accessible(page, tmp_path)
+            tab_to(page, "Verificar")
+            page.keyboard.press("Enter")
+            expect(page.get_by_text("Correo verificado.")).to_be_visible()
+            page.context.clear_cookies()
+
+            page.goto(f"{origin}/login/")
+            tab_to(page, "He olvidado la contraseña")
+            page.keyboard.press("Enter")
+            page.wait_for_url("**/recover/")
+            assert_accessible(page, tmp_path)
+            fill(page, email="luis@x.org")
+            page.keyboard.press("Enter")
+            expect(page.get_by_role("heading", level=1)).to_have_text("Mira tu correo")
+            page.goto(received(5, rf"{origin}/recover/[\w-]+/"))
+            fill(page, password=PASSWORD + " nueva", password_again=PASSWORD + " nueva")
+            page.keyboard.press("Enter")
+            expect(page.get_by_text("Contraseña cambiada")).to_be_visible()
     assert not problems, problems

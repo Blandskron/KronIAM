@@ -97,7 +97,9 @@ def status(capability: Capability) -> Status:
         return Status(capability, State.AVAILABLE)
     latest = resolve(capability, row.latest)
     reasons = _problems(capability, latest)
-    tested = row.latest.tested == _fingerprint(capability, latest.values)
+    tested = capability.check is None or (
+        row.latest.tested == _fingerprint(capability, latest.values)
+    )
     if not reasons and not tested:
         failure = capability.failures.get(row.latest.failure, "")
         reasons = [f"La prueba falla: {failure}" if failure else "Falta probarla."]
@@ -112,7 +114,7 @@ def status(capability: Capability) -> Status:
             reasons = broken
     elif row.switch == Switch.OFF:
         state = State.DISABLED
-    elif not (row.latest.values or row.latest.secrets or latest.managed):
+    elif capability.fields and not (row.latest.values or row.latest.secrets or latest.managed):
         state = State.UNCONFIGURED
     else:
         state = State.INCOMPLETE if reasons else State.READY
@@ -123,7 +125,7 @@ def status(capability: Capability) -> Status:
         failure=capability.failures.get(used.failure, "") if used is not None else "",
         failing_since=used.failing_since if used is not None else None,
         pending=pending,
-        can_check=not _problems(capability, latest),
+        can_check=capability.check is not None and not _problems(capability, latest),
         can_activate=not reasons and tested and (pending or not is_on),
         is_on=is_on,
     )
@@ -157,6 +159,21 @@ def resolve(capability: Capability, revision: CapabilityRevision | None) -> Reso
     return Resolved(values, frozenset(deployed), frozenset(unreadable))
 
 
+def in_use(code: str) -> bool:
+    """Si está activada y tiene todo lo que necesita. Lo pregunta cada vista que depende de ella."""
+    return current(code) is not None
+
+
+def current(code: str) -> tuple[CapabilityRevision, Values] | None:
+    """Los datos con los que funciona, o ``None`` si no se puede usar."""
+    capability = CATALOG.get(code)
+    row = _row(capability) if capability else None
+    if capability is None or row is None or row.active is None:
+        return None
+    resolved = resolve(capability, row.active)
+    return None if _problems(capability, resolved) else (row.active, resolved.values)
+
+
 def _problems(capability: Capability, resolved: Resolved) -> list[str]:
     found = [
         f"Falta {field.label}."
@@ -169,13 +186,12 @@ def _problems(capability: Capability, resolved: Resolved) -> list[str]:
     elif not found:
         rule = capability.rule(resolved.values)
         found = [f"{capability.field(name).label}: {text}." for name, text in rule.items()]
-    active = _switched_on()
     found.extend(
         f"Necesita «{CATALOG[code].name}» activa."
         for code in capability.requires
-        if code not in active
+        if not in_use(code)
     )
-    return found
+    return [*found, *capability.missing()]
 
 
 # Cambiar
@@ -280,6 +296,8 @@ def check(capability: Capability, actor: Actor, recipient: str) -> str:
     row = _row(capability)
     if row is None:
         raise CapabilityError("Añade antes la capacidad.")
+    if capability.check is None:
+        raise CapabilityError("No necesita prueba.")
     resolved = resolve(capability, row.latest)
     if problems := _problems(capability, resolved):
         raise CapabilityError(" ".join(problems))
@@ -296,6 +314,13 @@ def check(capability: Capability, actor: Actor, recipient: str) -> str:
         extra = {"reason": reason} if reason else {}
         _record("capability.checked", capability, actor, outcome, **extra)
     return capability.failures[reason] if reason else ""
+
+
+def report(capability: Capability, revision: CapabilityRevision, values: Values, why: str) -> None:
+    """Lo que pasó al usarla. Solo escribe si cambia algo: no una vez por mensaje."""
+    if why or CapabilityRevision.objects.filter(pk=revision.pk).exclude(failure="").exists():
+        with transaction.atomic():
+            _note(revision, capability, values, why)
 
 
 def _note(

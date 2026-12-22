@@ -1,0 +1,9 @@
+{% extends "account_portal/base.html" %}
+{% block title %}Verificar tu correo{% endblock %}
+{% block content %}
+{% ui "header" title="Verificar tu correo" %}{% endui %}
+{% ui "post" layout="card" %}
+  <p>Confirma que <strong>{{ email }}</strong> es tu correo.</p>
+  {% ui "button" label="Verificar" %}
+{% endui %}
+{% endblock %}

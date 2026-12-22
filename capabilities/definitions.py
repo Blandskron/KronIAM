@@ -2,6 +2,7 @@
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from dataclasses import field as dataclass_field
 
 # Todos los datos se guardan como texto, ya normalizado por ``Field.clean``.
 type Values = Mapping[str, str]
@@ -40,11 +41,12 @@ class Capability:
     code: str
     name: str
     summary: str
-    fields: tuple[Field, ...]
+    fields: tuple[Field, ...] = ()
     # Prueba real con los datos y la dirección de quien la pide. ``CheckError`` si falla.
-    check: Callable[[Values, str], None]
+    # ``None`` si no habla con nadie: le basta con que funcione aquello de lo que depende.
+    check: Callable[[Values, str], None] | None = None
     # Texto de cada código de ``CheckError``.
-    failures: Mapping[str, str]
+    failures: Mapping[str, str] = dataclass_field(default_factory=dict)
     # Lo que fija el despliegue: manda sobre la consola.
     deployed: Callable[[], Values] = dict
     # Problemas entre campos: nombre del campo y qué le pasa.
@@ -53,6 +55,8 @@ class Capability:
     # si no, bastaría cambiar el servidor para que se lo enviáramos a otro.
     bound: frozenset[str] = frozenset()
     requires: tuple[str, ...] = ()
+    # Lo que falta fuera de la capacidad, por ejemplo la dirección pública.
+    missing: Callable[[], tuple[str, ...]] = tuple
 
     def field(self, name: str) -> Field:
         return next(field for field in self.fields if field.name == name)

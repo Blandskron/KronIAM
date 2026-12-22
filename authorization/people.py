@@ -14,8 +14,8 @@ from django.db import transaction
 from django.db.models import Q, QuerySet
 from django.utils import timezone
 
-from accounts.models import PasswordLink, User
-from accounts.services import issue_password_link
+from accounts.models import User, VerificationLink
+from accounts.services import forget_links, issue_password_link
 from accounts.sessions import close_sessions
 from audit.services import Actor, record
 from authorization.catalog import PLATFORM_OWNER, SYSTEM_ROLES, Permission, SystemRole
@@ -162,6 +162,7 @@ def delete(actor: User, person: User) -> None:
         # «.invalid» está reservado: nunca será el correo de nadie, y el suyo queda libre.
         user.email = f"{user.pk}@deleted.invalid"
         user.display_name = ""
+        user.email_verified_at = None
         user.is_superuser = False
         user.set_unusable_password()
         user.save()
@@ -301,7 +302,8 @@ def _refuse_own_account(actor: User, user: User) -> None:
 
 
 def _close_access(user: User) -> None:
-    PasswordLink.objects.filter(user=user).delete()
+    forget_links(user)
+    VerificationLink.objects.filter(user=user).delete()
     close_sessions(user)
 
 

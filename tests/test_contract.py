@@ -95,6 +95,7 @@ def test_public_endpoints_are_the_expected_ones() -> None:
     assert {url for url, kind in OWN if kind == PUBLIC} == {
         *("/health/live", "/health/ready", "/theme/", "/setup/", "/leave/x/"),
         *("/login/", "/logout/", "/recover/x/", "/django-admin/login/"),
+        *("/recover/", "/signup/", "/signup/x/", "/login/code/", "/login/code/enter/"),
         *("/.well-known/openid-configuration", "/.well-known/oauth-authorization-server"),
         *("/oauth/authorize", "/oauth/token", "/oauth/userinfo", "/oauth/jwks.json"),
         *("/oauth/revoke", "/oauth/introspect", "/oauth/logout"),

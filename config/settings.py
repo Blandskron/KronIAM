@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     # Solo los estáticos de Swagger UI y ReDoc.
     "drf_spectacular_sidecar",
     "installation",
+    "email_access",
     "console",
     # Detrás de console, que sustituye alguna plantilla. Sin autodescubrimiento.
     "django.contrib.admin.apps.SimpleAdminConfig",

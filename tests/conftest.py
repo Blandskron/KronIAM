@@ -10,7 +10,7 @@ from playwright.sync_api import Browser, sync_playwright
 from pytest_django import Settings
 
 from accounts.models import User
-from core import instance
+from core import background, instance
 from installation.services import Owner, initialize_from_cli
 
 PASSWORD = "caballo grapa correcto bateria"
@@ -21,6 +21,12 @@ def get_static(client: Client, path: str) -> HttpResponseBase:
     response = client.get(path)
     response.close()
     return response
+
+
+@pytest.fixture(autouse=True)
+def immediate(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Lo que iría en segundo plano ocurre al momento, en la transacción de la prueba."""
+    monkeypatch.setattr(background, "run", lambda task: task())
 
 
 @pytest.fixture

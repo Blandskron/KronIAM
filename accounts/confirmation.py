@@ -15,7 +15,7 @@ from django.shortcuts import render
 
 from accounts import services
 from accounts.services import AccessError, TooManyLoginsError
-from accounts.sessions import AUTHENTICATED_AT
+from accounts.sessions import AUTHENTICATED_AT, WITHOUT_PASSWORD
 from core.access import View
 from core.forms import KronForm
 from core.http import after_form
@@ -74,6 +74,8 @@ def recent_password_to_open(view: View) -> View:
 
 
 def _is_stale(request: HttpRequest) -> bool:
+    if request.session.get(WITHOUT_PASSWORD):
+        return True
     age: float = time.time() - request.session.get(AUTHENTICATED_AT, 0)
     return age > RECENT.total_seconds()
 
