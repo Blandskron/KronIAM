@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<!-- Página del proyecto en GitHub Pages. No forma parte del producto ni entra en la imagen.
+     Los estilos, las letras y la firma son los mismos archivos que usa la aplicación. -->
+<html lang="es" class="kron" data-brand="kroniam" data-density="default" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KronIAM: identidad y acceso para tus aplicaciones</title>
+  <meta name="description" content="Un inicio de sesión para todas tus aplicaciones, en tu propio servidor. Proveedor OpenID Connect de código abierto, con consola, organizaciones, segundo factor y passkeys.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="KronIAM by BLANDSKRON">
+  <meta property="og:description" content="Un inicio de sesión para todas tus aplicaciones, en tu propio servidor.">
+  <meta property="og:url" content="https://blandskron.github.io/KronIAM/">
+  <meta property="og:image" content="https://blandskron.github.io/KronIAM/docs/images/organizacion.webp">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="core/static/kds/core.css">
+  <link rel="stylesheet" href="core/static/kds/brands/kroniam.css">
+  <script>
+    // Antes de pintar, para no parpadear. Guardar la elección puede estar prohibido.
+    (() => {
+      let chosen = null;
+      try { chosen = localStorage.getItem("theme"); } catch {}
+      const dark = chosen ? chosen === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+    })();
+  </script>
+  <style>
+    html { scroll-behavior: smooth; scroll-padding-block-start: 5rem; }
+    body { margin: 0; }
+    h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }
+    h1 { font-size: clamp(2.25rem, 1.5rem + 3vw, 3.5rem); line-height: 1.08; letter-spacing: -0.03em; max-inline-size: 18ch; text-wrap: balance; }
+    h2 { font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem); line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; }
+    h3 { font-size: 1.0625rem; line-height: 1.35; }
+    img { display: block; max-inline-size: 100%; block-size: auto; }
+    .wrap { max-inline-size: 72rem; margin-inline: auto; padding-inline: var(--kron-space-6); }
+    .muted { color: var(--kron-secondary); }
+    .skip { position: absolute; inset-inline-start: -100vw; }
+    .skip:focus { inset-inline-start: var(--kron-space-4); inset-block-start: var(--kron-space-4); z-index: 2; background: var(--kron-bg); padding: var(--kron-space-3); }
+
+    .top { position: sticky; inset-block-start: 0; z-index: 1; background: var(--kron-bg); border-block-end: 1px solid var(--kron-divider); }
+    .top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--kron-space-2) var(--kron-space-6); padding-block: var(--kron-space-3); }
+    .brand { font-weight: var(--kron-bold); font-size: 1.125rem; }
+    .kron .brand { text-decoration: none; }
+    .links { display: flex; flex-wrap: wrap; gap: var(--kron-space-1) var(--kron-space-4); margin-inline-start: auto; font-size: var(--kron-small); }
+    .kron .links a { color: var(--kron-secondary); text-decoration: none; padding-block: var(--kron-space-2); }
+    .kron .links a:hover { color: var(--kron-text); text-decoration: underline; }
+    .kron .theme { min-block-size: var(--kron-compact); }
+
+    .hero { padding-block: clamp(3rem, 8vw, 6rem) var(--kron-space-8); display: grid; gap: var(--kron-space-6); }
+    .hero p { font-size: 1.1875rem; max-inline-size: 58ch; }
+    .actions { display: flex; flex-wrap: wrap; gap: var(--kron-space-3); }
+    .kron .actions a.k-button { display: inline-flex; align-items: center; text-decoration: none; }
+    .shot { border: 1px solid var(--kron-divider); border-radius: 12px; overflow: hidden; background: var(--kron-canvas); }
+    html:not([data-theme="dark"]) [data-on="dark"], [data-theme="dark"] [data-on="light"] { display: none; }
+
+    section { padding-block: clamp(3rem, 7vw, 5rem); border-block-start: 1px solid var(--kron-divider); }
+    section > .wrap { display: grid; gap: var(--kron-space-8); }
+    .intro { display: grid; gap: var(--kron-space-3); max-inline-size: 62ch; }
+    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: var(--kron-space-8) var(--kron-space-8); }
+    .features > div { display: grid; gap: var(--kron-space-2); align-content: start; }
+    .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: var(--kron-space-8) var(--kron-space-6); }
+    .gallery figure { display: grid; gap: var(--kron-space-3); align-content: start; }
+    .gallery a { display: block; }
+    figcaption { font-size: var(--kron-small); color: var(--kron-secondary); }
+    figcaption strong { color: var(--kron-text); }
+
+    .steps { display: grid; gap: var(--kron-space-6); padding: 0; list-style: none; max-inline-size: 52rem; }
+    .steps li { display: grid; gap: var(--kron-space-3); }
+    pre { margin: 0; padding: var(--kron-space-4); overflow-x: auto; background: var(--kron-surface); border-radius: var(--kron-radius); }
+    .scroll { overflow-x: auto; }
+    .kron .k-table { inline-size: 100%; min-inline-size: 34rem; }
+    .limits { display: grid; gap: var(--kron-space-3); padding-inline-start: 1.2em; max-inline-size: 66ch; }
+
+    footer { border-block-start: 1px solid var(--kron-divider); padding-block: var(--kron-space-8); font-size: var(--kron-small); }
+    footer .wrap { display: flex; flex-wrap: wrap; gap: var(--kron-space-4) var(--kron-space-8); align-items: center; justify-content: space-between; }
+    .signature { display: flex; align-items: center; gap: var(--kron-space-2); }
+    .signature img { block-size: 1.25rem; inline-size: auto; }
+    .more { display: flex; flex-wrap: wrap; gap: var(--kron-space-4); }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#contenido">Ir al contenido</a>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="#">KronIAM</a>
+      <nav class="links" aria-label="Secciones">
+        <a href="#que-hace">Qué hace</a>
+        <a href="#pantallas">Pantallas</a>
+        <a href="#empezar">Empezar</a>
+        <a href="#integrar">Integrar</a>
+        <a href="https://github.com/Blandskron/KronIAM">GitHub</a>
+      </nav>
+      <button class="k-button theme" data-variant="secondary" type="button" hidden>Tema oscuro</button>
+    </div>
+  </header>
+
+  <main id="contenido" tabindex="-1">
+    <div class="wrap hero">
+      <h1>Un inicio de sesión para todas tus aplicaciones</h1>
+      <p class="muted">KronIAM guarda tus cuentas en tu propio servidor y decide quién entra y con qué permisos. Tus aplicaciones se conectan por OpenID Connect, en el lenguaje que uses.</p>
+      <div class="actions">
+        <a class="k-button" href="#empezar">Instalar con Docker</a>
+        <a class="k-button" data-variant="secondary" href="https://github.com/Blandskron/KronIAM/blob/main/docs/guias/integrar.md">Integrar una aplicación</a>
+      </div>
+      <figure class="shot">
+        <img data-on="light" src="docs/images/organizacion.webp" width="2560" height="1600" alt="Consola de KronIAM con una organización: sus miembros, invitaciones, roles y grupos.">
+        <img data-on="dark" src="docs/images/organizacion-oscuro.webp" width="2560" height="1600" alt="Consola de KronIAM, en tema oscuro, con una organización: sus miembros, invitaciones, roles y grupos.">
+      </figure>
+    </div>
+
+    <section id="que-hace" aria-labelledby="t-que-hace">
+      <div class="wrap">
+        <div class="intro">
+          <h2 id="t-que-hace">Qué hace por ti</h2>
+          <p class="muted">Empieza con correo y contraseña. Lo demás viene apagado y se activa desde la consola cuando lo necesites, con una prueba previa.</p>
+        </div>
+        <div class="features">
+          <div><h3>Entrar a su manera</h3><p class="muted">Contraseña, passkeys, código por correo, Google, Microsoft, GitHub u otro proveedor OpenID Connect. Con segundo factor, opcional u obligatorio.</p></div>
+          <div><h3>Varias organizaciones</h3><p class="muted">Cada cliente o equipo tiene sus miembros, grupos y administradores, y no ve a los demás. Puede exigir más que la instancia, nunca menos.</p></div>
+          <div><h3>Permisos en cada aplicación</h3><p class="muted">Tú defines los roles y KronIAM los entrega al entrar. Suspender a una persona deja sus tokens sin valor.</p></div>
+          <div><h3>Registro de lo ocurrido</h3><p class="muted">Quién entró, quién cambió un permiso y cuándo. La auditoría solo admite añadir, y se consulta en la consola o por API.</p></div>
+          <div><h3>Cada persona, sus datos</h3><p class="muted">Desde su cuenta ve sus sesiones y a qué aplicaciones dio permiso, descarga lo que se guarda de ella o se da de baja.</p></div>
+          <div><h3>Una imagen y un volumen</h3><p class="muted">Funciona con SQLite desde el primer minuto y pasa a PostgreSQL cuando haga falta. Copias cifradas y actualización con tus datos.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pantallas" aria-labelledby="t-pantallas">
+      <div class="wrap">
+        <div class="intro">
+          <h2 id="t-pantallas">Así se ve</h2>
+          <p class="muted">Capturas de la aplicación, con personas inventadas. Siguen el tema que elijas arriba.</p>
+        </div>
+        <div class="gallery" id="gallery">
+          <figure><a class="shot" href="docs/images/acceso.webp"><img loading="lazy" src="docs/images/acceso.webp" width="2560" height="1600" alt="Página de acceso, con correo, contraseña y passkey."></a><figcaption><strong>Acceso.</strong> Solo muestra las formas de entrar que hayas activado.</figcaption></figure>
+          <figure><a class="shot" href="docs/images/permiso.webp"><img loading="lazy" src="docs/images/permiso.webp" width="2560" height="1600" alt="Página que pide permiso para que una aplicación vea unos datos."></a><figcaption><strong>Permiso.</strong> La persona sabe qué recibirá la aplicación antes de aceptar.</figcaption></figure>
+          <figure><a class="shot" href="docs/images/personas.webp"><img loading="lazy" src="docs/images/personas.webp" width="2560" height="1600" alt="Lista de personas de la consola, con búsqueda y estado."></a><figcaption><strong>Personas.</strong> Altas, suspensiones, roles y sesiones.</figcaption></figure>
+          <figure><a class="shot" href="docs/images/aplicacion.webp"><img loading="lazy" src="docs/images/aplicacion.webp" width="2560" height="1600" alt="Página de una aplicación registrada, con sus clientes y sus roles."></a><figcaption><strong>Aplicaciones.</strong> Sus clientes, sus roles y los datos para conectarla.</figcaption></figure>
+          <figure><a class="shot" href="docs/images/capacidades.webp"><img loading="lazy" src="docs/images/capacidades.webp" width="2560" height="1600" alt="Lista de capacidades opcionales con su estado."></a><figcaption><strong>Capacidades.</strong> Lo opcional se añade, se prueba y se activa por separado.</figcaption></figure>
+          <figure><a class="shot" href="docs/images/cuenta.webp"><img loading="lazy" src="docs/images/cuenta.webp" width="2560" height="1600" alt="Cuenta personal, con seguridad, sesiones y aplicaciones."></a><figcaption><strong>Tu cuenta.</strong> Lo que cada persona gestiona sin pedir ayuda.</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="empezar" aria-labelledby="t-empezar">
+      <div class="wrap">
+        <div class="intro">
+          <h2 id="t-empezar">Pruébalo en tu equipo</h2>
+          <p class="muted">Solo hace falta Docker. No hay ningún usuario ni contraseña por defecto: el primer administrador lo creas tú, con un código de un solo uso.</p>
+        </div>
+        <ol class="steps">
+          <li><h3>1. Arranca</h3><pre tabindex="0"><code>docker run -d --name kroniam -p 8080:8000 -v kroniam-data:/data blandskron/kroniam:1.0.0</code></pre></li>
+          <li><h3>2. Pide el código de instalación</h3><pre tabindex="0"><code>docker exec kroniam kroniam setup-code</code></pre></li>
+          <li><h3>3. Abre <a href="http://localhost:8080">localhost:8080</a></h3><p class="muted">Escribe el código y crea tu cuenta. Para usarlo con personas reales, sigue la guía de <a href="https://github.com/Blandskron/KronIAM/blob/main/docs/guias/produccion.md">producción con TLS</a>.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="integrar" aria-labelledby="t-integrar">
+      <div class="wrap">
+        <div class="intro">
+          <h2 id="t-integrar">Conecta una aplicación</h2>
+          <p class="muted">Usa la biblioteca de OpenID Connect de tu lenguaje: bastan la dirección de KronIAM y los datos del cliente que registres. Desde la 1.0 el <a href="https://github.com/Blandskron/KronIAM/blob/main/docs/guias/contrato.md">contrato</a> no cambia dentro de la misma versión mayor.</p>
+        </div>
+        <div class="scroll" tabindex="0" role="region" aria-label="Ejemplos de integración">
+          <table class="k-table">
+            <thead><tr><th scope="col">Ejemplo</th><th scope="col">Qué es</th><th scope="col">Con qué</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><a href="https://github.com/Blandskron/KronIAM/tree/main/examples/django">Django</a></th><td>Aplicación web con servidor</td><td>Authlib</td></tr>
+              <tr><th scope="row"><a href="https://github.com/Blandskron/KronIAM/tree/main/examples/node">Node</a></th><td>Aplicación web con Express</td><td>openid-client</td></tr>
+              <tr><th scope="row"><a href="https://github.com/Blandskron/KronIAM/tree/main/examples/fastapi">FastAPI</a></th><td>API que acepta tokens de KronIAM</td><td>Introspección</td></tr>
+              <tr><th scope="row"><a href="https://github.com/Blandskron/KronIAM/tree/main/examples/frontend">Frontend</a></th><td>Página sin servidor propio</td><td>WebCrypto del navegador</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="t-limites">
+      <div class="wrap">
+        <div class="intro">
+          <h2 id="t-limites">Lo que conviene saber antes</h2>
+        </div>
+        <ul class="limits">
+          <li>Ninguna persona ajena al proyecto ha revisado su seguridad. Las amenazas consideradas y los límites están <a href="https://github.com/Blandskron/KronIAM/blob/main/docs/08-seguridad.md">escritos</a>.</li>
+          <li>PKCE es obligatorio para todas las aplicaciones. Una biblioteca que no lo admita no podrá conectarse.</li>
+          <li>No está certificado por la OpenID Foundation. El <a href="https://github.com/Blandskron/KronIAM/blob/main/docs/conformidad/README.md">resultado de su suite</a> se publica entero, con sus fallos.</li>
+          <li>No se ha probado con un lector de pantalla, solo con teclado y herramientas automáticas.</li>
+          <li>No incluye SAML, SCIM ni varias réplicas.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p class="signature" role="img" aria-label="KronIAM by BLANDSKRON">
+        <strong>KronIAM</strong> <span>by</span>
+        <img data-on="light" src="core/static/brand/on-light.webp" width="2000" height="414" alt="">
+        <img data-on="dark" src="core/static/brand/on-dark.webp" width="2000" height="414" alt="">
+      </p>
+      <nav class="more" aria-label="Más información">
+        <a href="https://github.com/Blandskron/KronIAM/blob/main/docs/README.md">Documentación</a>
+        <a href="https://hub.docker.com/r/blandskron/kroniam">Imagen</a>
+        <a href="https://github.com/Blandskron/KronIAM/blob/main/SECURITY.md">Seguridad</a>
+        <a href="https://github.com/Blandskron/KronIAM/blob/main/LICENSE">Licencia Apache-2.0</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    const root = document.documentElement;
+    const button = document.querySelector(".theme");
+    const show = () => {
+      const dark = root.dataset.theme === "dark";
+      button.textContent = dark ? "Tema claro" : "Tema oscuro";
+      for (const link of document.querySelectorAll("#gallery a")) {
+        const name = link.getAttribute("href").replace(/(-oscuro)?\.webp$/, dark ? "-oscuro.webp" : ".webp");
+        link.setAttribute("href", name);
+        link.firstElementChild.setAttribute("src", name);
+      }
+    };
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+      try { localStorage.setItem("theme", root.dataset.theme); } catch {}
+      show();
+    });
+    show();
+  </script>
+</body>
+</html>

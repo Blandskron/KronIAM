@@ -125,7 +125,7 @@ Hechos la firma, las piezas, el tema, todas las pantallas y su verificación aut
 
 | Tema | Falta | Tarea |
 |---|---|---|
-| Verificación | Una persona con un lector de pantalla | T9-06 |
+| Verificación | Una persona con un lector de pantalla | T9-06, después de la 1.0 |
 | Icono de pestaña | El original vectorial | P-04 |
 
 **Fuera de alcance:** marca por organización o aplicación, porque mostrar logotipos ajenos en el acceso facilita la suplantación; guardar el tema en la cuenta, que se recuerda por navegador; rediseñar Django Admin, Swagger UI o ReDoc, que solo seguirán el tema y mostrarán el nombre.

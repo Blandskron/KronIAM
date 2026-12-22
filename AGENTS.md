@@ -1,6 +1,6 @@
 # Reglas para agentes y colaboradores
 
-KronIAM está en desarrollo. Empieza por [docs/ESTADO.md](docs/ESTADO.md); el índice es [docs/README.md](docs/README.md).
+La versión estable es la 1.0.0. Empieza por [docs/ESTADO.md](docs/ESTADO.md); el índice es [docs/README.md](docs/README.md).
 
 ## Qué es producto y qué no
 
@@ -15,6 +15,8 @@ KronIAM está en desarrollo. Empieza por [docs/ESTADO.md](docs/ESTADO.md); el í
 3. Al terminar, retira la ficha del roadmap y refleja lo nuevo, con su prueba, en `docs/ESTADO.md`. El detalle queda en el commit.
 4. No llames implementado o validado a algo sin código o prueba enlazados.
 5. No publiques imágenes, versiones ni cambios en otros repositorios sin autorización del propietario. La tienen las imágenes `.devN`; una estable la pide cada vez.
+6. Desde la 1.0 el [contrato](docs/guias/contrato.md) solo se amplía dentro de la misma versión mayor. Todo cambio visible se anota en `CHANGELOG.md`.
+7. Si cambia una pantalla de las que salen en el README o en `index.html`, la página de GitHub Pages, rehaz sus capturas con `uv run python tests/shots.py`.
 
 ## Comandos
 

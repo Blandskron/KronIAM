@@ -232,6 +232,16 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 - **Dirección interna:** el directorio responde también por ella (ADR-16).
 - **Descartado:** el permiso por alcance (un prompt o una petición no conceden nada); un permiso para todas las organizaciones a la vez; la organización como parámetro de la petición de autorización, que la aplicación podría forzar.
 
+## ADR-24
+
+**Las pruebas con personas y con lector de pantalla no bloquean la 1.0.** Lo decidió el propietario el 2026-12-22.
+
+- **Antes** la 1.0 exigía a tres personas siguiendo la guía (T1-16) y a una con NVDA (T9-06).
+- **En su lugar**, y sobre la 1.0 ya publicada, agentes que no conocen KronIAM lo instalan solo con las guías y lo integran en KronFlow y KronDocs (T1-18). Demuestra que las guías bastan y que una aplicación real funciona.
+- **Lo que no demuestra:** que una persona lo entienda, cuánto tarda, ni cómo se oye con un lector de pantalla. **No se cuenta como prueba con personas ni como revisión de accesibilidad.**
+- **Condición:** las notas de la 1.0, [SECURITY.md](../SECURITY.md) y [ESTADO](ESTADO.md#no-verificado) dicen que no se han hecho.
+- **Siguen pendientes**, para después de la 1.0.
+
 ## Pendientes del propietario
 
 | ID | Decisión | Recomendación | Bloquea |

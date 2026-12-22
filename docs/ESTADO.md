@@ -4,11 +4,10 @@
 
 ## Dónde estamos
 
-- **Producto:** proveedor OpenID Connect autohospedable, con consola, cuenta personal, organizaciones, grupos, auditoría y API de solo lectura. E1 a E4, E9 y la primera parte de E5 están hechas, salvo lo que necesita a otras personas: T1-16 y T9-06.
-- **Versión:** `0.6.0.dev1`. Las publicadas están en [imagen](09-imagen-y-operacion.md#versiones-publicadas).
-- **Siguiente:** [lo que falta para la 1.0](13-roadmap.md#paquetes-hasta-la-versión-10), que no es código. Después, las políticas por organización (T5-05).
-- **Sin publicar:** las invitaciones (T5-02).
-- **Del propietario:** T1-16, que necesita a 3 personas; T9-06, a una con lector de pantalla; activar los avisos privados de vulnerabilidades en GitHub; y las decisiones P-02 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). Comprobar los proveedores reales necesita una aplicación del propietario en Google, Microsoft y GitHub.
+- **Producto:** proveedor OpenID Connect autohospedable, con consola, cuenta personal, organizaciones, grupos, auditoría y API de solo lectura. E1 a E5 y E9 están hechas, salvo la validación con agentes (T1-18), que se hace sobre la 1.0. Las pruebas con personas, T1-16 y T9-06, **no se han hecho** y no bloquean la 1.0 ([ADR-24](06-decisiones.md#adr-24)).
+- **Versión:** `1.0.0`, la primera estable. Las novedades, en el [registro de cambios](../CHANGELOG.md). Las publicadas están en [imagen](09-imagen-y-operacion.md#versiones-publicadas).
+- **Siguiente:** T1-18, con lo que encuentren KronFlow y KronDocs al integrar la 1.0. Después, E6: cuentas de servicio (T6-01).
+- **Del propietario:** lanzar T1-18 en KronFlow y KronDocs; activar los avisos privados de vulnerabilidades en GitHub; y las decisiones P-02 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). Comprobar los proveedores reales necesita una aplicación del propietario en Google, Microsoft y GitHub.
 
 ## Cómo retomar
 
@@ -37,6 +36,7 @@ La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, 
 | Aplicaciones | Registro en la consola o con un manifiesto repetible, roles con caducidad, dirección interna | [test_applications.py](../tests/test_applications.py), [test_console_applications.py](../tests/test_console_applications.py), [test_manifest.py](../tests/test_manifest.py), [test_internal.py](../tests/test_internal.py) |
 | Organizaciones | Grupos, administración delegada, organización elegida en el token y directorio de miembros; ninguna ruta deja ver ni cambiar lo de otra | [test_organizations.py](../tests/test_organizations.py), [test_directory.py](../tests/test_directory.py), [test_crossing.py](../tests/test_crossing.py), [test_isolation.py](../tests/test_isolation.py) |
 | Invitaciones | Un uso, 7 días y solo para ese correo, con cuenta o creándola; por correo o con enlace copiado; anular, repetir y desactivar las invalida; de otra organización no se ven | [test_invitations.py](../tests/test_invitations.py), [test_crossing.py](../tests/test_crossing.py), [test_browser.py](../tests/test_browser.py) |
+| Políticas por organización | Segundo factor y antigüedad del acceso; en la consola, al entrar en una aplicación y en los tokens ya emitidos; nunca relajan la instancia | [test_policies.py](../tests/test_policies.py) |
 | Integración | Cuatro ejemplos seguidos en Chrome contra la imagen: Django, FastAPI, frontend y Node | [test_examples.py](../tests/test_examples.py) |
 | Capacidades y correo | Siete estados calculados, prueba antes de activar, vuelta a lo último que funcionó, dependencias, secretos cifrados y precedencia del despliegue; SMTP con STARTTLS o TLS y prueba a quien la pide | [test_capabilities.py](../tests/test_capabilities.py), [test_browser.py](../tests/test_browser.py) |
 | Acceso por correo | Recuperación, verificación, registro abierto y código; misma respuesta y mismo trabajo haya o no cuenta, un solo uso también a la vez, límites por dirección, cliente e instancia; desactivado no existe | [test_email_access.py](../tests/test_email_access.py), [test_browser.py](../tests/test_browser.py) |
@@ -48,14 +48,13 @@ La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, 
 | Paso a PostgreSQL y actualización | `database from-sqlite` compara cada fila y no toca el original; desde `0.3.0.dev1` siguen la sesión, el `sub`, los secretos, los permisos y las claves | [test_moving.py](../tests/test_moving.py), [test_upgrade.py](../tests/test_upgrade.py) |
 | Datos propios | Descargarlos en JSON y borrar la cuenta, sin ver nada de otra persona; la auditoría queda con un identificador; el último propietario no puede | [test_personal_data.py](../tests/test_personal_data.py) |
 | Imagen y producción | Sin privilegios y de solo lectura; SBOM y vulnerabilidades; Compose con PostgreSQL y TLS; publicación de lo que probó la CI | [test_image.py](../tests/test_image.py), [test_production.py](../tests/test_production.py), [test_publish.py](../tests/test_publish.py) |
-| Interfaz | Recorridos en Chrome, Firefox y WebKit solo con teclado y sin errores de axe; 32 pantallas contra su captura, y todas las de dentro al 400 %, con contraste forzado y sin movimiento; firma de marca, todas las pantallas con las piezas, un solo tema también en Django Admin y Swagger UI, navegación según permisos y confirmación de lo irreversible; copia de KDS repetible | [test_browser.py](../tests/test_browser.py), [test_screens.py](../tests/test_screens.py), [test_console.py](../tests/test_console.py), [test_pieces.py](../tests/test_pieces.py), [test_update_kds.py](../tests/test_update_kds.py) |
+| Interfaz | Recorridos en Chrome, Firefox y WebKit solo con teclado y sin errores de axe; 33 pantallas contra su captura, y todas las de dentro al 400 %, con contraste forzado y sin movimiento; firma de marca, todas las pantallas con las piezas, un solo tema también en Django Admin y Swagger UI, navegación según permisos y confirmación de lo irreversible; copia de KDS repetible | [test_browser.py](../tests/test_browser.py), [test_screens.py](../tests/test_screens.py), [test_console.py](../tests/test_console.py), [test_pieces.py](../tests/test_pieces.py), [test_update_kds.py](../tests/test_update_kds.py) |
 
 ## No verificado
 
 - M4: que otra persona instale con la guía, y cuánto tarda. M5, con una persona que siga la guía de integración; el recorrido automático tarda entre 11 y 15 s.
 - La interfaz con un lector de pantalla (T9-06) y en el Safari de Apple: el WebKit de Playwright no es el mismo.
 - La latencia de la introspección de extremo a extremo, con red y TLS.
-- La salida pedida con `POST`: hoy solo se admite `GET`. El plan básico de conformidad no la prueba.
 - Google, Microsoft y GitHub reales: las pruebas los simulan.
 - Passkeys con un dispositivo físico, y en Firefox o Safari: Chrome y Edge comparten motor.
 - El correo con un proveedor real: las pruebas usan un servidor simulado.

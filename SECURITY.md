@@ -16,6 +16,10 @@ KronIAM lo mantiene una sola persona: no hay un plazo de respuesta garantizado. 
 | Las anteriores | No: hay que actualizar |
 | Las `.devN` | Solo la última. Son para integrar, no para producción |
 
+## Pruebas con personas
+
+**No se han hecho.** Nadie ajeno al desarrollo ha medido la instalación, ni se ha recorrido la interfaz con un lector de pantalla. La accesibilidad se comprueba solo con herramientas automáticas y con el teclado: no se declara conformidad con WCAG.
+
 ## Revisión externa
 
 **Ninguna persona ajena al proyecto ha revisado su seguridad.** Lo que hay son pruebas propias y la suite de conformidad de OpenID Connect, con [sus resultados y sus fallos](docs/conformidad/README.md). Las amenazas consideradas y los límites conocidos están en [seguridad](docs/08-seguridad.md).

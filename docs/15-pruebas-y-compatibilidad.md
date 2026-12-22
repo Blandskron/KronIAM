@@ -53,7 +53,7 @@ Todo informe indica tipo, versión, motor y entorno.
 
 ### Lector de pantalla
 
-La hace una persona con [NVDA](https://www.nvaccess.org/download/) y Firefox o Chrome. Recorre, sin mirar la pantalla: instalar, entrar con segundo factor, añadir a una persona, registrar una aplicación y borrar la propia cuenta. Se anotan también los fallos.
+La hace una persona con [NVDA](https://www.nvaccess.org/download/) y Firefox o Chrome. Recorre, sin mirar la pantalla: instalar, entrar con segundo factor, añadir a una persona, registrar una aplicación y borrar la propia cuenta. Se anotan también los fallos. **Todavía no se ha hecho** y no bloquea la 1.0 ([ADR-24](06-decisiones.md#adr-24)); lo que revise un agente no cuenta.
 
 | Fecha | Versión de NVDA y navegador | Recorrido | Qué falló o costó |
 |---|---|---|---|
@@ -77,7 +77,7 @@ Medidos el 2026-12-21 con [measure_startup.py](../deploy/measure_startup.py) e i
 | M1, tamaño comprimido `amd64` | 65,6 MB | — | — | No se promete tiempo |
 | M2, arranque en frío, sin descarga | 2,9 s | 3,4 s | 3,4 s | ≤ 30 s: cumplido |
 | M3, rearranque | 2,4 s | 2,8 s | 2,8 s | ≤ 10 s: cumplido |
-| M4, inicialización por una persona | — | — | — | ≤ 2 min: **pendiente**, faltan 3 personas |
+| M4, inicialización por una persona | — | — | — | ≤ 2 min: **no hecha**, aplazada ([ADR-24](06-decisiones.md#adr-24)) |
 
 - **Equipo:** portátil con Intel Core i7-1165G7 (8 hilos), 32 GB y SSD NVMe, con batería. Windows 11 y Docker Desktop, motor 29.9.3 sobre WSL2 con 8 CPU y 15,5 GiB. Había otros contenedores y programas en marcha.
 - **Límite:** es un solo equipo. En un servidor modesto será más lento.

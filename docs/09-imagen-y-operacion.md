@@ -1,6 +1,6 @@
 # 09. Imagen, persistencia y operación
 
-Estado: funciona todo lo descrito, salvo lo que se marca pendiente. Las imágenes publicadas son de desarrollo: sirven para probar e integrar, no para producción.
+Estado: funciona todo lo descrito, salvo lo que se marca pendiente. Para usuarios reales, solo las versiones estables; las `.devN` sirven para probar e integrar.
 
 ## Seis conceptos distintos
 
@@ -115,7 +115,7 @@ Necesita `gh`, haber entrado con `docker login` y el almacén de imágenes de co
 
 ### Versiones publicadas
 
-En [Docker Hub](https://hub.docker.com/r/blandskron/kroniam/tags), todas de desarrollo y sin firma ni procedencia.
+En [Docker Hub](https://hub.docker.com/r/blandskron/kroniam/tags), sin firma ni procedencia. Las `.devN` son de desarrollo. No hay etiqueta `latest`: fija siempre un número.
 
 | Etiqueta | Arquitecturas | Commit |
 |---|---|---|

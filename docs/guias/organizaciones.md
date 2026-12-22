@@ -36,6 +36,17 @@ Un grupo reúne miembros de una organización y les da roles: los de la organiza
 
 Un grupo nunca da roles de plataforma.
 
+## Exigir más para entrar
+
+En **Políticas de acceso**, el propietario de una organización puede pedir más que la instancia, nunca menos:
+
+| Política | Efecto |
+|---|---|
+| Exigir segundo factor | Quien entró sin él lo configura, o entra otra vez con él, antes de seguir |
+| Volver a pedir la contraseña | Pasadas 8 horas, 1 día o 7 días desde que se escribió. Quien no tiene contraseña entra otra vez con su proveedor |
+
+Se aplican al administrar esa organización y al entrar por ella en una aplicación. El resto de la cuenta y las demás organizaciones siguen igual. **Alcanzan en el acto a lo que ya estaba abierto**: los tokens de un acceso que no las cumple pasan a inactivos y no se renuevan, y la aplicación tiene que volver a enviar a la persona a iniciar sesión. Si las activas sin segundo factor propio, a ti también te lo pedirá.
+
 ## Suspender
 
 | Qué | Efecto inmediato | Se deshace con |

@@ -4,7 +4,7 @@
 
 KronIAM es un proveedor de identidad y acceso (IAM/CIAM) de código abierto, hecho en Django, autohospedable y distribuido como imagen de contenedor. Una organización lo instala, crea su administrador desde el navegador, registra aplicaciones y activa solo las capacidades que necesita.
 
-Hoy hay una imagen de desarrollo para probar e integrar, no para producción ([estado](ESTADO.md)).
+La primera versión estable es la 1.0.0 ([estado](ESTADO.md)).
 
 ## Recorrido objetivo
 

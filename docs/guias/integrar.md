@@ -1,5 +1,7 @@
 # Integrar una aplicación
 
+Lo que tu aplicación recibe, cuánto dura y qué errores tratar está en el [contrato](contrato.md).
+
 Cuatro ejemplos que funcionan, en [examples/](../../examples), cada uno con una biblioteca establecida o con lo que trae el navegador. Los prueba [test_examples.py](../../tests/test_examples.py) contra la imagen, en Chrome.
 
 | Ejemplo | Qué es | Biblioteca |

@@ -1,10 +1,10 @@
 # Documentación de KronIAM
 
-Índice único. KronIAM está **en desarrollo**: hay una imagen para probar.
+Índice único. La versión estable es la **1.0.0**; lo que cambia en cada una está en el [registro de cambios](../CHANGELOG.md).
 
 **Para usarlo:** [instalar](guias/instalar.md) · [producción con TLS](guias/produccion.md) · [copiar, restaurar y actualizar](guias/copia.md) · [pasar a PostgreSQL](guias/postgresql.md) · [recuperar el acceso](guias/recuperar.md) · [correo](guias/correo.md) · [segundo factor, passkeys y proveedores](guias/acceso.md) · [personas, roles y datos propios](guias/personas.md) · [importar personas](guias/importar.md) · [organizaciones y grupos](guias/organizaciones.md) · [auditoría, mantenimiento y API](guias/auditoria.md).
 
-**Para integrar una aplicación:** [guía y cuatro ejemplos](guias/integrar.md).
+**Para integrar una aplicación:** [guía y cuatro ejemplos](guias/integrar.md) · [contrato: qué recibe, cuánto dura y qué no cambia](guias/contrato.md).
 
 **Para continuar el trabajo:** [ESTADO](ESTADO.md) → [roadmap](13-roadmap.md#paquetes-hasta-la-versión-10).
 

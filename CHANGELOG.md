@@ -1,0 +1,31 @@
+# Registro de cambios
+
+Versiones `MAYOR.MENOR.PARCHE`. Qué se mantiene entre ellas está en el [contrato](docs/guias/contrato.md#qué-no-cambiará-sin-aviso).
+
+## 1.0.0 (2026-12-22)
+
+Primera versión estable.
+
+**Qué ofrece**
+
+- Inicio de sesión para otras aplicaciones con OpenID Connect y OAuth 2.0: código con PKCE, renovación con rotación, introspección, revocación y salida.
+- Consola para personas, roles, aplicaciones, organizaciones, grupos y auditoría, y una cuenta donde cada persona gestiona lo suyo.
+- Acceso con contraseña, passkeys, código por correo, Google, Microsoft, GitHub u otro proveedor OpenID Connect, y segundo factor. Todo lo que no es la contraseña o el segundo factor propio viene desactivado.
+- SQLite o PostgreSQL, copias cifradas, imagen para `amd64` y `arm64`.
+
+**Nuevo desde `0.6.0.dev1`**
+
+- [Invitaciones](docs/guias/organizaciones.md#invitar) a una organización, por correo o con un enlace copiado.
+- [Políticas por organización](docs/guias/organizaciones.md#exigir-más-para-entrar): segundo factor y antigüedad del acceso.
+- La salida (`/oauth/logout`) se puede pedir también por `POST`.
+- El descubrimiento anuncia `client_credentials`, que ya se admitía para el directorio de miembros.
+- [Contrato para aplicaciones](docs/guias/contrato.md).
+
+**Límites conocidos**
+
+- Sin revisión de seguridad externa, sin pruebas con personas y sin recorrido con lector de pantalla ([SECURITY.md](SECURITY.md)).
+- Google, Microsoft, GitHub y el correo se han probado con simulaciones, no con los servicios reales.
+- PKCE es obligatorio para todos los clientes. Por eso no pasa el plan básico de la suite de OpenID Connect ([resultado](docs/conformidad/README.md)).
+- Una sola réplica. Sin SAML ni SCIM.
+
+**Al actualizar** desde una versión anterior, haz antes una [copia](docs/guias/copia.md). La base se migra sola al arrancar y no hay vuelta atrás salvo restaurarla.

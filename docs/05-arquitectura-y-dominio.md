@@ -109,7 +109,7 @@ erDiagram
 | **User** | UUID propio desde la primera migración, que es el `sub`. Correo normalizado único, en minúsculas y solo ASCII; sin nombre de usuario. Estado: `invited`, `active`, `suspended`, `deleted` | E1 |
 | **AuditEvent** | Solo inserción: actor, sujeto, acción, objetivo, organización, resultado, correlación. Guarda identificadores, no claves foráneas ni correos | E1 |
 | **PasswordLink**, **RecoveryLink**, **VerificationLink**, **SignupLink**, **LoginCode** | De un uso y con caducidad; solo guardan el hash. El enlace entregado en mano y el pedido por correo van aparte: pedir uno no anula el otro. Con otra contraseña dejan de valer los de entrar | E1 y E4 |
-| **Organization** | UUID, slug, estado. Existe siempre una **por defecto** | E1 (tabla), E2 (reglas) |
+| **Organization** | UUID, slug, estado y políticas de acceso. Existe siempre una **por defecto** | E1 (tabla), E2 (reglas) |
 | **Membership** | Única por (usuario, organización). `invited`, `active`, `suspended`, `revoked` | E1 (tabla), E2 (reglas) |
 | **Invitation** | Una pendiente por correo y organización, con el hash del enlace y si salió por correo. Se borra al usarla, anularla o caducar | E5 |
 | **Role**, **RoleAssignment** | Ámbito `platform` u `organization`. Asignación: sujeto, rol, ámbito, quién la concedió y caducidad opcional. Los roles del sistema no se editan | E1 (tablas), E2 (roles del sistema) |
@@ -169,6 +169,7 @@ Es una equivalencia **conceptual**. No se fusionan tablas ni bases, y no hay mig
 | `kroniam:members:read` | Sí | Sí | Sí | Sí |
 | `kroniam:members:manage` | Sí | — | Sí | Sí |
 | `kroniam:roles:assign` | Sí | — | Sí | — |
+| `kroniam:policies:manage` | Sí | — | Sí | — |
 | `kroniam:applications:read` | Sí | Sí | Sí | Sí |
 | `kroniam:applications:manage` | Sí | — | Sí | Sí |
 | `kroniam:organizations:read` | Sí | Sí | — | — |
