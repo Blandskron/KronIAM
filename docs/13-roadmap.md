@@ -45,7 +45,6 @@ Los paquetes A a E están hechos y la 1.0.0 está autorizada por el propietario 
 | Qué | Quién |
 |---|---|
 | T1-18, validación con agentes en KronFlow y KronDocs, y corregir lo que encuentren | El propietario la lanza y trae los informes |
-| Activar los avisos privados de vulnerabilidades en GitHub, que es a donde lleva [SECURITY.md](../SECURITY.md) | Propietario |
 
 ### Versiones de la imagen
 

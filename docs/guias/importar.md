@@ -26,7 +26,7 @@ Un objeto JSON por línea, en UTF-8. El orden no importa.
 
 Emisores admitidos: `https://accounts.google.com`, `https://github.com` (el `sub` es el número de la cuenta), `https://login.microsoftonline.com/<directorio>/v2.0` y el de cualquier proveedor OpenID Connect. Google y GitHub dan el mismo identificador a todas las aplicaciones; **Microsoft da uno distinto a cada una**, así que solo sirve si usas aquí la misma aplicación registrada.
 
-Cualquier otro campo se rechaza, sobre todo contraseñas, secretos y roles.
+Cualquier otro campo se rechaza, sobre todo contraseñas, secretos y roles. También `"status": "active"`: quien estaba activo en el otro sistema se importa como `invited`, sin poner `status`, y se activa con su enlace. Los roles se conceden después, en la consola.
 
 ## 2. Ensayar
 
@@ -38,7 +38,7 @@ docker exec -i kroniam kroniam import-users - --source viejo --dry-run < persona
 
 ## 3. Importar
 
-Repite la orden sin `--dry-run` y guarda la salida: una línea por registro, con su resultado y el identificador que tiene en KronIAM, que es el `sub` que recibirán las aplicaciones.
+Repite la orden sin `--dry-run` y guarda la salida: una línea por registro, con su resultado y el identificador que tiene en KronIAM, que es el `sub` que recibirán las aplicaciones o, en una organización, su `organization`. Guarda esa correspondencia: es la que enlaza tus datos con KronIAM.
 
 ```bash
 docker exec -i kroniam kroniam import-users - --source viejo < personas.jsonl > resultado.jsonl

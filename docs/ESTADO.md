@@ -7,7 +7,7 @@
 - **Producto:** proveedor OpenID Connect autohospedable, con consola, cuenta personal, organizaciones, grupos, auditoría y API de solo lectura. E1 a E5 y E9 están hechas, salvo la validación con agentes (T1-18), que se hace sobre la 1.0. Las pruebas con personas, T1-16 y T9-06, **no se han hecho** y no bloquean la 1.0 ([ADR-24](06-decisiones.md#adr-24)).
 - **Versión:** `1.0.0`, la primera estable. Las novedades, en el [registro de cambios](../CHANGELOG.md). Las publicadas están en [imagen](09-imagen-y-operacion.md#versiones-publicadas).
 - **Siguiente:** T1-18, con lo que encuentren KronFlow y KronDocs al integrar la 1.0. Después, E6: cuentas de servicio (T6-01).
-- **Del propietario:** lanzar T1-18 en KronFlow y KronDocs; activar los avisos privados de vulnerabilidades en GitHub; y las decisiones P-02 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). Comprobar los proveedores reales necesita una aplicación del propietario en Google, Microsoft y GitHub.
+- **Del propietario:** lanzar T1-18 en KronFlow y KronDocs; y las decisiones P-02 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). Comprobar los proveedores reales necesita una aplicación del propietario en Google, Microsoft y GitHub.
 
 ## Cómo retomar
 

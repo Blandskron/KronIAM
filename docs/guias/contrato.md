@@ -18,6 +18,8 @@ Con una biblioteca de OpenID Connect bastan el issuer, el `client_id` y, si es d
 
 `state` y `nonce` no son obligatorios, pero envíalos: la biblioteca los comprueba al volver. La respuesta lleva `iss` (RFC 9207).
 
+Si no usas una biblioteca, compruébalo tú: `state` e `iss` de la respuesta, también si trae un error; y del ID Token, la firma, `iss`, `aud`, `exp` y que `nonce` sea el que enviaste. Generar el `nonce` y no compararlo no protege de nada. `iss` llega siempre: si falta, rechaza la respuesta. El [ejemplo de frontend](../../examples/frontend/app.js) no comprueba la firma, porque recibe el ID Token directamente de KronIAM y solo lo usa para mostrar el nombre.
+
 ## Cuánto duran
 
 | Qué | Duración |
@@ -41,7 +43,13 @@ Con una biblioteca de OpenID Connect bastan el issuer, el `client_id` y, si es d
 | `roles` | `roles` | Códigos de sus roles en tu aplicación y esa organización |
 | `amr`, `acr`, `auth_time` | `openid` | [Cómo y cuándo entró](../12-interfaces-y-documentacion.md#contrato-de-introspección) |
 
+**Un rol vale solo en la `organization` que lo acompaña.** Lo concede quien administra esa organización, no el propietario de KronIAM. No des con él acceso a otras organizaciones ni permisos sobre toda tu aplicación, aunque se llame `superadmin`: cualquier organización podría concedérselo a los suyos. Los privilegios globales guárdalos en tu aplicación, por `sub`.
+
 Los tokens de acceso son **opacos**: no los descifres. Una API los comprueba con la [introspección](../12-interfaces-y-documentacion.md#contrato-de-introspección), y su token se pide con `resource`.
+
+## Sin una persona delante
+
+`client_credentials` sirve hoy para una sola cosa: que un cliente **API** lea el [directorio de miembros](organizaciones.md#directorio-de-miembros-para-una-aplicación) de una organización que se lo dio. No hay todavía cuentas de servicio para otras APIs, intercambio de tokens ni identidades de agente. El resto de la API de KronIAM necesita la sesión de una persona.
 
 ## Errores que debes tratar
 
@@ -56,7 +64,7 @@ Los tokens de acceso son **opacos**: no los descifres. Una API los comprueba con
 
 ## Salir
 
-Lleva a la persona a `end_session_endpoint`, por `GET` o por `POST`, con `id_token_hint` o `client_id` y un `post_logout_redirect_uri` registrado. KronIAM pregunta antes de cerrar. No avisa a las demás aplicaciones: cada una cierra su propia sesión.
+Lleva a la persona a `end_session_endpoint`, por `GET` o por `POST`, con `id_token_hint` o `client_id` y un `post_logout_redirect_uri` registrado. Con el retorno solo, sin ninguno de los dos, responde 400. KronIAM pregunta antes de cerrar. No avisa a las demás aplicaciones: cada una cierra su propia sesión.
 
 ## Qué no cambiará sin aviso
 

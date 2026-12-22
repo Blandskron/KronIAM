@@ -2,6 +2,10 @@
 
 Versiones `MAYOR.MENOR.PARCHE`. Qué se mantiene entre ellas está en el [contrato](docs/guias/contrato.md#qué-no-cambiará-sin-aviso).
 
+## Sin publicar
+
+- El [contrato](docs/guias/contrato.md) aclara hasta dónde vale un rol, qué comprobar sin biblioteca y para qué sirve `client_credentials`; la guía de [importación](docs/guias/importar.md), cómo traer a quien ya estaba activo.
+
 ## 1.0.0 (2026-12-22)
 
 Primera versión estable.
