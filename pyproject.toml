@@ -7,7 +7,8 @@ name = "kroniam"
 version = "0.3.0.dev2"
 description = "Plataforma autohospedable de identidad y gestión de acceso"
 requires-python = ">=3.14,<3.15"
-# Sin licencia hasta que se decida P-01 (docs/06-decisiones.md).
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 classifiers = [
     "Framework :: Django :: 5.2",
     "Programming Language :: Python :: 3.14",

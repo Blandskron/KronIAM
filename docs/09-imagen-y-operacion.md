@@ -80,7 +80,7 @@ docker exec kroniam kroniam setup-code
 | Parada | SIGTERM termina las peticiones en curso, con 25 s de margen |
 | Registros | JSON por salida estándar, sin secretos ni cuerpos. Una línea por petición, con el patrón de la ruta y no la ruta real. El registro de accesos de Gunicorn está apagado |
 | Etiquetas | `0.1.0` inmutable; `0.1` y `latest` móviles, al publicar. La construcción falla si la etiqueta y el paquete no coinciden |
-| Metadatos | Etiquetas OCI de título, descripción, origen, versión, commit y fecha del commit. `-dirty` en el commit si el árbol tenía cambios. Sin la de licencia hasta P-01 |
+| Metadatos | Etiquetas OCI de título, descripción, origen, versión, commit y fecha del commit. `-dirty` en el commit si el árbol tenía cambios. Licencia `Apache-2.0` |
 | Arquitecturas | `linux/amd64` y `linux/arm64`, cada una construida y probada en su propio equipo de la CI, con su SBOM adjunto. Las publicadas hasta ahora, solo `amd64` |
 
 Lo demuestra [test_image.py](../tests/test_image.py), con contenedores reales. Una publicación expuesta a Internet necesita un proxy delante: limita clientes lentos y termina TLS.

@@ -51,9 +51,9 @@ Teclado completo, foco visible, errores asociados a su campo, contraste AA, resp
 
 ## API
 
-- OpenAPI 3.1 con `drf-spectacular`, versión en ruta: `/api/v1/`. Ofrece la cuenta propia, las personas con sus roles y la auditoría.
+- OpenAPI 3.1 con `drf-spectacular`, versión en ruta: `/api/v1/`. Ofrece la cuenta propia, las personas con sus roles y la auditoría, y el directorio de miembros para aplicaciones ([ADR-23](06-decisiones.md#adr-23)).
 - **Solo lectura.** Suposición: hasta E3 no hay tokens, y con la sola sesión un cambio sensible se saltaría la confirmación de la contraseña. Consecuencia: los cambios se hacen en la consola, y añadirlos después no rompe v1.
-- Usa la sesión de la consola. Sin ella responde 401 y sin permiso, 403, a diferencia de las páginas, que dan 404: el contrato es público y un programa necesita distinguirlos.
+- Usa la sesión de la consola, salvo el directorio, que solo acepta el token de un cliente API. Sin ellos responde 401 y sin permiso, 403, a diferencia de las páginas, que dan 404: el contrato es público y un programa necesita distinguirlos.
 - Todo error lleva `code`, estable, y `detail`, para personas. Un parámetro desconocido se rechaza. Las listas se paginan por cursor.
 - Swagger UI (`/api/docs/`) y ReDoc (`/api/redoc/`) con activos locales, tras iniciar sesión con rol. ReDoc inserta estilos: solo en su página, la política los admite con un valor de un solo uso.
 - La suite valida el esquema, compara cada respuesta con él y falla si cambia sin actualizar [la copia versionada](api/openapi-v1.json): `uv run python tests/openapi.py`.
@@ -62,18 +62,18 @@ Teclado completo, foco visible, errores asociados a su campo, contraste AA, resp
 
 ## Contrato de introspección
 
-Estado: `IMPLEMENTADO` en T3-05 y T3-06 ([services.py](../oidc/services.py), [test_tokens.py](../tests/test_tokens.py)). T5-07 completa la organización.
+Estado: `IMPLEMENTADO` en T3-05, T3-06 y T5-07 ([services.py](../oidc/services.py), [test_tokens.py](../tests/test_tokens.py), [test_organizations.py](../tests/test_organizations.py)).
 
 Quien pregunta se identifica con el identificador y el secreto de un cliente confidencial de la aplicación destinataria. Petición `POST` con `token`, según RFC 7662.
 
 | Campo | Contenido |
 |---|---|
-| `active` | `false`, sin nada más, si el token caducó, se revocó, es de otra audiencia o su usuario, cliente u organización no están activos |
+| `active` | `false`, sin nada más, si el token caducó, se revocó, es de otra audiencia o de un servicio, o su usuario, cliente u organización no están activos, o la persona ya no puede usar la aplicación por esa organización |
 | `iss` | La URL pública |
-| `sub` | UUID del usuario, o identificador del cliente si no hay usuario |
+| `sub` | UUID del usuario |
 | `aud` | Recursos registrados para los que vale |
 | `client_id`, `scope`, `exp` | Los del token |
-| `organization` | UUID de la organización de ese acceso. Hasta T5-07, la de por defecto si la persona entra por ella, y si no la más antigua por la que entra |
+| `organization` | UUID de la organización elegida al entrar ([ADR-23](06-decisiones.md#adr-23)). El ID Token y `userinfo` la dicen también |
 | `roles` | Códigos de los roles del usuario **en la aplicación de `aud` y esa organización**. Se calculan al preguntar |
 
 Nunca incluye correo, roles de otra aplicación ni roles de plataforma.

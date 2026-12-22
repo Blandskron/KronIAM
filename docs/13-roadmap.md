@@ -38,16 +38,15 @@ E9 no va al final: se reparte entre las demás ([bloques 22 a 24](#bloques-hasta
 
 ## Bloques hasta la versión 1.0
 
-Se trabaja por bloques desde el 2026-12-20. Las 25 tareas pendientes (118 puntos) caben en 10 bloques, **en el orden de la tabla** y sin romper dependencias; el número solo identifica al bloque. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
+Se trabaja por bloques desde el 2026-12-20. Las 22 tareas pendientes (105 puntos) caben en 9 bloques, **en el orden de la tabla** y sin romper dependencias; el número solo identifica al bloque. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
 
-Desde el 2026-12-21, a petición del propietario, varios bloques sin dependencias entre sí pueden ir en un mismo **paquete**: se revisa el código junto y las suites completas se ejecutan una vez, al final del paquete. Los bloques 14 y 16 fueron el primero; el 16 se adelantó al 22, que no depende de él.
+Desde el 2026-12-21, a petición del propietario, varios bloques sin dependencias entre sí pueden ir en un mismo **paquete**: se revisa el código junto y las suites completas se ejecutan una vez, al final del paquete. Los bloques 14 y 16 fueron el primero; el 16 se adelantó al 22, que no depende de él. Los bloques 15 y 17, el segundo.
 
 | Bloque | Etapa | Entrega | Tareas | Puntos | Versión al cerrarlo |
 |---|---|---|---|---|---|
 | 5 | E1 | Prueba con personas; la organiza el propietario y no bloquea lo demás | T1-16 | 1 | — |
 | 15 | E3 | Conformidad OIDC | T3-11 | 5 | `0.3.0` |
-| 22 | E9 | Identidad y piezas de interfaz | T9-01, T9-02 | 8 | — |
-| 17 | E5 | Organización en el token, directorio y aislamiento | T5-06, T5-07, T5-08 | 13 | `0.4.0` |
+| 22 | E9 | Identidad y piezas de interfaz | T9-01, T9-02 | 8 | `0.4.0` |
 | 23 | E9 | Tema único y pantallas | T9-03, T9-04, T9-05 | 15 | — |
 | 18 | E4 | Capacidades, correo y registro | T4-02, T4-03, T4-04, T4-13 | 21 | — |
 | 19 | E4 | Google e importación | T4-01, T4-06, T4-14 | 19 | `0.5.0` |
@@ -61,13 +60,13 @@ Desde el 2026-12-21, a petición del propietario, varios bloques sin dependencia
 |---|---|---|
 | `0.3.0.dev1`, publicada | 11 a 13 | Empezar a integrar: inicio de sesión, tokens, roles, registro por terminal y red interna |
 | `0.3.0` | 14 y 15 | Integrar con ejemplos y conformidad publicada, en `amd64` y `arm64`. Con 16 ya hecho, también varias organizaciones y grupos |
-| `0.4.0` | 22, 16 y 17 | Varias organizaciones, organización activa en el token y directorio de miembros |
+| `0.4.0` | 22, con 16 y 17 ya hechos | Varias organizaciones, organización activa en el token, directorio de miembros e identidad visual |
 | `0.5.0` | 23, 18 y 19 | Correo, recuperación, registro opcional, Google e importación de cuentas |
 | `0.6.0` | 20 y 21 | MFA, passkeys, otros proveedores, exportación y paso a PostgreSQL |
 | `1.0.0` | 24 | [Condiciones del roadmap](#e4-capacidades-progresivas-y-versión-10) |
 | `1.2.0` | E6 | Servidores MCP |
 
-- Publicar cada una exige autorización. Las estables, además, licencia (P-01).
+- Publicar cada una exige autorización.
 - **Las versiones `dev` son para integrar, no para producción:** hasta `0.3.0` el contrato puede cambiar.
 - **Cambio de orden:** seis tareas de E5 pasan delante de E4. Dependen de E3, no del correo, y añadir la organización al token después cambiaría el contrato a quien ya se hubiera integrado. Coste: MFA y passkeys llegan más tarde.
 
@@ -106,6 +105,7 @@ Solo queda T3-11; las demás están hechas y su evidencia está en [ESTADO](ESTA
 - **Excluye:** SAML, SCIM, SMS, Facebook, enlaces mágicos.
 - **Depende de:** E3.
 - **Riesgos:** cuentas externas de prueba necesarias (se piden al propietario); vinculación insegura (reglas fijas y pruebas).
+- **Credenciales:** cada proveedor se activa en cada instalación con las credenciales que su operador obtiene y entrega a su KronIAM ([ADR-22](06-decisiones.md#adr-22)). Ninguno viene activado ni con credenciales, tampoco de prueba; las pruebas automáticas usan proveedores simulados.
 - **Documentación:** guías de proveedor, correo, MFA y migración a PostgreSQL.
 
 | ID | Tarea y resultado | Depende | Componentes | Criterios de aceptación | Est. |
@@ -130,19 +130,16 @@ Solo queda T3-11; las demás están hechas y su evidencia está en [ESTADO](ESTA
 ## E5. Organizaciones y administración delegada
 
 - **Objetivo observable:** dos organizaciones con administradores propios que no ven nada la una de la otra.
-- **Depende de:** E3. Las invitaciones (T5-02) y las políticas (T5-05) esperan a E4 y salen en 1.1; el resto va antes, en 0.4.
-- **Riesgo:** cruce de datos; toda la suite se ejecuta con dos organizaciones (T5-06).
+- **Depende de:** E3. Las invitaciones (T5-02) y las políticas (T5-05) esperan a E4 y salen en 1.1.
+- **Riesgo:** cruce de datos. La batería de T5-06 ([test_crossing.py](../tests/test_crossing.py)) recorre cada ruta desde otra organización; una ruta nueva entra sola.
 - **Documentación:** modelo multiorganización y guía SaaS.
 
-T5-01, T5-03 y T5-04 están hechas; la evidencia, en [ESTADO](ESTADO.md#hecho).
+T5-01, T5-03, T5-04, T5-06, T5-07 y T5-08 están hechas; la evidencia, en [ESTADO](ESTADO.md#hecho).
 
 | ID | Tarea y resultado | Depende | Criterios de aceptación | Est. |
 |---|---|---|---|---|
 | T5-02 | Invitaciones | T4-03 | Hash, caducidad, un uso, correo coincidente; pasa la batería de T5-06 | 5 |
 | T5-05 | Políticas por organización | T4-05 | Solo restringen; nunca relajan la instancia | 5 |
-| T5-06 | Batería completa de aislamiento | T5-07, T5-08 | Cada endpoint, vista y token probado entre dos organizaciones | 5 |
-| T5-07 | Organización en tokens | — | Solo la elegida en ese acceso, entre las que tienen habilitada la aplicación; suspenderla o salir de ella inactiva el token | 3 |
-| T5-08 | Directorio de miembros para aplicaciones | — | `GET /api/v1/organizations/{id}/members/` con `client_credentials` y audiencia de KronIAM; exige `kroniam:members:read` concedido a la aplicación y que la organización la tenga habilitada; otra organización, 404; devuelve `sub`, nombre, correo y estado, paginado | 5 |
 
 ## E6. Servicios, agentes y MCP
 

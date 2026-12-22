@@ -28,6 +28,8 @@ ACTIONS = {
     "application.updated": "Aplicación cambiada",
     "application.given": "Aplicación dada a una organización",
     "application.withdrawn": "Aplicación retirada a una organización",
+    "application.permission_granted": "Permiso dado a una aplicación en una organización",
+    "application.permission_revoked": "Permiso retirado a una aplicación en una organización",
     "backup.created": "Copia creada",
     "backup.restored": "Copia restaurada",
     "client.created": "Cliente de aplicación creado",

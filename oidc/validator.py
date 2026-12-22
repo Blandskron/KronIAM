@@ -5,15 +5,17 @@ from urllib.parse import urlsplit
 
 from django.db import transaction
 from django.utils import timezone
-from oauth2_provider.models import RefreshToken
+from oauth2_provider.models import AccessToken, RefreshToken
 from oauth2_provider.oauth2_validators import OAuth2Validator, validate_resource_as_url_prefix
 from oauthlib.oauth2.rfc6749 import errors
 
 from accounts.models import User
 from applications import roles
 from applications.models import Client
-from applications.services import access_organization, can_enter
-from oidc.models import AuthorizationCode
+from applications.services import can_use_in
+from installation.services import public_url
+from oidc.models import AuthorizationCode, TokenOrganization, organization_of
+from organizations.models import Organization
 
 
 class Validator(OAuth2Validator):  # type: ignore[misc]
@@ -24,13 +26,15 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
         "name": "profile",
         "email": "email",
         "roles": "roles",
+        "organization": "openid",
     }
 
     def get_additional_claims(self) -> dict[str, Callable[[Any], Any]]:
         return {
             "name": lambda request: request.user.display_name,
             "email": lambda request: request.user.email,
-            "roles": lambda request: roles_of(request.user, request.client),
+            "roles": lambda request: roles_of(request.user, request.client, request.organization),
+            "organization": lambda request: str(request.organization.pk),
         }
 
     def _load_application(self, client_id: str, request: Any) -> Any:
@@ -51,6 +55,8 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
     def _create_authorization_code(self, request: Any, code: Any, expires: Any = None) -> Any:
         grant = super()._create_authorization_code(request, code, expires)
         AuthorizationCode.objects.filter(pk=grant.pk).update(auth_time=request.auth_time)
+        # La eligió la persona en ``oidc.views.authorize``, entre las que sirven.
+        TokenOrganization.objects.create(code=grant, organization=request.organization)
         return grant
 
     def validate_code(self, client_id: str, code: str, client: Any, request: Any, *a: Any) -> bool:
@@ -61,6 +67,7 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
             RefreshToken.revoke_family(grant.family)
             return False
         valid = super().validate_code(client_id, code, client, request, *a)
+        request.organization = organization_of(grant)
         if not (valid and _may_continue(request)):
             return False
         request.auth_time = grant.auth_time if grant else None
@@ -73,16 +80,40 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
         )
 
     def validate_refresh_token(self, token: str, client: Any, request: Any, *a: Any) -> bool:
-        return super().validate_refresh_token(token, client, request, *a) and _may_continue(request)
+        if not super().validate_refresh_token(token, client, request, *a):
+            return False
+        request.organization = organization_of(request.refresh_token_instance)
+        return _may_continue(request)
 
     def validate_bearer_token(self, token: str, scopes: Any, request: Any) -> bool:
-        return super().validate_bearer_token(token, scopes, request) and _may_continue(request)
+        if not super().validate_bearer_token(token, scopes, request):
+            return False
+        request.organization = organization_of(request.access_token)
+        return _may_continue(request)
 
     def _check_and_set_request_resource(self, request: Any) -> None:
-        """Solo el recurso de la propia aplicación (RFC 8707). Sin él, no tiene audiencia."""
+        """Solo el recurso de la propia aplicación (RFC 8707). Sin él, no tiene audiencia.
+
+        Lo de una API vale siempre y solo para KronIAM, lo pida o no.
+        """
         super()._check_and_set_request_resource(request)
         if not set(request.resource) <= audiences(request.client):
             raise target_error(request=request)
+        if request.grant_type == "client_credentials":
+            request.resource = sorted(audiences(request.client))
+
+    def get_default_scopes(self, client_id: str, request: Any, *a: Any, **k: Any) -> Any:
+        if request.grant_type == "client_credentials":
+            return []
+        return super().get_default_scopes(client_id, request, *a, **k)
+
+    def validate_scopes(
+        self, client_id: str, scopes: Any, client: Any, request: Any, *a: Any, **k: Any
+    ) -> bool:
+        """Una API no pide alcances: lo que puede hacer lo da cada organización (T5-08)."""
+        if request.grant_type == "client_credentials":
+            return not scopes
+        return bool(super().validate_scopes(client_id, scopes, client, request, *a, **k))
 
     @transaction.atomic
     def save_bearer_token(self, token: Any, request: Any, *args: Any, **kwargs: Any) -> None:
@@ -94,6 +125,9 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
         if request.grant_type == "authorization_code" and (value := token.get("refresh_token")):
             issued = RefreshToken.objects.filter(token_checksum=_checksum(value))
             request.family = issued.values_list("token_family", flat=True).first()
+        organization = vars(request).get("organization")
+        if isinstance(organization, Organization):
+            _link(token, organization)
 
     def get_id_token_dictionary(self, token: Any, token_handler: Any, request: Any) -> Any:
         claims, expires = super().get_id_token_dictionary(token, token_handler, request)
@@ -103,15 +137,32 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
 
 
 def audiences(client: Client) -> set[str]:
+    """Para un cliente que inicia sesión, la API de su aplicación; para una API, KronIAM."""
+    if client.kind == Client.Kind.API:
+        return {api_audience()}
     resource = client.application.resource
     return {resource} if resource else set()
 
 
-def roles_of(user: User, client: Client) -> list[str]:
-    """Los de la aplicación del cliente, en la organización por la que entra."""
-    application = client.application
-    organization = access_organization(user, application)
-    return roles.codes(user, application, organization) if organization else []
+def api_audience() -> str:
+    """La audiencia de la API de KronIAM: lo único para lo que una API pide tokens."""
+    return f"{public_url()}/api/v1/"
+
+
+def roles_of(user: User, client: Client, organization: Organization) -> list[str]:
+    """Los de la aplicación del cliente, en la organización elegida al entrar."""
+    return roles.codes(user, client.application, organization)
+
+
+def _link(token: dict[str, Any], organization: Organization) -> None:
+    """Los tokens recién emitidos heredan la organización del código o de la renovación."""
+    access = AccessToken.objects.filter(token_checksum=_checksum(token["access_token"])).first()
+    if access is not None:
+        TokenOrganization.objects.create(access_token=access, organization=organization)
+    if value := token.get("refresh_token"):
+        refresh = RefreshToken.objects.filter(token_checksum=_checksum(value)).first()
+        if refresh is not None:
+            TokenOrganization.objects.create(refresh_token=refresh, organization=organization)
 
 
 def userinfo_too(request_uri: str, audience: Iterable[str]) -> bool:
@@ -135,5 +186,13 @@ def _checksum(value: str) -> str:
 
 
 def _may_continue(request: Any) -> bool:
-    user = request.user
-    return isinstance(user, User) and can_enter(user, request.client.application)
+    """La persona sigue pudiendo usar la aplicación por la organización elegida al entrar.
+
+    Lo emitido sin organización elegida, antes de T5-07, deja de valer.
+    """
+    user, organization = request.user, vars(request).get("organization")
+    return (
+        isinstance(user, User)
+        and isinstance(organization, Organization)
+        and can_use_in(user, request.client.application, organization)
+    )

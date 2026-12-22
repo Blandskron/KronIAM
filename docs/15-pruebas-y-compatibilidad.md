@@ -24,7 +24,7 @@ Todo informe indica tipo, versión, motor y entorno.
 | 5 | Entrar, salir y revocar sesión | Integración | Hecho |
 | 6 | Permisos aplicados en servidor, no solo ocultos | Integración | Hecho |
 | 7 | Usuario suspendido pierde sesión y tokens | Integración | Hecho: sesión, código, `userinfo`, renovación e introspección ([test_tokens.py](../tests/test_tokens.py)) |
-| 8 | Aislamiento entre organizaciones | Integración | Consultas y decisión, hecho; cada endpoint, T5-06 |
+| 8 | Aislamiento entre organizaciones | Integración | Consultas, decisión, cada ruta y cada token ([test_crossing.py](../tests/test_crossing.py)) |
 | 9 | Proveedor incompleto o caído no rompe el acceso | Simulada e integración | T4-02, T4-06 |
 | 10 | Login OIDC con cliente independiente | Integración | T3-08, T3-09 |
 | 11 | Suite de la OpenID Foundation | Conformidad | T3-11 |

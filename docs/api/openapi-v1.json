@@ -3,7 +3,7 @@
   "info": {
     "title": "API de KronIAM",
     "version": "1.0.0",
-    "description": "Consulta de personas, roles y auditoría. Usa la sesión de la consola y sus mismos permisos. OAuth 2.0 y OpenID Connect no forman parte de esta API."
+    "description": "Consulta de personas, roles y auditoría con la sesión de la consola y sus mismos permisos. El directorio de miembros es para aplicaciones: un cliente API con un token de credenciales de cliente. OAuth 2.0 y OpenID Connect no forman parte de esta API."
   },
   "paths": {
     "/api/v1/audit-events/": {
@@ -246,6 +246,92 @@
             "description": ""
           },
           "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organization_id}/members/": {
+      "get": {
+        "operationId": "listOrganizationMembers",
+        "description": "Con un token de credenciales de cliente de una API registrada. La organización debe usar la aplicación y haberle dado `kroniam:members:read`. Por orden de alta, sin los que salieron.",
+        "summary": "Miembros de una organización, para una aplicación",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "El valor del cursor de paginación.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          },
+          {
+            "name": "page_size",
+            "required": false,
+            "in": "query",
+            "description": "Resultados por página, 200 como máximo.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "tags": [
+          "Organizaciones"
+        ],
+        "security": [
+          {
+            "application": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedMemberList"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
             "content": {
               "application/json": {
                 "schema": {
@@ -593,6 +679,47 @@
           "permissions"
         ]
       },
+      "Member": {
+        "type": "object",
+        "description": "Lo que una aplicación ve de un miembro: lo justo para su propio directorio.",
+        "properties": {
+          "sub": {
+            "type": "string",
+            "format": "uuid",
+            "description": "El mismo `sub` de sus tokens."
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MemberStatusEnum"
+              }
+            ],
+            "description": "De la membresía; `suspended` también si la cuenta está suspendida.\n\n* `active` - active\n* `invited` - invited\n* `suspended` - suspended"
+          }
+        },
+        "required": [
+          "email",
+          "name",
+          "status",
+          "sub"
+        ]
+      },
+      "MemberStatusEnum": {
+        "enum": [
+          "active",
+          "invited",
+          "suspended"
+        ],
+        "type": "string",
+        "description": "* `active` - active\n* `invited` - invited\n* `suspended` - suspended"
+      },
       "OutcomeEnum": {
         "enum": [
           "success",
@@ -630,6 +757,38 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AuditEvent"
+            }
+          }
+        }
+      },
+      "PaginatedMemberList": {
+        "type": "object",
+        "required": [
+          "next",
+          "previous",
+          "results"
+        ],
+        "properties": {
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri-reference",
+            "description": "Ruta de la página, con los mismos filtros."
+          },
+          "previous": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri-reference",
+            "description": "Ruta de la página, con los mismos filtros."
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Member"
             }
           }
         }
@@ -851,6 +1010,16 @@
       }
     },
     "securitySchemes": {
+      "application": {
+        "type": "oauth2",
+        "description": "Token de credenciales de cliente de un cliente API registrado, con la audiencia de KronIAM. Lo que puede leer lo da cada organización.",
+        "flows": {
+          "clientCredentials": {
+            "tokenUrl": "/oauth/token",
+            "scopes": {}
+          }
+        }
+      },
       "session": {
         "type": "apiKey",
         "in": "cookie",

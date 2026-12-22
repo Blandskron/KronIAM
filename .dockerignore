@@ -14,4 +14,6 @@
 !organizations
 !pyproject.toml
 !uv.lock
+!LICENSE
+!NOTICE
 **/__pycache__

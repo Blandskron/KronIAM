@@ -39,7 +39,7 @@ Cada módulo es una carpeta en la raíz del repositorio. `config/` los compone: 
 | `authorization` | Permisos, roles, asignaciones, decisión | core, accounts, organizations, audit |
 | `installation` | Estado de instalación, código de arranque, recuperación | todos los anteriores |
 | `applications` | Aplicación, cliente OAuth y qué organizaciones la usan | core, accounts, organizations, authorization, audit |
-| `oidc` | Integración con DOT: autorización, tokens, claims, descubrimiento, consentimiento | core, accounts, applications, authorization, installation, audit |
+| `oidc` | Integración con DOT: autorización, tokens, claims, descubrimiento, consentimiento | core, accounts, organizations, applications, authorization, installation, audit |
 | `capabilities` | Centro de configuración | core, audit |
 | `machine` (E6) | Cuentas de servicio, agentes, claves de API | applications, authorization |
 | `delegation` (E7) | Delegación y aprobaciones | machine, authorization |
@@ -179,7 +179,7 @@ El aislamiento se aplica en tres sitios:
 
 1. **Consultas.** Todo modelo con organización usa `OrganizationManager` ([models.py](../organizations/models.py)): `in_organization(…)` es la forma normal, y consultar sin decir el alcance falla siempre, también en producción. Los archivos que cruzan organizaciones se declaran, con su motivo, en [test_isolation.py](../tests/test_isolation.py).
 2. **Servicio.** `is_allowed` recibe la organización.
-3. **Pruebas.** Cada endpoint que recibe una organización se prueba con otra ([test_organizations.py](../tests/test_organizations.py)); la batería completa es T5-06.
+3. **Pruebas.** Cada ruta se prueba desde otra organización, también mezclando la propia en la ruta con objetos ajenos, y se comprueba que no cambia ninguna fila ([test_crossing.py](../tests/test_crossing.py)). Una ruta nueva entra sola en esa batería.
 
 **Límite:** una consulta que parte de otro modelo, como `User.objects.filter(memberships__…)`, no pasa por ese gestor y depende de la revisión.
 

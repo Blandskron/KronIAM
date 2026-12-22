@@ -81,13 +81,20 @@ class App:
     def ask(self, **changes: str | None) -> Any:
         return self.browser.get("/oauth/authorize", self.query(**changes))
 
-    def decide(self, decision: str = "allow", **changes: str | None) -> Any:
-        return self.browser.post(
-            "/oauth/authorize", {"decision": decision}, query_params=self.query(**changes)
-        )
+    def decide(
+        self, decision: str = "allow", organization: object = None, **changes: str | None
+    ) -> Any:
+        form = {"decision": decision}
+        if organization is not None:
+            form["organization"] = str(organization)
+        return self.browser.post("/oauth/authorize", form, query_params=self.query(**changes))
 
     def code(self, **changes: str | None) -> str:
         return params_of(self.decide("allow", **changes))["code"]
+
+    def code_for(self, organization: object, **changes: str | None) -> str:
+        """El código de un acceso por esa organización, elegida en el permiso."""
+        return params_of(self.decide("allow", organization.pk, **changes))["code"]  # type: ignore[attr-defined]
 
     def token(self, code: str, origin: str | None = None, **changes: str | None) -> Any:
         values = {

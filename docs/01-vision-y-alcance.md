@@ -78,6 +78,5 @@ Antes de afirmar en público «KronIAM tiene X y otro no», hay que leer a fondo
 
 | Suposición | Consecuencia si es falsa |
 |---|---|
-| El propietario elegirá Apache-2.0 o MIT para KronIAM | Con AGPL cambiaría la adopción por terceros; sin licencia **no se puede publicar como open source** |
 | El primer público usa Docker en un único servidor | Si fuera Kubernetes, la etapa 8 se adelantaría |
 | Las referencias propias pueden relicenciarse por su titular | Si no, solo se reutilizan ideas, no código |

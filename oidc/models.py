@@ -7,6 +7,7 @@ from django.db import models
 from oauth2_provider.models import AbstractGrant
 
 from applications.models import Client
+from organizations.models import Organization, OrganizationManager
 
 
 class DigestField(models.CharField):
@@ -49,6 +50,9 @@ class Consent(models.Model):
     # Alcances aceptados, en orden y separados por espacios.
     scope = models.TextField("alcances")
     granted_at = models.DateTimeField("concedido", auto_now=True)
+    # La última organización elegida, para no preguntar cada vez. Solo una preferencia:
+    # se comprueba al usarla, y si ya no sirve se vuelve a preguntar.
+    last_organization = models.UUIDField(null=True)
 
     class Meta:
         verbose_name = "consentimiento"
@@ -63,3 +67,54 @@ class Consent(models.Model):
     @property
     def scopes(self) -> set[str]:
         return set(self.scope.split())
+
+
+class TokenOrganization(models.Model):
+    """La organización elegida al entrar, unida al código y a cada token que sale de él.
+
+    Una fila por objeto: el código, el token de acceso o el de renovación. Al canjear o
+    renovar se copia a los nuevos. Se borra con lo que señala.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="+")
+    code = models.OneToOneField(
+        AuthorizationCode, on_delete=models.CASCADE, null=True, related_name="kroniam_access"
+    )
+    access_token = models.OneToOneField(
+        settings.OAUTH2_PROVIDER_ACCESS_TOKEN_MODEL,
+        on_delete=models.CASCADE,
+        null=True,
+        related_name="kroniam_access",
+    )
+    refresh_token = models.OneToOneField(
+        settings.OAUTH2_PROVIDER_REFRESH_TOKEN_MODEL,
+        on_delete=models.CASCADE,
+        null=True,
+        related_name="kroniam_access",
+    )
+
+    objects: ClassVar[OrganizationManager[Self]] = OrganizationManager()
+
+    class Meta:
+        verbose_name = "organización del acceso"
+        verbose_name_plural = "organizaciones de los accesos"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.CheckConstraint(
+                name="token_organization_one_target",
+                condition=(
+                    models.Q(code__isnull=False, access_token=None, refresh_token=None)
+                    | models.Q(code=None, access_token__isnull=False, refresh_token=None)
+                    | models.Q(code=None, access_token=None, refresh_token__isnull=False)
+                ),
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.organization_id}"
+
+
+def organization_of(target: Any) -> Organization | None:
+    """La organización elegida para un código o un token, si la tiene."""
+    link = getattr(target, "kroniam_access", None) if target is not None else None
+    return link.organization if link is not None else None

@@ -7,13 +7,13 @@ su evento de auditoría.
 from collections.abc import Iterable
 from uuid import UUID
 
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import QuerySet
+from django.db.models import Case, CharField, F, Q, QuerySet, Value, When
 from oauth2_provider.generators import generate_client_secret
 
 from accounts.models import User
-from applications.models import Application, ApplicationAccess, Client
+from applications.models import Application, ApplicationAccess, ApplicationPermission, Client
 from audit.services import Actor, record
 from authorization.catalog import Permission
 from authorization.services import require
@@ -44,23 +44,28 @@ def clients(actor: User, application: Application) -> QuerySet[Client]:
 
 def can_enter(user: User, application: Application) -> bool:
     """Si la persona es miembro activo de alguna organización activa que la usa."""
-    return user.is_active and access_organization(user, application) is not None
+    return user.is_active and access_organizations(user, application).exists()
 
 
-def access_organization(user: User, application: Application) -> Organization | None:
-    """La organización por la que la persona usa la aplicación.
+def access_organizations(user: User, application: Application) -> QuerySet[Organization]:
+    """Las organizaciones por las que la persona puede usar la aplicación ahora.
 
-    Hasta que se pueda elegir (T5-07), la de por defecto si sirve y si no la más antigua.
+    Activas, con la aplicación habilitada y con la persona como miembro activo. Primero la
+    de por defecto, después por antigüedad.
     """
+    return Organization.objects.filter(
+        status=Organization.Status.ACTIVE,
+        application_accesses__application=application,
+        memberships__user=user,
+        memberships__status=Membership.Status.ACTIVE,
+    ).order_by("-is_default", "created_at")
+
+
+def can_use_in(user: User, application: Application, organization: Organization) -> bool:
+    """Si la persona sigue pudiendo usar la aplicación por esa organización (T5-07)."""
     return (
-        Organization.objects.filter(
-            status=Organization.Status.ACTIVE,
-            application_accesses__application=application,
-            memberships__user=user,
-            memberships__status=Membership.Status.ACTIVE,
-        )
-        .order_by("-is_default", "created_at")
-        .first()
+        user.is_active
+        and access_organizations(user, application).filter(pk=organization.pk).exists()
     )
 
 
@@ -108,6 +113,114 @@ def withdraw(actor: User, application: Application, organization: Organization) 
     accesses = ApplicationAccess.objects.in_organization(organization)
     if accesses.filter(application=current).delete()[0]:
         record_change("application.withdrawn", actor, current, organization)
+
+
+# Permisos de KronIAM para una aplicación (T5-08)
+
+
+def used_by(actor: User, organization: Organization) -> list[tuple[ApplicationAccess, bool]]:
+    """Las aplicaciones que usa la organización, y si leen su directorio."""
+    require(actor, Permission.APPLICATIONS_READ, organization)
+    rows = (
+        ApplicationAccess.objects.in_organization(organization)
+        .select_related("application__organization")
+        .order_by("application__name")
+    )
+    reading = set(
+        ApplicationPermission.objects.filter(
+            access__in=rows, permission=ApplicationPermission.Code.MEMBERS_READ
+        ).values_list("access_id", flat=True)
+    )
+    return [(row, row.pk in reading) for row in rows]
+
+
+@transaction.atomic
+def grant_permission(
+    actor: User, organization: Organization, application: Application, permission: str
+) -> None:
+    """La organización deja a una aplicación que usa hacer algo en ella.
+
+    Solo quien gestiona sus aplicaciones y tiene ese mismo permiso en ella: nadie da lo que
+    no tiene.
+    """
+    code = ApplicationPermission.Code(permission)
+    require(actor, Permission.APPLICATIONS_MANAGE, organization)
+    require(actor, Permission(code.value), organization)
+    access = _access(organization, application)
+    _, created = ApplicationPermission.objects.get_or_create(
+        access=access, permission=code, defaults={"granted_by": actor}
+    )
+    if created:
+        record_change(
+            "application.permission_granted", actor, application, organization, permission=code
+        )
+
+
+@transaction.atomic
+def revoke_permission(
+    actor: User, organization: Organization, application: Application, permission: str
+) -> None:
+    code = ApplicationPermission.Code(permission)
+    require(actor, Permission.APPLICATIONS_MANAGE, organization)
+    access = _access(organization, application)
+    if ApplicationPermission.objects.filter(access=access, permission=code).delete()[0]:
+        record_change(
+            "application.permission_revoked", actor, application, organization, permission=code
+        )
+
+
+def application_may(application: Application, permission: str, organization: Organization) -> bool:
+    """Si la aplicación puede hacer eso en la organización, ahora.
+
+    Las dos activas, la organización la usa y le dio el permiso.
+    """
+    return (
+        application.status == Application.Status.ACTIVE
+        and organization.status == Organization.Status.ACTIVE
+        and ApplicationPermission.objects.filter(
+            access__in=ApplicationAccess.objects.in_organization(organization).filter(
+                application=application
+            ),
+            permission=permission,
+        ).exists()
+    )
+
+
+def organizations_using(application: Application) -> QuerySet[Organization]:
+    return Organization.objects.filter(application_accesses__application=application)
+
+
+def members_for(organization: Organization) -> QuerySet[Membership]:
+    """Su directorio para una aplicación: sin quien salió ni las cuentas eliminadas.
+
+    ``directory_status`` es el de la membresía, o ``suspended`` si la cuenta lo está.
+    """
+    suspended = Q(status=Membership.Status.SUSPENDED) | Q(user__status=User.Status.SUSPENDED)
+    return (
+        Membership.objects.in_organization(organization)
+        .exclude(status=Membership.Status.REVOKED)
+        .exclude(user__status=User.Status.DELETED)
+        .select_related("user")
+        .annotate(
+            directory_status=Case(
+                When(suspended, then=Value("suspended")),
+                default=F("status"),
+                output_field=CharField(),
+            )
+        )
+    )
+
+
+def _access(organization: Organization, application: Application) -> ApplicationAccess:
+    """Su uso de la aplicación. Si no la usa, no existe para ella."""
+    access = (
+        ApplicationAccess.objects.in_organization(organization)
+        .filter(application=application)
+        .first()
+    )
+    if access is None:
+        raise PermissionDenied
+    return access
 
 
 # Cliente
@@ -219,8 +332,15 @@ def record_change(
     *,
     client: Client | None = None,
     role: str | None = None,
+    permission: str | None = None,
 ) -> None:
-    metadata = {"client_id": client.client_id} if client else {"role": role} if role else None
+    metadata: dict[str, str] | None = None
+    if client:
+        metadata = {"client_id": client.client_id}
+    elif role:
+        metadata = {"role": role}
+    elif permission:
+        metadata = {"permission": str(permission)}
     record(
         action,
         actor=Actor.user(actor.pk),

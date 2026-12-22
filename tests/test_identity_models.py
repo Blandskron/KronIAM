@@ -197,6 +197,9 @@ def test_migrations_create_no_data() -> None:
         "Membership",
         "Role",
         "RoleAssignment",
+        "Group",
+        "GroupMember",
+        "GroupRole",
     }
     assert set(found) == models
     for name in names:

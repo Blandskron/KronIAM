@@ -12,11 +12,13 @@ ALLOWED: dict[str, set[str]] = {
     "accounts": {"core", "audit"},
     "organizations": {"core", "accounts", "audit"},
     "authorization": {"core", "accounts", "organizations", "audit"},
-    "api": {"core", "accounts", "audit", "authorization"},
+    "api": {"core", "accounts", "audit", "organizations", "authorization", "applications"}
+    | {"oidc"},
     "installation": {"core", "audit", "accounts", "organizations", "authorization"}
     | {"applications"},
     "applications": {"core", "audit", "accounts", "organizations", "authorization"},
-    "oidc": {"core", "audit", "accounts", "authorization", "applications", "installation"},
+    "oidc": {"core", "audit", "accounts", "organizations", "authorization", "applications"}
+    | {"installation"},
     "account_portal": {"core", "accounts", "authorization", "oidc"},
     "console": {"core", "audit", "accounts", "organizations", "authorization", "installation"}
     | {"applications", "oidc"},

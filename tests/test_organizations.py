@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from dataclasses import replace
+from importlib import import_module
 
 import pytest
 from conftest import PASSWORD
@@ -11,12 +12,12 @@ from django.test import Client
 from django.test.utils import CaptureQueriesContext
 from oauth2_provider.settings import oauth2_settings
 from pytest_django import Settings
-from relying import ISSUER, App
+from relying import ISSUER, App, claims_of, params_of
 
 from accounts.models import User
 from applications import roles as app_roles
 from applications.models import Application
-from applications.services import can_enter, give
+from applications.services import can_enter, give, withdraw
 from audit.models import AuditEvent
 from authorization import groups
 from authorization import organizations as registry
@@ -30,6 +31,7 @@ from authorization.people import (
     revoke_role,
 )
 from authorization.services import is_allowed
+from oidc.models import TokenOrganization
 from organizations.models import Membership, Organization
 
 
@@ -318,3 +320,129 @@ def test_the_selector_forgets_an_organization_you_left(
 
     assert client.get("/console/organizations/").status_code == 200
     assert client.get("/console/applications/").status_code == 200
+
+
+# T5-07
+
+
+@pytest.fixture
+def two(owner: User, acme: Organization) -> tuple[App, Organization, Organization]:
+    """Una persona que puede usar la aplicación por la organización por defecto y por Acme."""
+    worker = _member(owner, acme, "eva@x.org")
+    home = Organization.objects.get(is_default=True)
+    Membership.objects.create(user=worker, organization=home, status=Membership.Status.ACTIVE)
+    app = App.create(owner, worker)
+    give(owner, app.client.application, acme)
+    return app, home, acme
+
+
+@pytest.mark.usefixtures("issuer")
+def test_with_several_the_person_chooses(two: tuple[App, Organization, Organization]) -> None:
+    app, home, acme = two
+    page = app.ask().content.decode()
+    for part in ("Entrar como miembro de", "Acme", home.name):
+        assert part in page
+
+    # Sin elegir, o eligiendo una que no sirve, no hay código.
+    stranger = Organization.objects.create(name="Ajena", slug="ajena")
+    for choice in (None, stranger.pk, "no-es-un-uuid"):
+        response = app.decide(organization=choice)
+        assert response.status_code == 200
+        assert "Entrar como miembro de" in response.content.decode()
+
+    token = app.token(params_of(app.decide(organization=acme.pk))["code"]).json()
+
+    assert claims_of(token["id_token"])[1]["organization"] == str(acme.pk)
+    assert app.userinfo(token["access_token"]).json()["organization"] == str(acme.pk)
+    entered = AuditEvent.objects.get(action="application.entered")
+    assert entered.metadata["organization"] == str(acme.pk)
+    # La próxima vez no pregunta: usa la recordada.
+    assert params_of(app.ask())["code"]
+
+
+@pytest.mark.usefixtures("issuer")
+def test_the_roles_are_those_of_the_chosen_one(
+    owner: User, two: tuple[App, Organization, Organization]
+) -> None:
+    app, home, acme = two
+    application = app.client.application
+    editor = app_roles.define(owner, application, "editor", "Editor")
+    app_roles.grant(owner, editor, app.user, acme)
+    resource = "https://notas.example.org/api"
+    application.resource = resource
+    application.save(update_fields=["resource"])
+
+    in_acme = app.token(app.code_for(acme, resource=resource)).json()["access_token"]
+    at_home = app.token(app.code_for(home, prompt="consent", resource=resource)).json()
+
+    answer = app.introspect(in_acme).json()
+    assert (answer["organization"], answer["roles"]) == (str(acme.pk), ["editor"])
+    answer = app.introspect(at_home["access_token"]).json()
+    assert (answer["organization"], answer["roles"]) == (str(home.pk), [])
+
+
+@pytest.mark.usefixtures("issuer")
+@pytest.mark.parametrize("leave", ["suspend", "remove", "organization", "disable"])
+def test_leaving_the_chosen_one_ends_its_tokens(
+    owner: User, two: tuple[App, Organization, Organization], leave: str
+) -> None:
+    app, home, acme = two
+    resource = "https://notas.example.org/api"
+    app.client.application.resource = resource
+    app.client.application.save(update_fields=["resource"])
+    data = app.token(app.code_for(acme, resource=resource)).json()
+    kept = app.token(app.code_for(home, prompt="consent", resource=resource)).json()
+    assert app.introspect(data["access_token"]).json()["active"]
+
+    if leave == "suspend":
+        registry.set_member_status(owner, acme, app.user, active=False)
+    elif leave == "remove":
+        registry.remove_member(owner, acme, app.user)
+    elif leave == "organization":
+        registry.set_status(owner, acme, active=False)
+    else:
+        withdraw(owner, app.client.application, acme)
+
+    assert app.introspect(data["access_token"]).json() == {"active": False}
+    assert app.userinfo(data["access_token"]).status_code == 401
+    assert app.refresh(data["refresh_token"]).status_code == 400
+    # Lo de la otra organización sigue valiendo: sigue siendo miembro.
+    assert app.introspect(kept["access_token"]).json()["active"]
+    assert app.refresh(kept["refresh_token"]).status_code == 200
+
+
+@pytest.mark.usefixtures("issuer")
+def test_a_refresh_keeps_the_organization(two: tuple[App, Organization, Organization]) -> None:
+    app, _, acme = two
+    first = app.token(app.code_for(acme)).json()
+
+    renewed = app.refresh(first["refresh_token"]).json()
+
+    assert app.userinfo(renewed["access_token"]).json()["organization"] == str(acme.pk)
+
+
+@pytest.mark.usefixtures("issuer")
+def test_silent_with_several_and_none_remembered_asks(
+    two: tuple[App, Organization, Organization],
+) -> None:
+    app, _, _ = two
+    assert params_of(app.ask(prompt="none"))["error"] == "consent_required"
+
+
+@pytest.mark.usefixtures("issuer")
+def test_tokens_from_before_get_the_old_organization(owner: User) -> None:
+    """La migración une lo ya emitido a la organización que se usaba entonces."""
+    from django.apps import apps
+
+    link = import_module("oidc.migrations.0003_token_organization").link_existing
+    resource = "https://notas.example.org/api"
+    app = App.create(owner, owner, resource=resource)
+    data = app.token(app.code(resource=resource)).json()
+    TokenOrganization.objects.across_organizations().all().delete()
+    assert app.introspect(data["access_token"]).json() == {"active": False}
+
+    link(apps, None)
+
+    home = Organization.objects.get(is_default=True)
+    assert app.introspect(data["access_token"]).json()["organization"] == str(home.pk)
+    assert app.refresh(data["refresh_token"]).status_code == 200

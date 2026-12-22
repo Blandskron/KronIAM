@@ -141,21 +141,24 @@ def test_the_whole_flow(app: App) -> None:
     assert (claims["sub"], claims["nonce"]) == (str(app.user.pk), "n1")
     assert claims["exp"] - claims["iat"] == pytest.approx(300, abs=2)
     assert claims["email"] == app.user.email
+    organization = str(app.client.application.organization_id)
+    assert claims["organization"] == organization
 
     assert app.userinfo(data["access_token"]).json() == {
         "sub": str(app.user.pk),
         "email": app.user.email,
         "name": app.user.display_name,
+        "organization": organization,
     }
     entered = AuditEvent.objects.get(action="application.entered")
     assert entered.actor_id == app.user.pk
-    assert entered.metadata == {"client_id": app.client.client_id}
+    assert entered.metadata == {"client_id": app.client.client_id, "organization": organization}
 
 
 def test_only_the_scopes_accepted_are_told(app: App) -> None:
     data = app.tokens()
     assert "email" not in claims_of(data["id_token"])[1]
-    assert set(app.userinfo(data["access_token"]).json()) == {"sub"}
+    assert set(app.userinfo(data["access_token"]).json()) == {"sub", "organization"}
 
 
 def test_nothing_usable_is_stored(app: App) -> None:
@@ -404,7 +407,7 @@ def test_the_code_expires(app: App) -> None:
         ({"code_verifier": "\0" * 43}, "invalid_grant"),
         ({"resource": "https://api.example.org"}, "invalid_target"),
         ({"grant_type": "password", "username": "a", "password": "b"}, "unsupported_grant_type"),
-        ({"grant_type": "client_credentials"}, "unsupported_grant_type"),
+        ({"grant_type": "client_credentials"}, "unauthorized_client"),  # solo para una API (T5-08)
         ({"grant_type": "refresh_token", "refresh_token": "x"}, "invalid_grant"),
         ({"grant_type": "implicit"}, "unsupported_grant_type"),
         (

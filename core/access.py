@@ -1,7 +1,7 @@
 """Clasificación de acceso de las vistas.
 
 Toda vista lleva un decorador que comprueba el acceso y lo declara en ``access``: uno de
-estos dos o ``authorization.access.permission_required``. Una sin clasificar rompe la suite.
+estos tres o ``authorization.access.permission_required``. Una sin clasificar rompe la suite.
 """
 
 from collections.abc import Callable
@@ -15,6 +15,9 @@ type View = Callable[..., HttpResponseBase]
 
 PUBLIC = "public"
 SESSION = "session"
+# Un cliente API con su token de KronIAM, sin sesión. La vista comprueba qué le dio cada
+# organización (``applications.services.application_may``).
+APPLICATION = "application"
 
 
 def declare[V: View](view: V, access: str) -> V:

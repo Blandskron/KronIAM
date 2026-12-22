@@ -23,6 +23,11 @@ organization_routes = [
         organizations.revoke,
         name="organization-role-revoke",
     ),
+    path(
+        "applications/<uuid:application_id>/directory/",
+        organizations.directory,
+        name="organization-directory",
+    ),
     path("groups/", organizations.new_group, name="groups-new"),
     path("groups/<uuid:group_id>/", organizations.group, name="group"),
     path("groups/<uuid:group_id>/members/", organizations.group_add, name="group-members"),

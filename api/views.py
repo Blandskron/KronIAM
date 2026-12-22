@@ -6,9 +6,11 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_safe
 from drf_spectacular.utils import extend_schema
+from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from api.access import ApplicationAuthentication
 from api.base import ApiView
 from api.pagination import Cursor, Newest, Oldest
 from api.schema import openapi
@@ -16,6 +18,7 @@ from api.serializers import (
     AuditEventSerializer,
     AuditQuery,
     ErrorSerializer,
+    MemberSerializer,
     MeSerializer,
     PeopleQuery,
     PersonDetailSerializer,
@@ -23,13 +26,16 @@ from api.serializers import (
     QuerySerializer,
     RoleSerializer,
 )
+from applications.models import Client
+from applications.services import application_may, members_for, organizations_using
 from authorization import people
 from authorization.access import permission_required
 from authorization.auditing import events
 from authorization.catalog import Permission
 from authorization.services import is_allowed
-from core.access import SESSION
+from core.access import APPLICATION, SESSION
 from core.middleware import SecurityHeadersMiddleware
+from organizations.models import Organization
 
 # Dos hojas fijas que ReDoc inserta sin ese valor, la primera vacía. Son de la versión instalada.
 REDOC_STYLES = (
@@ -97,6 +103,42 @@ class PeopleView(ListView):
     )
     def get(self, request: Request) -> Response:
         return self.page(people.people(self.actor, self.criteria().get("q", "")), PersonSerializer)
+
+
+class MembersView(ApiView):
+    """El directorio de una organización para una aplicación que lo puede leer (T5-08)."""
+
+    access = APPLICATION
+    authentication_classes = [ApplicationAuthentication]  # noqa: RUF012
+    pagination_class = Oldest
+
+    @extend_schema(
+        operation_id="listOrganizationMembers",
+        summary="Miembros de una organización, para una aplicación",
+        description=(
+            "Con un token de credenciales de cliente de una API registrada. La organización "
+            "debe usar la aplicación y haberle dado `kroniam:members:read`. Por orden de alta, "
+            "sin los que salieron."
+        ),
+        tags=["Organizaciones"],
+        responses={200: MemberSerializer(many=True)} | DETAIL,
+    )
+    def get(self, request: Request, organization_id: UUID) -> Response:
+        client = request.auth
+        if not isinstance(client, Client):  # ``HasDeclaredAccess`` ya lo exige.
+            raise NotFound
+        organization = Organization.objects.filter(pk=organization_id).first()
+        application = client.application
+        if (
+            organization is None
+            or not organizations_using(application).filter(pk=organization.pk).exists()
+        ):
+            raise NotFound
+        if not application_may(application, Permission.MEMBERS_READ, organization):
+            raise PermissionDenied("La organización no le dio a la aplicación este permiso.")
+        paginator = self.pagination_class()
+        found = paginator.paginate_queryset(members_for(organization), request, self)
+        return paginator.get_paginated_response(MemberSerializer(found, many=True).data)
 
 
 class PersonView(ApiView):

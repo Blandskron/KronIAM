@@ -7,6 +7,16 @@
   {% csrf_token %}
   <p class="app-wrap">Esta aplicación de {{ application.organization.name }} podrá:</p>
   <ul>{% for text in descriptions %}<li>{{ text }}</li>{% endfor %}</ul>
+  {% if choices %}
+  <fieldset class="k-stack">
+    <legend>Entrar como miembro de</legend>
+    {% for organization in choices %}
+    <label class="k-row app-wrap"><input type="radio" name="organization" value="{{ organization.pk }}"{% if organization == remembered %} checked{% endif %} required> {{ organization.name }}</label>
+    {% endfor %}
+  </fieldset>
+  {% else %}
+  <p class="app-muted app-wrap">Entras como miembro de {{ remembered.name }}.</p>
+  {% endif %}
   <p class="app-muted app-wrap">Entras como {{ user.email }} y vuelves a {{ destination }}. Puedes retirar el permiso en tu cuenta.</p>
   <div class="k-row">
     <button class="k-button" name="decision" value="allow">Permitir</button>

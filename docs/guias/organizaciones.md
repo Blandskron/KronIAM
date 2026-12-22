@@ -38,4 +38,16 @@ La organización por defecto no se suspende. **El último propietario de una org
 
 Una aplicación pertenece a una organización y puede habilitarse para otras ([ADR-19](../06-decisiones.md#adr-19)). Los roles de aplicación se conceden por organización: una persona puede ser editora en una y lectora en otra. En la consola, la página **Aplicaciones** muestra las de la organización del selector.
 
-Pendiente en `0.4.0`: la organización elegida en el token (T5-07) y el directorio de miembros para aplicaciones (T5-08).
+Quien puede usar la aplicación por varias organizaciones elige una al entrar, en la página de permiso; la próxima vez se usa la misma sin preguntar. La aplicación la recibe en `organization`, en el ID Token, en `userinfo` y en la introspección, con los roles de esa organización. Si la persona sale de ella, o se suspende, sus tokens de esa organización dejan de valer en el acto.
+
+### Directorio de miembros para una aplicación
+
+Una aplicación con un cliente **API** puede leer los miembros de una organización que la usa, si esa organización se lo da. En la página de la organización, **Aplicaciones que usa**, **Dar directorio**; lo puede hacer quien gestiona sus aplicaciones y ve sus miembros, y pide la contraseña.
+
+```bash
+# El servicio pide su token, sin alcances, con su client_id y su secreto.
+curl -u "$CLIENT_ID:$CLIENT_SECRET" -d grant_type=client_credentials https://id.example.org/oauth/token
+curl -H "Authorization: Bearer $TOKEN" https://id.example.org/api/v1/organizations/<id>/members/
+```
+
+Devuelve `sub`, nombre, correo y estado (`active`, `invited` o `suspended`) de cada miembro, por orden de alta y paginado. El token vale 10 minutos y solo para la API de KronIAM; no sirve en `userinfo`. Desde otro contenedor, también por la [dirección interna](integrar.md#en-un-contenedor).

@@ -10,13 +10,15 @@ from oauth2_provider.models import AccessToken, IDToken, RefreshToken
 from accounts.models import User
 from applications import roles
 from applications.models import Client
-from applications.services import access_organization
+from applications.services import can_use_in
 from audit.services import CLI, Actor, record
 from core import signing
 from core.models import SigningKey
 from installation.services import public_url
-from oidc.models import AuthorizationCode, Consent
+from oidc.models import AuthorizationCode, Consent, organization_of
 from oidc.settings import SCOPES
+from oidc.validator import api_audience
+from organizations.models import Organization
 
 
 @dataclass(frozen=True)
@@ -32,12 +34,28 @@ def has_consent(user: User, client: Client, scopes: list[str]) -> bool:
     return consent is not None and set(scopes) <= consent.scopes
 
 
-def give_consent(user: User, client: Client, scopes: list[str]) -> None:
+def last_organization(
+    user: User, client: Client, choices: list[Organization]
+) -> Organization | None:
+    """La elegida la última vez, si todavía es una de las que sirven."""
+    chosen = (
+        Consent.objects.filter(user=user, client=client)
+        .values_list("last_organization", flat=True)
+        .first()
+    )
+    return next((o for o in choices if o.pk == chosen), None)
+
+
+def give_consent(user: User, client: Client, scopes: list[str], organization: Organization) -> None:
     """Suma los alcances a los ya aceptados. Va en la transacción de quien llama."""
     consent = Consent.objects.filter(user=user, client=client).first()
     accepted = " ".join(sorted({*scopes, *(consent.scopes if consent else ())}))
-    Consent.objects.update_or_create(user=user, client=client, defaults={"scope": accepted})
-    _record("consent.granted", user, client, scope=accepted)
+    Consent.objects.update_or_create(
+        user=user,
+        client=client,
+        defaults={"scope": accepted, "last_organization": organization.pk},
+    )
+    _record("consent.granted", user, client, scope=accepted, organization=str(organization.pk))
 
 
 def grants(user: User) -> list[Grant]:
@@ -84,15 +102,19 @@ def introspect(value: str, caller: Client) -> dict[str, Any]:
     if "\0" in value or not resource:
         return inactive
     token = (
-        AccessToken.objects.select_related("user", "application__application__organization")
+        AccessToken.objects.select_related(
+            "user", "application__application", "kroniam_access__organization"
+        )
         .filter(token_checksum=hashlib.sha256(value.encode()).hexdigest())
         .first()
     )
     if not (token and token.user and resource in token.resource and token.is_valid()):
         return inactive
     user, application = token.user, token.application.application
-    organization = access_organization(user, application) if user.is_active else None
-    if organization is None or not token.application.is_usable(None):
+    organization = organization_of(token)
+    if organization is None or not can_use_in(user, application, organization):
+        return inactive
+    if not token.application.is_usable(None):
         return inactive
     return {
         "active": True,
@@ -105,6 +127,27 @@ def introspect(value: str, caller: Client) -> dict[str, Any]:
         "organization": str(organization.pk),
         "roles": roles.codes(user, application, organization),
     }
+
+
+def service_caller(value: str) -> Client | None:
+    """El cliente API dueño de un token de credenciales de cliente vigente para KronIAM.
+
+    Solo el que no es de una persona, con la audiencia de KronIAM y de un cliente que se
+    puede usar. Qué puede hacer lo decide cada organización (``application_may``).
+    """
+    if "\0" in value:
+        return None
+    token = (
+        AccessToken.objects.select_related("application__application__organization")
+        .filter(token_checksum=hashlib.sha256(value.encode()).hexdigest(), user=None)
+        .first()
+    )
+    if token is None or not token.is_valid() or api_audience() not in token.resource:
+        return None
+    client: Client = token.application
+    if client.kind != Client.Kind.API or not client.is_usable(None):
+        return None
+    return client
 
 
 @transaction.atomic
@@ -130,5 +173,5 @@ def _record(action: str, user: User, client: Client, **extra: str) -> None:
     )
 
 
-def record_entry(user: User, client: Client) -> None:
-    _record("application.entered", user, client)
+def record_entry(user: User, client: Client, organization: Organization) -> None:
+    _record("application.entered", user, client, organization=str(organization.pk))

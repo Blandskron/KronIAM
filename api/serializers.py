@@ -39,6 +39,19 @@ class PersonSerializer(serializers.ModelSerializer[User]):
         read_only_fields = fields
 
 
+class MemberSerializer(serializers.Serializer[Any]):
+    """Lo que una aplicación ve de un miembro: lo justo para su propio directorio."""
+
+    sub = serializers.UUIDField(source="user.id", help_text="El mismo `sub` de sus tokens.")
+    name = serializers.CharField(source="user.display_name")
+    email = serializers.EmailField(source="user.email")
+    status = serializers.ChoiceField(
+        source="directory_status",
+        choices=["active", "invited", "suspended"],
+        help_text="De la membresía; `suspended` también si la cuenta está suspendida.",
+    )
+
+
 class RoleSerializer(serializers.Serializer[Any]):
     code = serializers.CharField(source="role.code")
     name = serializers.CharField(source="role.name")

@@ -3,15 +3,17 @@
 from typing import TYPE_CHECKING
 
 from rest_framework import authentication
-from rest_framework.exceptions import NotAuthenticated, PermissionDenied
+from rest_framework.exceptions import AuthenticationFailed, NotAuthenticated, PermissionDenied
 from rest_framework.permissions import BasePermission
 from rest_framework.request import Request
 
 from accounts.confirmation import console_is_idle
 from accounts.models import User
+from applications.models import Client
 from authorization.catalog import Permission
 from authorization.services import is_allowed
-from core.access import SESSION
+from core.access import APPLICATION, SESSION
+from oidc.services import service_caller
 
 if TYPE_CHECKING:
     # DRF importa este módulo mientras carga sus vistas.
@@ -24,9 +26,29 @@ class SessionAuthentication(authentication.SessionAuthentication):
         return "Session"
 
 
+class ApplicationAuthentication(authentication.BaseAuthentication):
+    """Un token de credenciales de cliente de una API, para KronIAM. Nunca una sesión."""
+
+    def authenticate(self, request: Request) -> tuple[None, Client] | None:
+        scheme, _, value = request.META.get("HTTP_AUTHORIZATION", "").partition(" ")
+        if scheme.lower() != "bearer" or not value.strip():
+            return None
+        client = service_caller(value.strip())
+        if client is None:
+            raise AuthenticationFailed("El token no es válido.", code="invalid_token")
+        return None, client
+
+    def authenticate_header(self, request: Request) -> str:
+        return 'Bearer realm="kroniam"'
+
+
 class HasDeclaredAccess(BasePermission):
     def has_permission(self, request: Request, view: APIView) -> bool:
         access = getattr(view, "access", None)
+        if access == APPLICATION:
+            if not isinstance(request.auth, Client):
+                raise NotAuthenticated
+            return True
         if not isinstance(request.user, User):
             raise NotAuthenticated
         if access == SESSION:

@@ -16,7 +16,7 @@ from authorization.catalog import SYSTEM_ROLES, Permission
 from authorization.models import Group, RoleAssignment, Scope
 from authorization.services import system_role
 from console.admin import site
-from core.access import PUBLIC, SESSION
+from core.access import APPLICATION, PUBLIC, SESSION
 from organizations.models import Organization
 
 # Django Admin: solo propietarios. Sus vistas las protege ``DiagnosticSite``.
@@ -71,7 +71,7 @@ API = "/api/v1/"
 
 
 def test_every_endpoint_is_classified() -> None:
-    known = {PUBLIC, SESSION, OWNER, *Permission}
+    known = {PUBLIC, SESSION, APPLICATION, OWNER, *Permission}
 
     assert [route for route, kind in ENDPOINTS if kind not in known] == []
     assert len(OWN) > 10
@@ -133,7 +133,11 @@ def test_endpoints_with_each_role(client: Client, person: User, role: str | None
     )
     client.force_login(person)
 
-    restricted = [(url, kind) for url, kind in OWN if kind not in {PUBLIC, SESSION}]
+    # Lo de las aplicaciones no se abre con ninguna sesión (test_directory.py).
+    restricted = [(url, kind) for url, kind in OWN if kind not in {PUBLIC, SESSION, APPLICATION}]
+    for url, kind in OWN:
+        if kind == APPLICATION:
+            assert client.get(url).status_code == 401, url
     assert restricted
     for url, kind in restricted:
         if kind in permissions:

@@ -137,7 +137,7 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 **Una dirección interna explícita para los contenedores.** `KRONIAM_INTERNAL_URL`, sin definir por defecto, por ejemplo `http://kroniam:8000`. Implementada en T3-13 ([prueba](../tests/test_internal.py) y [sobre la imagen](../tests/test_image.py)).
 
 - **Porque** el navegador llega por `http://localhost:8080` y otro contenedor no puede: para él, `localhost` es él mismo. Sin ella, llamar por el nombre del servicio devuelve 400.
-- **Qué cambia:** por esa dirección solo responden descubrimiento, JWKS, `token`, `introspect`, `revoke` y `userinfo`; cada vista lo declara con `core.access.internal`. La API con token se añadirá cuando exista (T5-08); hasta entonces, la API responde 400 por ella. Acceso, consentimiento y consola siguen solo en la pública. Su nombre no puede coincidir con el público.
+- **Qué cambia:** por esa dirección solo responden descubrimiento, JWKS, `token`, `introspect`, `revoke`, `userinfo` y el directorio de miembros ([ADR-23](#adr-23)); cada vista lo declara con `core.access.internal`. El resto de la API responde 400 por ella. Acceso, consentimiento y consola siguen solo en la pública. Su nombre no puede coincidir con el público.
 - **Qué no cambia:** el issuer y `authorization_endpoint` son siempre los públicos (ADR-12). El descubrimiento pedido por la dirección interna muestra los demás extremos con ella, tomada de la configuración y no de `Host`.
 - **Coste:** en HTTP, los tokens viajan sin cifrar por esa red. Se documenta que debe ser privada y no publicarse.
 - **Descartado:** aceptar cualquier `Host`; dos issuers; compartir la red del contenedor o editar `hosts`, que funciona en un equipo pero no se puede pedir a todos.
@@ -196,11 +196,30 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 - **Selector:** la consola guarda en la sesión la organización en uso, entre las que la persona puede administrar. Las rutas de una organización llevan su identificador y el permiso se comprueba en ella, no en la del selector.
 - **Descartado:** grupos anidados; grupos de toda la instancia; heredar roles entre organizaciones.
 
+## ADR-22
+
+**Apache-2.0, sin garantías, y cada instalación con sus propias credenciales.** Decidida por el propietario el 2026-12-21; cierra P-01 ([LICENSE](../LICENSE), [NOTICE](../NOTICE)).
+
+- **Licencia:** Apache-2.0, la de Agnara. Sus cláusulas 7 y 8 dejan el software «tal cual», sin garantía ni responsabilidad del autor: quien lo instala responde de su uso. Concede además las patentes de forma expresa, que MIT no hace.
+- **La marca queda fuera:** el nombre y el logotipo de BLANDSKRON no entran en la licencia (cláusula 6). Lo dice `NOTICE`.
+- **Proveedores externos:** Google, GitHub, Microsoft, Facebook, SMTP o cualquier otro se activan en cada instalación, por quien la opera, con las credenciales que esa persona obtiene del proveedor y entrega a su KronIAM. El producto no trae ninguna, ni de prueba, ni un proveedor activado por defecto. Sin ellas, esa forma de entrar no aparece.
+- **Qué no cambia:** de las referencias sin licencia del commit `9443bb1` sigue sin copiarse código: la licencia de KronIAM no las relicencia.
+
+## ADR-23
+
+**La organización se elige al entrar y queda en cada token; una API lee el directorio solo si cada organización se lo da.** Implementada en T5-07 y T5-08 ([oidc/models.py](../oidc/models.py), [applications/services.py](../applications/services.py), [api/views.py](../api/views.py); [test_organizations.py](../tests/test_organizations.py), [test_directory.py](../tests/test_directory.py)).
+
+- **Elegir:** quien puede usar la aplicación por varias organizaciones elige una en la página de permiso, solo entre las que sirven en ese momento. Con una sola no se pregunta. La elegida se recuerda en el consentimiento como preferencia, no como permiso: se comprueba en cada uso, y si ya no sirve se vuelve a preguntar. Con `prompt=none` y varias sin una recordada, `consent_required`.
+- **Queda en el token:** una tabla propia une el código, el token de acceso y el de renovación a la organización elegida; la renovación la hereda. El ID Token, `userinfo` y la introspección dicen `organization`, y los roles son los de esa organización. Lo emitido antes se une, al migrar, a la organización que se usaba entonces.
+- **Suspender o salir:** el token deja de valer en la siguiente petición si la persona deja de ser miembro activo de esa organización, si esta se suspende o si deja de usar la aplicación, aunque la persona siga en otras. Lo emitido por otra organización sigue valiendo.
+- **Directorio:** `GET /api/v1/organizations/{id}/members/` con un token de credenciales de cliente de un cliente API, con la audiencia de KronIAM (`<issuer>/api/v1/`), sin alcances y sin renovación. Una organización que la usa le da `kroniam:members:read` en su consola; lo puede dar quien gestiona sus aplicaciones y tiene ese permiso, y se borra si deja de usarla. Sin permiso, 403; una organización que no la usa, o que no existe, 404. Devuelve `sub`, nombre, correo y estado, sin quien salió.
+- **Dirección interna:** el directorio responde también por ella (ADR-16).
+- **Descartado:** el permiso por alcance (un prompt o una petición no conceden nada); un permiso para todas las organizaciones a la vez; la organización como parámetro de la petición de autorización, que la aplicación podría forzar.
+
 ## Pendientes del propietario
 
 | ID | Decisión | Recomendación | Bloquea |
 |---|---|---|---|
-| P-01 | Licencia del repositorio | Apache-2.0: concesión expresa de patentes, y es la de Agnara | Publicar `0.3.0` y las siguientes estables. Mientras siga abierta, de las referencias sin licencia del commit `9443bb1` no se copia código: se reescribe a partir de la idea |
 | P-02 | Registro y nombre de la imagen | Docker Hub, `blandskron/kroniam`: el propietario publicó ahí la primera imagen el 2026-12-21. Falta decidir si también GHCR | Nada |
 | P-03 | ¿Se usó alguna vez la clave de Identity Bridge? | Tratarla como comprometida | Nada del producto |
 | P-04 | Logotipo de BLANDSKRON. El propietario entregó el 2026-12-21 [dos variantes en WebP](19-evolucion-visual.md#logotipo-recibido) y pidió incorporarlo a KronIAM | Entregar el original en SVG y confirmar que el símbolo del círculo sirve de icono. La marca queda fuera de la licencia del código | El icono de pestaña de T9-01; el resto, no |

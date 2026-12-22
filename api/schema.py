@@ -23,6 +23,21 @@ class SessionScheme(OpenApiAuthenticationExtension):  # type: ignore[no-untyped-
         }
 
 
+class ApplicationScheme(OpenApiAuthenticationExtension):  # type: ignore[no-untyped-call]
+    target_class = "api.access.ApplicationAuthentication"
+    name = "application"
+
+    def get_security_definition(self, auto_schema: Any) -> dict[str, Any]:
+        return {
+            "type": "oauth2",
+            "description": (
+                "Token de credenciales de cliente de un cliente API registrado, con la "
+                "audiencia de KronIAM. Lo que puede leer lo da cada organización."
+            ),
+            "flows": {"clientCredentials": {"tokenUrl": "/oauth/token", "scopes": {}}},
+        }
+
+
 @cache
 def openapi() -> dict[str, Any]:
     """El mismo para todas las personas."""

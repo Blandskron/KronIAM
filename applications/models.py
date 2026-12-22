@@ -91,6 +91,43 @@ class ApplicationAccess(models.Model):
         return f"{self.application_id} en {self.organization_id}"
 
 
+class ApplicationPermission(models.Model):
+    """Un permiso de KronIAM que una organización da a una aplicación que usa (T5-08).
+
+    Vale solo en esa organización y solo mientras la use. Hoy solo ``kroniam:members:read``,
+    para el directorio de miembros.
+    """
+
+    class Code(models.TextChoices):
+        MEMBERS_READ = "kroniam:members:read", "Leer el directorio de miembros"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    access = models.ForeignKey(
+        ApplicationAccess, on_delete=models.CASCADE, related_name="permissions"
+    )
+    permission = models.CharField("permiso", max_length=64, choices=Code)
+    granted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    created_at = models.DateTimeField("concedido", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "permiso de una aplicación"
+        verbose_name_plural = "permisos de aplicaciones"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(
+                fields=["access", "permission"], name="application_permission_unique"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(permission__in=["kroniam:members:read"]),
+                name="application_permission_known",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.permission} para {self.access_id}"
+
+
 class ClientManager(models.Manager["Client"]):
     """Trae la aplicación y su organización: hacen falta para saber si se puede usar."""
 
@@ -160,6 +197,12 @@ class Client(AbstractApplication):  # type: ignore[misc]
         validate_redirects(self.redirect_uris.split())
         logouts = self.post_logout_redirect_uris.split()
         validate_redirects(logouts, "post_logout_redirect_uris")
+
+    def allows_grant_type(self, *grant_types: str) -> bool:
+        """Una API solo pide tokens para sí misma; un cliente que inicia sesión, nunca."""
+        if self.kind == self.Kind.API:
+            return grant_types == (self.GRANT_CLIENT_CREDENTIALS,)
+        return bool(super().allows_grant_type(*grant_types))
 
     def is_usable(self, request: object) -> bool:
         """DOT lo pregunta al cargar el cliente y al aceptar cada token suyo."""

@@ -37,7 +37,7 @@ from accounts.services import log_out, logged_in
 from accounts.sessions import AUTHENTICATED_AT
 from accounts.views import form_view
 from applications.models import Client
-from applications.services import can_enter
+from applications.services import access_organizations
 from core import signing
 from core.access import ask_to_log_in, internal, public, via_internal
 from core.http import leave
@@ -46,6 +46,7 @@ from oidc import services
 from oidc.models import AuthorizationCode
 from oidc.settings import SCOPES
 from oidc.validator import Validator, audiences, target_error
+from organizations.models import Organization
 
 # Lo que cabe en la base: PostgreSQL no recorta, falla.
 NONCE_LENGTH = 255
@@ -182,15 +183,24 @@ def authorize(request: HttpRequest) -> HttpResponse:
             return response
 
     user = logged_in(request)
-    if not can_enter(user, client.application):
+    choices = list(access_organizations(user, client.application)) if user.is_active else []
+    if not choices:
         description = "The user cannot use this application."
         return _refuse(request, errors.AccessDeniedError(description, **refuse))
     if request.method == "POST" and "decision" in request.POST:
         if request.POST["decision"] != "allow":
             return _refuse(request, errors.AccessDeniedError(**refuse))
-        return _accept(request, user, client, scopes, credentials, consent=True)
-    if not prompt & {"consent", "select_account"} and services.has_consent(user, client, scopes):
-        return _accept(request, user, client, scopes, credentials)
+        if chosen := _chosen(request, choices):
+            return _accept(request, user, client, scopes, credentials, chosen, consent=True)
+    remembered = services.last_organization(user, client, choices)
+    if len(choices) == 1:
+        remembered = choices[0]
+    if (
+        remembered
+        and not prompt & {"consent", "select_account"}
+        and services.has_consent(user, client, scopes)
+    ):
+        return _accept(request, user, client, scopes, credentials, remembered)
     if silent:
         return _refuse(request, ConsentRequired(**refuse))
     context = {
@@ -198,8 +208,19 @@ def authorize(request: HttpRequest) -> HttpResponse:
         "application": client.application,
         "descriptions": [text for scope, text in SCOPES.items() if scope in scopes],
         "destination": urlsplit(credentials["redirect_uri"]).netloc,
+        # Solo se pregunta si hay varias; la recordada va marcada.
+        "choices": choices if len(choices) > 1 else [],
+        "remembered": remembered or choices[0],
     }
     return render(request, "oidc/consent.html", context)
+
+
+def _chosen(request: HttpRequest, choices: list[Organization]) -> Organization | None:
+    """La elegida en el formulario, solo entre las que sirven; con una sola, esa."""
+    if len(choices) == 1:
+        return choices[0]
+    value = request.POST.get("organization", "")
+    return next((o for o in choices if str(o.pk) == value), None)
 
 
 # Tras entrar puede acabar en la aplicación (``core.http.after_form``).
@@ -256,6 +277,7 @@ def _accept(
     client: Client,
     scopes: list[str],
     credentials: dict[str, Any],
+    organization: Organization,
     *,
     consent: bool = False,
 ) -> HttpResponse:
@@ -264,13 +286,14 @@ def _accept(
         "redirect_uri": credentials["redirect_uri"],
         "auth_time": datetime.fromtimestamp(request.session.get(AUTHENTICATED_AT, 0), UTC),
         "resource": request.GET.getlist("resource"),
+        "organization": organization,
     }
     try:
         with transaction.atomic():
             if consent:
-                services.give_consent(user, client, scopes)
+                services.give_consent(user, client, scopes, organization)
             uri, *_ = core().create_authorization_response(request, scopes, kept, allow=True)
-            services.record_entry(user, client)
+            services.record_entry(user, client, organization)
     except OAuthToolkitError as error:
         return _refuse(request, error.oauthlib_error)
     return _go(request, uri)

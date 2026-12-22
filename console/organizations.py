@@ -20,6 +20,7 @@ from accounts.confirmation import recent_password_required
 from accounts.forms import EmailField
 from accounts.models import User
 from accounts.views import form_view
+from applications import services as apps
 from authorization import groups, people
 from authorization import organizations as registry
 from authorization.access import permission_required
@@ -162,8 +163,41 @@ def detail(request: HttpRequest, organization_id: UUID) -> HttpResponse:
         and not organization.is_default,
         "role_form": _role_form(members, assignable) if can_assign and assignable else None,
         "group_form": GroupForm(),
+        "applications": apps.used_by(actor, organization)
+        if is_allowed(actor, Permission.APPLICATIONS_READ, organization)
+        else [],
+        # Solo quien gestiona sus aplicaciones y ve sus miembros puede dar el directorio.
+        "can_share": is_allowed(actor, Permission.APPLICATIONS_MANAGE, organization)
+        and is_allowed(actor, Permission.MEMBERS_READ, organization),
     }
     return render(request, "console/organizations/detail.html", context)
+
+
+@permission_required(Permission.APPLICATIONS_MANAGE, within=from_route)
+@recent_password_required
+@require_POST
+def directory(request: HttpRequest, organization_id: UUID, application_id: UUID) -> HttpResponse:
+    """Deja o no que una aplicación que usa lea su directorio de miembros (T5-08)."""
+    organization = _organization(request)
+    access = next(
+        (
+            row
+            for row, _ in apps.used_by(_actor(request), organization)
+            if row.application_id == application_id
+        ),
+        None,
+    )
+    if access is None:
+        raise Http404
+    application = access.application
+    code = Permission.MEMBERS_READ
+    if request.POST.get("allow") == "1":
+        change = lambda: apps.grant_permission(_actor(request), organization, application, code)  # noqa: E731
+        done = f"{application.name} puede leer los miembros de {organization.name}."
+    else:
+        change = lambda: apps.revoke_permission(_actor(request), organization, application, code)  # noqa: E731
+        done = f"{application.name} ya no lee los miembros de {organization.name}."
+    return _apply(request, organization, change, done)
 
 
 @permission_required(Permission.ORGANIZATIONS_MANAGE)

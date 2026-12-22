@@ -139,6 +139,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # Una vez migrada la base, estos dos nombres no se pueden cambiar.
 OAUTH2_PROVIDER_APPLICATION_MODEL = "applications.Client"
 OAUTH2_PROVIDER_GRANT_MODEL = "oidc.AuthorizationCode"
+# Los de DOT, sin cambiar: los nombra para que otro modelo pueda apuntarles.
+OAUTH2_PROVIDER_ACCESS_TOKEN_MODEL = "oauth2_provider.AccessToken"  # noqa: S105 - un modelo
+OAUTH2_PROVIDER_REFRESH_TOKEN_MODEL = "oauth2_provider.RefreshToken"  # noqa: S105 - un modelo
 OAUTH2_PROVIDER = ProviderSettings(OAUTH2_PROVIDER_VALUES)
 
 LOGGING = logging_config(KRONIAM.log_level)
@@ -167,11 +170,18 @@ REST_FRAMEWORK = {
 SPECTACULAR_SETTINGS = {
     "TITLE": "API de KronIAM",
     "DESCRIPTION": (
-        "Consulta de personas, roles y auditoría. Usa la sesión de la consola y sus mismos "
-        "permisos. OAuth 2.0 y OpenID Connect no forman parte de esta API."
+        "Consulta de personas, roles y auditoría con la sesión de la consola y sus mismos "
+        "permisos. El directorio de miembros es para aplicaciones: un cliente API con un "
+        "token de credenciales de cliente. OAuth 2.0 y OpenID Connect no forman parte de "
+        "esta API."
     ),
     # La del contrato, no la de KronIAM.
     "VERSION": "1.0.0",
     "OAS_VERSION": "3.1.0",
     "SCHEMA_PATH_PREFIX": "/api/v1",
+    # El de personas conserva el nombre que ya tenía en el esquema publicado.
+    "ENUM_NAME_OVERRIDES": {
+        "StatusEnum": "accounts.models.User.Status",
+        "MemberStatusEnum": ["active", "invited", "suspended"],
+    },
 }

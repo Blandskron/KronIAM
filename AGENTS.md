@@ -55,7 +55,8 @@ uv run python deploy/publish_image.py --repository blandskron/kroniam
 - Criptografía y protocolos, solo con bibliotecas establecidas.
 - Ni un modelo ni un prompt conceden permisos.
 - Issuer y enlaces salen de la URL pública configurada, nunca de la petición.
-- No copies código de una referencia sin licencia mientras P-01 siga abierta.
+- No copies código de una referencia sin licencia: la de KronIAM no las cubre ([ADR-22](docs/06-decisiones.md#adr-22)).
+- Ningún proveedor externo (Google, GitHub, SMTP…) viene activado ni con credenciales: cada instalación pone las suyas.
 
 ## Agnara
 

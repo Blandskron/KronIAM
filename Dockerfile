@@ -32,8 +32,8 @@ ENV PATH=/opt/kroniam/bin:/usr/local/bin:/usr/bin:/bin \
 ARG VERSION
 ARG REVISION=unknown
 ARG CREATED=1970-01-01T00:00:00Z
-# Sin org.opencontainers.image.licenses hasta que se decida la licencia (P-01).
 LABEL org.opencontainers.image.title="KronIAM" \
+      org.opencontainers.image.licenses="Apache-2.0" \
       org.opencontainers.image.description="Gestión de identidades y accesos autoalojada, con OpenID Connect" \
       org.opencontainers.image.vendor="BLANDSKRON" \
       org.opencontainers.image.source="https://github.com/Blandskron/KronIAM" \

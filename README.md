@@ -20,3 +20,7 @@ Abre `http://localhost:8080` y escribe el código.
 - [Documentación y plan](docs/README.md)
 - [Estado y siguiente tarea](docs/ESTADO.md)
 - [Reglas para colaborar](AGENTS.md)
+
+## Licencia
+
+[Apache-2.0](LICENSE). KronIAM se ofrece tal cual, sin garantías: quien lo instala responde de su uso. Las formas de entrar con Google, GitHub u otros proveedores, y el correo, se activan en cada instalación con las credenciales que su operador obtiene del proveedor; KronIAM no trae ninguna. El nombre y el logotipo de BLANDSKRON quedan fuera de la licencia ([NOTICE](NOTICE)).

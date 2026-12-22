@@ -26,7 +26,7 @@ ASSETS = {
     "static": (".css", ".js", ".woff2", "LICENSE", "origin.json"),
     "templates": (".html",),
 }
-SDIST_METADATA = {"PKG-INFO", "pyproject.toml", ".gitignore", "README.md"}
+SDIST_METADATA = {"PKG-INFO", "pyproject.toml", ".gitignore", "README.md", "LICENSE", "NOTICE"}
 
 
 def _is_product(name: str) -> bool:

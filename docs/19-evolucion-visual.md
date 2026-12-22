@@ -31,7 +31,7 @@ El propietario entregó dos archivos el 2026-12-21. **No se han añadido al repo
 | Blanca, pensada para fondo oscuro | Tema oscuro | WebP con transparencia, 2000 × 414 | `94b00457bec6ed51` |
 
 - **Falta el original vectorial (SVG).** Sin él se pueden usar estos archivos reducidos, pero no un icono de pestaña nítido. No se redibuja ni se vectoriza por cuenta propia. Está en [P-04](06-decisiones.md#pendientes-del-propietario).
-- KDS deja las marcas fuera de su licencia. KronIAM hará lo mismo: su licencia (P-01) no cubrirá el logotipo, y un aviso junto a los archivos lo dirá.
+- KDS deja las marcas fuera de su licencia. KronIAM hace lo mismo: Apache-2.0 no cubre el logotipo, y lo dice [NOTICE](../NOTICE).
 - Todo lo de marca queda en una carpeta y una plantilla, para que un derivado pueda sustituirlo sin tocar pantallas.
 
 ## Independencia

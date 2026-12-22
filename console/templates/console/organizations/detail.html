@@ -56,6 +56,20 @@
   {% endif %}
 </section>
 
+{% if applications %}
+<section class="k-card k-stack" aria-labelledby="applications-title">
+  <h2 id="applications-title">Aplicaciones que usa</h2>
+  <p class="app-muted">Una aplicación solo lee el directorio de miembros (nombre, correo y estado) si se lo das aquí. Vale solo para esta organización.</p>
+  {% for access, reads in applications %}
+  <form class="k-row" method="post" action="{% url 'organization-directory' organization.pk access.application_id %}">
+    {% csrf_token %}
+    <span class="app-wrap">{{ access.application.name }}{% if access.application.organization_id != organization.pk %} · de {{ access.application.organization.name }}{% endif %} · {% if reads %}lee el directorio{% else %}no lee el directorio{% endif %}</span>
+    {% if can_share %}{% if reads %}<button class="k-button" data-variant="secondary" name="allow" value="0" aria-label="Dejar de dar el directorio a {{ access.application.name }}">Retirar directorio</button>{% else %}<button class="k-button" data-variant="secondary" name="allow" value="1" aria-label="Dar el directorio a {{ access.application.name }}">Dar directorio</button>{% endif %}{% endif %}
+  </form>
+  {% endfor %}
+</section>
+{% endif %}
+
 {% if can_suspend %}
 <section class="k-card k-stack" aria-labelledby="status-title">
   <h2 id="status-title">Estado</h2>

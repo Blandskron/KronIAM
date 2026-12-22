@@ -5,14 +5,15 @@ from oauthlib.oauth2.rfc6749.endpoints import (
     RevocationEndpoint,
     TokenEndpoint,
 )
-from oauthlib.oauth2.rfc6749.grant_types import RefreshTokenGrant
+from oauthlib.oauth2.rfc6749.grant_types import ClientCredentialsGrant, RefreshTokenGrant
 from oauthlib.oauth2.rfc6749.tokens import BearerToken
 from oauthlib.openid.connect.core.endpoints.userinfo import UserInfoEndpoint
 from oauthlib.openid.connect.core.grant_types import AuthorizationCodeGrant
 
 
 class Server(AuthorizationEndpoint, TokenEndpoint, RevocationEndpoint, UserInfoEndpoint):  # type: ignore[misc]
-    """Código de autorización, renovación y revocación. Lo demás que trae DOT no está.
+    """Código de autorización, renovación y revocación; credenciales de cliente solo para una
+    API que consulta KronIAM (T5-08). Lo demás que trae DOT no está.
 
     La renovación no emite otro ID Token: este solo demuestra un inicio de sesión. La
     introspección es propia (``oidc.views.introspect``): responde según la audiencia.
@@ -41,7 +42,11 @@ class Server(AuthorizationEndpoint, TokenEndpoint, RevocationEndpoint, UserInfoE
             self,
             default_grant_type="authorization_code",
             default_token_type=bearer,
-            grant_types={"authorization_code": code, "refresh_token": renew},
+            grant_types={
+                "authorization_code": code,
+                "refresh_token": renew,
+                "client_credentials": ClientCredentialsGrant(request_validator),
+            },
         )
         RevocationEndpoint.__init__(self, request_validator)
         UserInfoEndpoint.__init__(self, request_validator)
