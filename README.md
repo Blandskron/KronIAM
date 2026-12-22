@@ -6,7 +6,7 @@ KronIAM es una plataforma open source de identidad y gestión de acceso, desarro
 Con Docker en marcha:
 
 ```bash
-docker run -d --name kroniam -p 8080:8000 -v kroniam-data:/data blandskron/kroniam:0.5.0.dev1
+docker run -d --name kroniam -p 8080:8000 -v kroniam-data:/data blandskron/kroniam:0.5.0.dev2
 docker exec kroniam kroniam setup-code
 ```
 
