@@ -1,6 +1,6 @@
-# 11. Agentes, MCP y A2A
+# 11. Agentes, MCP, A2A y Agnara
 
-Estado: `PROPUESTA`, etapas 6 y 7. Versiones fijadas: **MCP 2026-07-28** y **A2A 1.0**.
+Estado: `PROPUESTA`, etapas E6 y E7 del [roadmap](13-roadmap.md). No hay código. Versiones de referencia: **MCP 2026-07-28** y **A2A 1.0**.
 
 ## Dos cosas que no deben confundirse
 
@@ -9,11 +9,10 @@ Estado: `PROPUESTA`, etapas 6 y 7. Versiones fijadas: **MCP 2026-07-28** y **A2A
 | Qué es | Emite identidad y tokens para agentes, servidores MCP y servicios A2A ajenos | Expone algunas operaciones propias como herramientas MCP o habilidades A2A |
 | Quién lo usa | Cualquier proyecto, en cualquier lenguaje | Quien administra KronIAM |
 | Agnara | No interviene | Opción de implementación |
-| Riesgo | Tokens demasiado amplios | Un agente altera permisos |
 | Etapa | E6 | Lectura en E6; escritura con aprobación en E7 |
 | Por defecto | Desactivado | Desactivado, incluso con A activo |
 
-Registrar un agente crea una **identidad**. No implementa A2A, igual que registrar un usuario no crea un navegador.
+Registrar un agente crea una **identidad**; no implementa A2A.
 
 ## Identidades no humanas
 
@@ -25,89 +24,61 @@ Registrar un agente crea una **identidad**. No implementa A2A, igual que registr
 | En nombre de un usuario | No | Sí, con delegación |
 | Suspensión | Revoca tokens | Igual, y cancela aprobaciones pendientes |
 
-Si el responsable se desactiva, el agente queda suspendido hasta reasignarlo. Ni agentes ni servicios pueden tener roles de plataforma ni iniciar sesión en la consola.
-
-### Autenticación
-
-Orden de preferencia: `private_key_jwt`, secreto de cliente, clave de API. La primera [no existe en DOT 3.4.2](06-decisiones.md#adr-03); T6-02 comprobará si una versión posterior la trae. SPIFFE se evalúa en E8.
-
-## Autónomo o en nombre de alguien
+- Si el responsable se desactiva, el agente queda suspendido hasta reasignarlo.
+- Ni agentes ni servicios tienen roles de plataforma ni entran en la consola.
+- Se autentican, por orden de preferencia, con `private_key_jwt`, secreto de cliente o clave de API. La primera [no existe en DOT 3.4.2](06-decisiones.md#adr-03).
 
 | | Autónomo | Delegado |
 |---|---|---|
 | Flujo | `client_credentials` | Código de autorización con la persona presente |
 | `sub` | El agente | La persona |
-| Quién actúa | El agente | El agente, identificado como cliente |
 | Permiso efectivo | Los del agente | **Intersección** de persona, agente, aplicación y delegación |
 | Renovación | No | Limitada por la delegación |
 
-El permiso delegado se recalcula al emitir y al introspeccionar: si la persona pierde un permiso, el agente lo pierde a la vez. El intercambio de tokens (RFC 8693) [no existe en DOT 3.4.2](06-decisiones.md#adr-03); las cadenas de varios agentes quedan **fuera** hasta que una biblioteca establecida lo ofrezca.
+El permiso delegado se recalcula al emitir y al introspeccionar. Las cadenas de varios agentes quedan **fuera** hasta que una biblioteca establecida ofrezca el intercambio de tokens (RFC 8693).
 
 ## Delegación y aprobación (E7)
 
-**Delegación:** persona, agente, organización, aplicación, alcances, caducidad y estado. La crea la persona, con sus propios permisos, y la revoca cuando quiera.
+- **Delegación:** persona, agente, organización, aplicación, alcances, caducidad y estado. La crea la persona, con sus propios permisos, y la revoca cuando quiera.
+- **Aprobación:** autoriza **una operación concreta**. Queda ligada a agente, persona, operación, objetivo, huella de los argumentos y organización, caduca pronto y vale una vez. Si cambia un argumento, no sirve.
+- Se decide en la interfaz de KronIAM, con sesión reciente, nunca por el canal del agente. La pantalla muestra la operación real, no el resumen del agente.
+- La auditoría distingue quién **pidió**, quién **autorizó** y quién **ejecutó**.
+- Sin evidencia, o si es ambigua, se **deniega**.
 
-**Aprobación:** autoriza **una operación concreta**. Queda ligada a:
-
-- agente y persona representada;
-- operación, versión y objetivo;
-- huella de los argumentos normalizados;
-- organización, caducidad breve y un solo uso.
-
-Si cambia cualquier argumento, la aprobación no sirve. La decisión se toma en la interfaz de KronIAM, con sesión reciente; nunca por el mismo canal que usa el agente. La pantalla muestra la operación real, no el resumen redactado por el agente.
-
-**Auditoría:** todo evento distingue quién **pidió**, quién **autorizó** y quién **ejecutó**.
-
-**Falta de evidencia:** si no hay delegación, está caducada, no se puede consultar o es ambigua, se **deniega**.
-
-### Lo que un modelo no puede hacer
-
-- Conceder o ampliar permisos, crear delegaciones o aprobar operaciones.
-- Convertir texto en autorización: "el usuario ya aprobó" no es evidencia.
-- Recibir secretos como resultado de una herramienta.
+**Un modelo no puede** conceder permisos, crear delegaciones, aprobar ni recibir secretos. «El usuario ya aprobó» no es evidencia.
 
 ## MCP: KronIAM como servidor de autorización
 
 | Requisito de la especificación | KronIAM |
 |---|---|
-| Metadatos RFC 8414 o descubrimiento OIDC | Ambos, desde E3 |
-| `resource` en autorización y token (RFC 8707) | Obligatorio para recursos MCP; se rechaza uno no registrado |
-| Audiencia comprobada por el servidor MCP | `aud` en la introspección; ejemplo en la guía |
-| `iss` en la respuesta (RFC 9207) | Activado siempre |
-| PKCE S256 | Obligatorio desde E3 |
-| Registro de clientes | Preregistro por defecto. CIMD opcional con lista de dominios permitidos. **Registro dinámico desactivado**: la especificación lo declara obsoleto |
-| Metadatos del recurso (RFC 9728) | Los publica **cada servidor MCP**, no KronIAM; se ofrece ejemplo |
+| Metadatos RFC 8414 o descubrimiento OIDC, `iss` (RFC 9207) y PKCE S256 | Hecho |
+| `resource` en autorización y token (RFC 8707) | Hecho para el recurso de la propia aplicación; falta exigirlo en recursos MCP |
+| Registro de clientes | Preregistro. CIMD opcional, `EXPERIMENTAL`, con lista de dominios: es un borrador y descargar documentos ajenos abre SSRF. **Registro dinámico desactivado**: la especificación lo declara obsoleto |
+| Metadatos del recurso (RFC 9728) | Los publica **cada servidor MCP**, no KronIAM |
 
-**Sin paso de tokens.** Un servidor MCP no reenvía a otra API el token recibido. Para llamar a otro servicio usa su propia identidad y un token para esa audiencia.
-
-CIMD sigue siendo borrador y descargar documentos de URL ajenas abre SSRF: se marcará `EXPERIMENTAL`.
+Un servidor MCP no reenvía a otra API el token que recibe: pide el suyo para esa audiencia.
 
 ## A2A 1.0: subconjunto
 
-| Incluido | Fuera |
-|---|---|
-| Que la tarjeta declare OIDC u OAuth de KronIAM como esquema de seguridad | Tarjetas firmadas |
-| `client_credentials` y código de autorización | mTLS |
-| Tarjeta pública sin datos sensibles; tarjeta ampliada con autenticación | Notificaciones push |
-| Autorización por tarea: no revelar si una tarea ajena existe | Autorización en medio de una tarea |
-| Una habilidad administrativa de lectura | Tareas largas y transmisión |
-
-El subconjunto de B depende de `agnara-a2a`, que es provisional. El de A no.
+Entra que la tarjeta declare KronIAM como esquema de seguridad, con `client_credentials` o código; tarjeta pública sin datos sensibles; autorización por tarea, sin revelar si una ajena existe; y una habilidad de lectura. Quedan fuera tarjetas firmadas, mTLS, notificaciones *push*, tareas largas y transmisión.
 
 ## Superficie administrativa propia (B)
 
 | Fase | Operaciones | Condición |
 |---|---|---|
-| E6, MCP | Consultar aplicaciones, roles, estado de capacidades y eventos de auditoría permitidos | Rol de lectura y alcance específico |
+| E6, MCP | Consultar aplicaciones, roles, estado de capacidades y auditoría permitida | Rol de lectura y alcance específico |
 | E7, MCP | Suspender un usuario, revocar una sesión, invitar | Aprobación por operación |
 | E7, A2A | Una consulta equivalente | Igual |
-| Nunca | Crear propietarios, leer secretos, exportar claves, desactivar auditoría o MFA de instancia | — |
+| Nunca | Crear propietarios, leer secretos, exportar claves, desactivar la auditoría o el segundo factor de la instancia | — |
 
-## Pruebas obligatorias
+## Agnara
 
-- Un cliente MCP oficial, **sin Agnara**, completa descubrimiento, autorización y llamada.
-- Un servidor MCP de ejemplo rechaza un token emitido para otro recurso.
-- Un cliente A2A oficial lee la tarjeta y se autentica.
-- Un agente suspendido deja de operar en la siguiente introspección.
-- Cambiar un argumento invalida la aprobación; reutilizarla falla.
-- Un texto con instrucciones de aprobar no altera ninguna decisión.
+Runtime de capacidades para agentes, publicado aparte. Consultado el 2026-12-20, versión 1.0.4: exige Python 3.14, habla MCP `2026-07-28`, su A2A es provisional y deja autenticación, sesiones y transacciones al anfitrión. **No se ha ejecutado junto a KronIAM.**
+
+1. Repositorios y versiones independientes. **Agnara nunca depende de KronIAM**, y KronIAM funciona completo sin ella: será el extra `kroniam[agnara]` ([ADR-13](06-decisiones.md#adr-13)).
+2. Solo se usan nombres públicos de la versión instalada, comprobados antes de escribir código; los provisionales, solo dentro de `integrations/agnara` y con versión exacta.
+3. Los consumidores de KronIAM usan OIDC y OAuth estándar. Ninguna guía exige Agnara.
+4. Su política de alcances es un filtro adicional. **La autorización que cuenta está en los servicios de KronIAM**, los mismos que usa la consola.
+5. Si falta algo general, se propone en su repositorio; si es de identidad, se resuelve aquí. Ninguna etapa espera: la alternativa es el SDK oficial de MCP.
+
+Riesgo conocido: KronIAM es síncrono y Agnara, asíncrona; su integración con Django no se ha probado con un servidor real. Las diez mejoras que convendría proponerle, no enviadas, están en el commit `4b675c9`, `docs/10-contrato-agnara.md`.

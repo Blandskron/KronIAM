@@ -5,7 +5,7 @@ KronIAM corre con el Compose de producción, con TLS de la CA local de Caddy, en
 servidor alcanza a Caddy por ese nombre en una red compartida. Nada de esto se publica.
 
     KRONIAM_TEST_IMAGE=kroniam:<versión> uv run python tests/conformance/run.py \\
-        --suite <carpeta de conformance-suite> --out docs/conformidad/<versión>
+        --suite <carpeta de conformance-suite> --out <carpeta del informe>
 
 Pasarla no es estar certificado: la certificación la concede la OpenID Foundation.
 """

@@ -68,7 +68,6 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 
 - **Cambio del 2026-12-21:** `allauth.account` estaba previsto para E2. Al llegar, el acceso, los límites, los enlaces de un uso y la auditoría ya existían desde E1 sobre las piezas de Django. Instalarlo habría añadido un segundo camino de acceso y otra tabla de correos sin función nueva.
 - **Consecuencia:** `mfa` y `socialaccount` necesitan `account` instalado. Conviven con el acceso propio, como se comprobó en T4-01.
-
 - **Porque** cubre los flujos con mantenimiento activo y trae desactivada la autenticación social por correo (`SOCIALACCOUNT_EMAIL_AUTHENTICATION`).
 - **Descartado:** Authlib con vínculo propio, como en `auth-google-django`; MFA propio, como en `auth-1`.
 - **Confirmada** en T4-01, el 2026-12-22, con allauth 65.23.2 sobre los modelos y claves de KronIAM, en SQLite. **En uso** desde el 2026-12-22 (T4-05 y T4-06): se usan sus modelos, su lógica de MFA y su cliente de Google; las páginas y rutas son propias, como con DOT.
@@ -132,7 +131,7 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 
 **Agnara solo como integración opcional.** El núcleo no la importa. Entra en E6 como extra `kroniam[agnara]`, con versión fijada.
 
-- **Porque** la identidad debe seguir funcionando si falla una biblioteca de agentes, y la API A2A de Agnara es provisional. [Contrato](10-contrato-agnara.md).
+- **Porque** la identidad debe seguir funcionando si falla una biblioteca de agentes, y la API A2A de Agnara es provisional. [Reglas](11-agentes-mcp-a2a.md#agnara).
 
 ## ADR-14
 
@@ -169,7 +168,7 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 
 ## ADR-18
 
-**KronDesignSystem es la base visual, como copia local detrás de una capa propia.** La identidad es KronIAM by BLANDSKRON. La desarrolla la etapa E9 ([12](12-interfaces-y-documentacion.md#identidad-visual)).
+**KronDesignSystem es la base visual, como copia local detrás de una capa propia.** La identidad es KronIAM by BLANDSKRON. El detalle, en [identidad visual](12-interfaces-y-documentacion.md#identidad-visual).
 
 - **Porque** el ecosistema ya tiene tokens, componentes y una marca `kroniam` registrada; repetirlos aquí los haría divergir.
 - **Independencia:** versión exacta con hash, sin CDN, Node ni npm en la imagen. Ningún módulo de dominio lo conoce, y las aplicaciones conectadas no tienen que usarlo.
@@ -260,4 +259,4 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 | P-02 | Registro y nombre de la imagen | Docker Hub, `blandskron/kroniam`: el propietario publicó ahí la primera imagen el 2026-12-21. Falta decidir si también GHCR | Nada |
 | P-03 | ¿Se usó alguna vez la clave de Identity Bridge? | Tratarla como comprometida | Nada del producto |
 | P-04 | Original vectorial de los logotipos de BLANDSKRON y KronIAM. Las [variantes en WebP](12-interfaces-y-documentacion.md#logotipos-recibidos) ya están en las pantallas | Entregar el original en SVG y confirmar que el símbolo del círculo de KronIAM sirve de icono. La marca queda fuera de la licencia del código | El icono de pestaña; nada más |
-| P-05 | PKCE opcional para clientes con secreto. Hoy se exige a todos; el plan básico de la [suite de conformidad](conformidad/README.md) solo lo envía en una prueba y 27 de 35 fallan por eso | Mantenerlo obligatorio por defecto (RFC 9700 lo recomienda) y, si se quiere el plan entero, un ajuste por cliente confidencial, apagado de serie, con `nonce` obligatorio | Que el plan básico pase entero |
+| P-05 | PKCE opcional para clientes con secreto. Hoy se exige a todos; el plan básico de la [suite de conformidad](15-pruebas-y-compatibilidad.md#conformidad-openid-connect) solo lo envía en una prueba y 28 de 35 fallan por eso | Mantenerlo obligatorio por defecto (RFC 9700 lo recomienda) y, si se quiere el plan entero, un ajuste por cliente confidencial, apagado de serie, con `nonce` obligatorio | Que el plan básico pase entero |

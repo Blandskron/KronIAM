@@ -75,4 +75,4 @@ uv run python deploy/publish_image.py --repository blandskron/kroniam   # la ver
 
 ## Agnara
 
-Es independiente y opcional. Usa solo su API pública de la versión instalada; no inventes nombres. Ver [docs/10-contrato-agnara.md](docs/10-contrato-agnara.md).
+Es independiente y opcional. Usa solo su API pública de la versión instalada; no inventes nombres. Ver [sus reglas](docs/11-agentes-mcp-a2a.md#agnara).

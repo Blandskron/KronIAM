@@ -39,7 +39,7 @@ Primera versión estable.
 
 - Sin revisión de seguridad externa, sin pruebas con personas y sin recorrido con lector de pantalla ([SECURITY.md](SECURITY.md)).
 - Google, Microsoft, GitHub y el correo se han probado con simulaciones, no con los servicios reales.
-- PKCE es obligatorio para todos los clientes. Por eso no pasa el plan básico de la suite de OpenID Connect ([resultado](docs/conformidad/README.md)).
+- PKCE es obligatorio para todos los clientes. Por eso no pasa el plan básico de la suite de OpenID Connect ([resultado](docs/15-pruebas-y-compatibilidad.md#conformidad-openid-connect)).
 - Una sola réplica. Sin SAML ni SCIM.
 
 **Al actualizar** desde una versión anterior, haz antes una [copia](docs/guias/copia.md). La base se migra sola al arrancar y no hay vuelta atrás salvo restaurarla.

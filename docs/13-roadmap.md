@@ -6,6 +6,7 @@ Solo lo pendiente. Lo hecho está en [ESTADO](ESTADO.md#hecho); lo publicado, en
 
 | Etapa | Al terminar se puede… | Versión | Puntos |
 |---|---|---|---|
+| 1.0.1 | Usar en producción lo que hoy solo está en `latest` | 1.0.1 | 1 |
 | T1-18 | Confiar en que las guías bastan para integrar una aplicación real | 1.0.x | 1 |
 | E6 | Dar identidad a servicios y agentes, y proteger un servidor MCP | 1.1 | 43 |
 | E7 | Delegar en un agente con aprobación humana | 1.2 | 34 |
@@ -15,6 +16,11 @@ Solo lo pendiente. Lo hecho está en [ESTADO](ESTADO.md#hecho); lo publicado, en
 E7 depende de E6. E6 y E8 no dependen de nada pendiente. Se trabaja por paquetes: cada tarea conserva sus criterios, y las suites completas se ejecutan una vez, al final.
 
 **Regla de salida común:** suite verde en SQLite y PostgreSQL, documentación y [estado](ESTADO.md) actualizados y recorrido demostrado con la imagen, no solo en desarrollo. Publicar una versión estable exige autorización del propietario; `latest` la tiene.
+
+## Versión 1.0.1 (1 punto)
+- **Problema:** la portada, el enlace del arranque y las aplicaciones propias solo están en `latest`; las guías y `deploy/local` usan la 1.0.0.
+- **Falta:** que el propietario la pida.
+- **Criterios de aceptación:** suites completas verdes, imagen y notas publicadas, y las guías y `deploy/local` con el número nuevo.
 
 ## T1-18 · Validación con agentes (1 punto)
 - **Problema:** nadie ajeno al desarrollo ha seguido las guías ni ha integrado la última versión en una aplicación real.
@@ -60,7 +66,6 @@ E7 depende de E6. E6 y E8 no dependen de nada pendiente. Se trabaja por paquetes
 
 - **Objetivo observable:** dos réplicas sobre PostgreSQL, una se detiene y las sesiones continúan.
 - **Depende de:** E5, hecha. Se elige por demanda, no se hace entera.
-- **Ya hecho:** rotar la clave de firma en caliente, que era T8-03, llegó con T3-04.
 
 | ID | Tarea y resultado | Depende | Criterios de aceptación | Est. |
 |---|---|---|---|---|
@@ -82,12 +87,11 @@ No bloquean ninguna versión ([ADR-24](06-decisiones.md#adr-24)).
 
 ### T1-16 · Prueba con personas (1 punto)
 - **Problema:** las promesas de tiempo y de sencillez necesitan personas, no solo pruebas automáticas.
-- **Hecho:** recorrido en Chrome en ambos motores, [informe de M1 a M3](15-pruebas-y-compatibilidad.md#resultados-de-e1) y [guías](guias/instalar.md).
 - **Falta:** lo organiza el propietario; no es código.
 - **Criterios de aceptación:**
-  - M4 con al menos 3 personas que no participaron en el desarrollo, anotado en el informe.
+  - [M4](15-pruebas-y-compatibilidad.md#tiempos) con al menos 3 personas que no participaron en el desarrollo, anotado en el informe.
   - Una de ellas completa la guía sin ayuda.
   - Si no se cumple el objetivo, se publica el dato y se revisan la guía o el objetivo.
 
 ### T9-06 · Revisión con lector de pantalla (1 punto)
-- **Criterio de aceptación:** una persona recorre KronIAM con NVDA y anota los fallos en el [informe](15-pruebas-y-compatibilidad.md#lector-de-pantalla); los graves se corrigen. No se declara conformidad WCAG.
+- **Criterio de aceptación:** una persona recorre KronIAM con NVDA y anota los fallos en el [informe](15-pruebas-y-compatibilidad.md#pruebas-con-personas); los graves se corrigen. No se declara conformidad WCAG.

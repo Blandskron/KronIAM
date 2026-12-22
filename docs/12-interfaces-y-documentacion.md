@@ -1,4 +1,4 @@
-# 12. Interfaces, identidad visual y documentación
+# 12. Interfaces e identidad visual
 
 ## Tres superficies
 
@@ -11,14 +11,7 @@
 
 Un usuario normal que abre `/console/` recibe 404. Cada vista declara su acceso con el mismo decorador que lo comprueba: `public`, `session_required` ([core/access.py](../core/access.py)) o `permission_required` ([authorization/access.py](../authorization/access.py)).
 
-### Mapa de la consola
-
-- **Inicio:** estado real de la instancia y siguiente paso recomendado.
-- **Aplicaciones** ([código](../console/applications.py)): las de la organización del selector. Registrar de tipo web, frontend o API; issuer y descubrimiento con botón de copia; el secreto se ve una vez y pide la contraseña reciente; retornos, activar y desactivar; roles y a quién se conceden, a personas con caducidad o a grupos. La guía es [integrar](guias/integrar.md).
-- **Personas:** alta, suspensión, baja, roles y cierre de sesiones ([guía](guias/personas.md)).
-- **Organizaciones** ([código](../console/organizations.py)): la plataforma las crea y suspende; quien administra una ve solo las suyas, con sus miembros, roles y grupos. El selector de la cabecera aparece si la persona administra más de una. La navegación, lateral, muestra solo los apartados permitidos; uno nuevo es una línea en [context.py](../console/context.py).
-- **Auditoría** y **Sistema:** versión, base, URL pública, copia y mantenimiento.
-- **Capacidades:** las añadidas arriba, con su estado; el resto tras "Añadir capacidad".
+La portada pública, `/`, enlaza la consola, la documentación de la API y las guías. La navegación de la consola muestra solo los apartados permitidos; uno nuevo es una línea en [context.py](../console/context.py). El selector de organización aparece si la persona administra más de una.
 
 ### Lo irreversible
 
@@ -125,12 +118,11 @@ KRONIAM_TEST_SCREENS=accept uv run pytest tests/test_screens.py  # aceptar lo nu
 - **Solo lectura.** Con la sola sesión, un cambio sensible se saltaría la confirmación de la contraseña. Los cambios se hacen en la consola, y añadirlos después no rompe v1.
 - Usa la sesión de la consola, salvo el directorio, que solo acepta el token de un cliente API. Sin ellos responde 401 y sin permiso, 403, a diferencia de las páginas, que dan 404: el contrato es público y un programa necesita distinguirlos.
 - Todo error lleva `code`, estable, y `detail`, para personas. Un parámetro desconocido se rechaza. Las listas se paginan por cursor.
-- Swagger UI (`/api/docs/`) y ReDoc (`/api/redoc/`) con activos locales, tras iniciar sesión con rol. ReDoc inserta estilos: solo en su página, la política los admite con un valor de un solo uso.
+- Swagger UI (`/api/docs/`) y ReDoc (`/api/redoc/`) son públicos y usan activos locales; los datos piden sesión o token. ReDoc inserta estilos: solo en su página, la política los admite con un valor de un solo uso.
 - La suite valida el esquema, compara cada respuesta con él y falla si cambia sin actualizar [la copia versionada](api/openapi-v1.json): `uv run python tests/openapi.py`. Un endpoint sin acceso declarado también la rompe.
-- **OAuth/OIDC se documenta aparte**: son protocolos estándar, no parte del CRUD, y Swagger no los explica bien.
 
 ## Documentación
 
-Las guías están en el [índice](README.md) y la introspección, en el [contrato](guias/contrato.md#introspección). [test_guides.py](../tests/test_guides.py) ejecuta las órdenes de las guías de instalación, copia, recuperación y mantenimiento tal como están escritas; [test_examples.py](../tests/test_examples.py), los proyectos de [examples/](../examples) contra la imagen en Chrome; [test_production.py](../tests/test_production.py), el Compose con TLS; [test_local_kit.py](../tests/test_local_kit.py), los archivos de la [guía para agentes](guias/agente.md); y [test_docs.py](../tests/test_docs.py) comprueba cada enlace. Una guía cuya prueba falla no se publica.
+Las guías están en el [índice](README.md). [test_guides.py](../tests/test_guides.py) ejecuta sus órdenes tal como están escritas y [test_docs.py](../tests/test_docs.py) comprueba cada enlace. Una guía cuya prueba falla no se publica. OAuth y OpenID Connect se documentan en el [contrato](guias/contrato.md), no en Swagger.
 
 `AGENTS.md` es la única fuente de reglas para quien cambia KronIAM. Para quien lo **usa**, [llms.txt](../llms.txt) es un índice sin reglas propias.

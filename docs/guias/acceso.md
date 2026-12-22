@@ -46,4 +46,4 @@ En «OpenID Connect», el **emisor** se copia tal cual, con o sin barra final. S
 
 ## Antes de desactivar una forma de entrar
 
-T en cuenta que quien solo use esa necesitará una contraseña. Si ningún propietario pudiera entrar, KronIAM no deja desactivarlo.
+Quien solo use esa necesitará una contraseña. Si ningún propietario pudiera entrar, KronIAM no deja desactivarlo.

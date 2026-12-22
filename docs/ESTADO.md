@@ -4,17 +4,17 @@
 
 ## Dónde estamos
 
-- **Producto:** proveedor OpenID Connect autohospedable, con consola, cuenta personal, organizaciones, grupos, auditoría y API de solo lectura. E1 a E5 y E9 están hechas. Las pruebas con personas, T1-16 y T9-06, **no se han hecho** y no bloquean la 1.0 ([ADR-24](06-decisiones.md#adr-24)).
-- **Versión:** `1.0.0`, la primera estable. Las novedades, en el [registro de cambios](../CHANGELOG.md). Las publicadas están en [imagen](09-imagen-y-operacion.md#versiones-publicadas).
-- **Siguiente:** T1-18, con lo que encuentren KronFlow y KronDocs al integrar la 1.0. Después, E6: cuentas de servicio (T6-01).
-- **Del propietario:** lanzar T1-18 en KronFlow y KronDocs; y las decisiones P-02 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). Comprobar los proveedores reales necesita una aplicación del propietario en Google, Microsoft y GitHub.
+- **Producto:** proveedor OpenID Connect autohospedable, con consola, cuenta personal, organizaciones, grupos, auditoría y API de solo lectura. Todo lo previsto para la 1.0 está hecho.
+- **Versión:** `1.0.0`, la primera estable. `latest` lleva además lo que está [sin publicar](../CHANGELOG.md#sin-publicar) en una versión estable.
+- **Siguiente:** la 1.0.1, cuando la pida el propietario, y T1-18, con lo que encuentren KronFlow y KronDocs. Después, E6: cuentas de servicio (T6-01).
+- **Del propietario:** pedir la 1.0.1, lanzar T1-18 en KronFlow y KronDocs, y las decisiones P-02 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). Comprobar los proveedores reales necesita una aplicación del propietario en Google, Microsoft y GitHub.
 
 ## Cómo retomar
 
 1. Leer [AGENTS.md](../AGENTS.md) y este archivo.
 2. Tomar el primer paquete pendiente del [roadmap](13-roadmap.md). **Uno solo.**
 3. Leer sus fichas y los documentos que enlaza.
-4. Confirmar versiones de dependencias: los datos externos de este plan son del 2026-12-20.
+4. Confirmar versiones de dependencias: los datos externos del roadmap son del 2026-12-20.
 5. Implementar con pruebas, en ambos motores cuando afecte a datos.
 6. Retirar las fichas del roadmap y reflejar lo nuevo en [Hecho](#hecho), con su prueba.
 7. Si un hecho contradice el plan, cambiar el documento y la decisión afectada, no solo el código.
@@ -32,7 +32,7 @@ La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, 
 | Permisos | Una sola decisión que deniega por defecto; una ruta sin clasificar rompe la suite | [test_authorization.py](../tests/test_authorization.py), [test_contract.py](../tests/test_contract.py) |
 | Personas y cuenta | Alta con enlace de un uso, suspensión, baja y roles; siempre queda un propietario; sesiones revocables y contraseña reciente antes de lo sensible | [test_people.py](../tests/test_people.py), [test_account.py](../tests/test_account.py) |
 | Auditoría y API | Filtros, conservación y `maintenance run`; cada respuesta contra su esquema; Swagger UI y ReDoc locales | [test_audit.py](../tests/test_audit.py), [test_auditing.py](../tests/test_auditing.py), [test_api.py](../tests/test_api.py) |
-| OpenID Connect | Código con PKCE, consentimiento, renovación con rotación, revocación, introspección, salida y rotación de la clave de firma en marcha | [test_oidc.py](../tests/test_oidc.py), [test_tokens.py](../tests/test_tokens.py), [conformidad](conformidad/README.md) |
+| OpenID Connect | Código con PKCE, consentimiento, renovación con rotación, revocación, introspección, salida y rotación de la clave de firma en marcha | [test_oidc.py](../tests/test_oidc.py), [test_tokens.py](../tests/test_tokens.py), [conformidad](15-pruebas-y-compatibilidad.md#conformidad-openid-connect) |
 | Aplicaciones | Registro en la consola o con un manifiesto repetible, roles con caducidad, dirección interna | [test_applications.py](../tests/test_applications.py), [test_console_applications.py](../tests/test_console_applications.py), [test_manifest.py](../tests/test_manifest.py), [test_internal.py](../tests/test_internal.py) |
 | Aplicaciones propias | Quien entra ve el nombre de la aplicación, sin KronIAM ni permiso; vuelve a ella al recuperar la contraseña y al salir; solo las marca quien gestiona toda la plataforma | [test_own_applications.py](../tests/test_own_applications.py) |
 | Organizaciones | Grupos, administración delegada, organización elegida en el token y directorio de miembros; ninguna ruta deja ver ni cambiar lo de otra | [test_organizations.py](../tests/test_organizations.py), [test_directory.py](../tests/test_directory.py), [test_crossing.py](../tests/test_crossing.py), [test_isolation.py](../tests/test_isolation.py) |
@@ -64,4 +64,3 @@ La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, 
 - El correo con un proveedor real: las pruebas usan un servidor simulado.
 - La compatibilidad real con Agnara (T6-07).
 - Uso real de la clave de Identity Bridge ([seguridad](08-seguridad.md#clave-comprometida-de-las-referencias)).
-- Productos comparados: solo documentación, sin instalarlos.

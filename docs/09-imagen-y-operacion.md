@@ -30,7 +30,7 @@ Las variables, las órdenes y el manifiesto de una aplicación están en la [ref
 - Hosts admitidos: el de la URL pública. Mientras esta sea local, también `localhost`, `127.0.0.1` y `[::1]`.
 - Antes de inicializar, acceder por otro nombre o IP exige `KRONIAM_PUBLIC_URL`. Un host no permitido recibe 400. Las sondas `/health/*` responden con cualquier host, porque los orquestadores llaman por IP.
 - Nunca `*` en hosts ni orígenes de confianza. CORS: `*` solo en descubrimiento y JWKS, que son públicos; en `token` y `revoke`, el origen exacto de un retorno de un frontend ([ADR-20](06-decisiones.md#adr-20)).
-- `X-Forwarded-*` se descarta salvo que la conexión venga de `KRONIAM_TRUSTED_PROXIES`. `X-Forwarded-Host` se descarta siempre. De `X-Forwarded-For` vale la primera dirección no fiable desde la derecha. Tres referencias confían siempre en `X-Forwarded-Proto`.
+- `X-Forwarded-*` se descarta salvo que la conexión venga de `KRONIAM_TRUSTED_PROXIES`. `X-Forwarded-Host` se descarta siempre. De `X-Forwarded-For` vale la primera dirección no fiable desde la derecha.
 - HTTP solo se admite con URL pública local. Cualquier otra exige `https://`, o el arranque falla con explicación.
 
 ## La imagen
@@ -83,20 +83,12 @@ Necesita `gh`, haber entrado con `docker login` y el almacén de imágenes de co
 
 ### Versiones publicadas
 
-En [Docker Hub](https://hub.docker.com/r/blandskron/kroniam/tags), sin firma ni procedencia. En producción fija siempre un número. `latest` cambia sin aviso y dice la versión del paquete que lleva; el commit exacto está en su etiqueta `org.opencontainers.image.revision`. Las `.devN` son anteriores a la 1.0 y no habrá más.
+En [Docker Hub](https://hub.docker.com/r/blandskron/kroniam/tags), sin firma ni procedencia. En producción fija siempre un número. `latest` cambia sin aviso y dice la versión del paquete que lleva; el commit exacto está en su etiqueta `org.opencontainers.image.revision`. Las `.devN` son anteriores a la 1.0, no se usan y no habrá más.
 
 | Etiqueta | Arquitecturas | Commit |
 |---|---|---|
 | `latest` | `amd64` y `arm64`, con SBOM | El último de `main` publicado |
 | `1.0.0` | `amd64` y `arm64`, con SBOM | `7d62434` |
-| `0.6.0.dev1` | `amd64` y `arm64`, con SBOM | `b3bbfba` |
-| `0.5.0.dev2` | `amd64` y `arm64`, con SBOM | `809e197` |
-| `0.5.0.dev1` | `amd64` y `arm64`, con SBOM | `e10dc1a` |
-| `0.4.0.dev2` | `amd64` y `arm64`, con SBOM | `aff272d` |
-| `0.4.0.dev1` | `amd64` y `arm64`, con SBOM | `d089c40` |
-| `0.3.0.dev1` | `amd64` | `82409c6` |
-| `0.1.0.dev1` | `amd64` | `df85c31` |
-| `0.1.0.dev0` | `amd64` | — |
 
 ## Persistencia
 
@@ -122,7 +114,7 @@ En [Docker Hub](https://hub.docker.com/r/blandskron/kroniam/tags), sin firma ni 
 |---|---|---|
 | Base | SQLite, WAL, transacciones inmediatas | PostgreSQL con versión en soporte |
 | Acceso | `http://localhost:<puerto>` | HTTPS por proxy |
-| Réplicas | 1 | 1 en v1; varias en E8 |
+| Réplicas | 1 | 1; varias, en T8-02 |
 | Comandos | `docker run` o Compose, y el enlace del arranque | Compose con PostgreSQL, secretos y URL pública |
 | Apto para | Probar, desarrollar | Usuarios reales |
 
@@ -206,7 +198,6 @@ Crear usuarios por registro, invitación o proveedor social **nunca** concede ro
 | `kroniam backup verify` | Comprueba contraseña, integridad, versión y que base, claves e identidad se corresponden |
 | `kroniam backup restore` | Solo en un volumen vacío. Borra sesiones, enlaces y tokens, y migra una copia de una versión anterior |
 | PostgreSQL | `pg_dump` del operador y copia de las claves; ambas imprescindibles |
-| Actualizar | Copia, nueva etiqueta, migración, salud |
 | Volver atrás | **Restaurar la copia.** No se prometen migraciones inversas |
 
 - La copia va cifrada con una contraseña de 15 caracteres como mínimo: Argon2id y AES-256-GCM ([sealed.py](../core/sealed.py)). Sin ella no se puede abrir. No la guardes junto a la copia.
@@ -218,7 +209,7 @@ Las órdenes, para SQLite y PostgreSQL, están en la guía [Copiar, restaurar y 
 
 ## Mantenimiento
 
-`kroniam maintenance run` borra sesiones, enlaces, códigos, tokens y contadores de intentos caducados y aplica la conservación de la auditoría, que queda anotada en ella ([maintenance.py](../installation/maintenance.py)). En v1 lo programa el operador (cron del servidor o equivalente); la [guía](guias/auditoria.md) incluye el ejemplo y la consola muestra la última ejecución.
+`kroniam maintenance run` borra sesiones, enlaces, códigos, tokens y contadores de intentos caducados y aplica la conservación de la auditoría, que queda anotada en ella ([maintenance.py](../installation/maintenance.py)). Lo programa el operador, como explica la [guía](guias/auditoria.md#programar-el-mantenimiento).
 
 ## Claves de firma
 

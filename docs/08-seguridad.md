@@ -1,6 +1,6 @@
 # 08. Seguridad y límites de confianza
 
-Los controles descritos están implementados, salvo los marcados E6 a E8; sus pruebas, en [ESTADO](ESTADO.md#hecho).
+Los controles descritos están implementados; sus pruebas, en [ESTADO](ESTADO.md#hecho).
 
 ## Límites de confianza
 
@@ -10,34 +10,33 @@ Los controles descritos están implementados, salvo los marcados E6 a E8; sus pr
 | Proxy inverso | `X-Forwarded-*` **solo** si su IP está en `KRONIAM_TRUSTED_PROXIES` | Cualquier otro origen |
 | Proveedor externo | Su `sub` firmado | Su correo como prueba de identidad local |
 | Aplicación cliente | Sus credenciales, dentro de sus alcances | Que aplique bien los permisos: KronIAM no puede obligarla |
-| Agente | Su credencial y delegación vigente | Lo que diga el modelo o el prompt |
 | Operador del servidor | Control total | — |
 
 La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege frente a una **copia filtrada de la base**, no frente a quien controla la máquina o el volumen.
 
 ## Amenazas principales
 
-| Amenaza | Control | Etapa |
-|---|---|---|
-| Un visitante toma la instalación | Código de instalación y estado atómico | E1 |
-| Fuerza bruta y relleno de credenciales | Límite por cuenta y por IP, sin bloqueo permanente | E1 |
-| Enumeración de cuentas | Mensajes y tiempos equivalentes | E1, E4 |
-| Fijación o robo de sesión | Rotar al entrar y al elevar privilegio; cookie `HttpOnly`, `SameSite=Lax`, y en HTTPS `Secure` con prefijo `__Host-` | E1 |
-| CSRF | Protección de Django en todo formulario y en la API con sesión | E1 |
-| Clickjacking y scripts | `frame-ancestors 'none'`, CSP sin scripts en línea, activos locales | E1 |
-| Dependencia comprometida | Hashes, SBOM, análisis en CI | E1 |
-| Escalada | Regla de delegación y denegación por defecto | E2 |
-| Cruce entre organizaciones | Consultas acotadas y pruebas cruzadas; responder 404, no 403 | E2, E5 |
-| Robo de código OAuth | PKCE S256, retorno exacto, un solo uso | E3 |
-| Confusión de emisor | `iss` en la respuesta | E3 |
-| Robo de token de renovación | Rotación; reutilizar revoca la familia | E3 |
-| Token usado en otra API | Audiencia obligatoria | E3 |
-| Toma de cuenta por correo social | Regla de vinculación | E4 |
-| SSRF por URL configurables | Solo HTTPS, bloqueo de redes privadas, límites de tamaño y tiempo, redirecciones no seguidas | E4 |
+| Amenaza | Control |
+|---|---|
+| Un visitante toma la instalación | Código de instalación y estado atómico |
+| Fuerza bruta y relleno de credenciales | Límite por cuenta y por IP, sin bloqueo permanente |
+| Enumeración de cuentas | Mensajes y tiempos equivalentes |
+| Fijación o robo de sesión | Rotar al entrar y al elevar privilegio; cookie `HttpOnly`, `SameSite=Lax`, y en HTTPS `Secure` con prefijo `__Host-` |
+| CSRF | Protección de Django en todo formulario y en la API con sesión |
+| Clickjacking y scripts | `frame-ancestors 'none'`, CSP sin scripts en línea, activos locales |
+| Dependencia comprometida | Hashes, SBOM, análisis en CI |
+| Escalada | Regla de delegación y denegación por defecto |
+| Cruce entre organizaciones | Consultas acotadas y pruebas cruzadas; responder 404, no 403 |
+| Robo de código OAuth | PKCE S256, retorno exacto, un solo uso |
+| Confusión de emisor | `iss` en la respuesta |
+| Robo de token de renovación | Rotación; reutilizar revoca la familia |
+| Token usado en otra API | Audiencia obligatoria |
+| Toma de cuenta por correo social | Regla de vinculación |
+| SSRF por URL configurables | Solo HTTPS, bloqueo de redes privadas, límites de tamaño y tiempo, redirecciones no seguidas |
 
 ## Decisiones
 
-**Contraseñas.** Argon2id con al menos 19 MiB, 2 iteraciones y paralelismo 1 ([OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)). Mínimo de 15 caracteres mientras la contraseña sea el único factor, al menos 64 admitidos, sin reglas de composición ni caducidad periódica ([NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html)), y lista local de contraseñas comunes. Se usan los parámetros de Django (100 MiB, 2 iteraciones, paralelismo 8): cada comprobación ocupa esa memoria, así que cada proceso hace dos a la vez como mucho ([hashers.py](../accounts/hashers.py)). Consultar un servicio externo de filtraciones será opcional.
+**Contraseñas.** Argon2id con al menos 19 MiB, 2 iteraciones y paralelismo 1 ([OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)). Mínimo de 15 caracteres mientras la contraseña sea el único factor, al menos 64 admitidos, sin reglas de composición ni caducidad periódica ([NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html)), y lista local de contraseñas comunes. Se usan los parámetros de Django (100 MiB, 2 iteraciones, paralelismo 8): cada comprobación ocupa esa memoria, así que cada proceso hace dos a la vez como mucho ([hashers.py](../accounts/hashers.py)).
 
 **Sesiones.** En base de datos. Inactividad: 14 días en la cuenta. La consola y Django Admin piden otra vez la contraseña tras 30 minutos sin usarlos; usar la cuenta no cuenta como uso. Conceder o retirar roles, crear enlaces de contraseña y dar de baja la piden si han pasado 10 minutos desde que se escribió, y después continúan sin repetir la operación ([confirmation.py](../accounts/confirmation.py)). Confirmarla cambia el identificador de la sesión y comparte el límite de intentos del acceso.
 
@@ -45,9 +44,9 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 
 **Suspensión.** Suspender un usuario cierra sus sesiones en la misma transacción, y reactivarlo no las recupera. También revoca sus tokens y renovaciones ([apps.py](../oidc/apps.py)), que tampoco vuelven.
 
-**Intentos de acceso.** Por ventana de 15 minutos: 10 por cuenta y 100 por dirección, que en IPv6 es la red /64 ([services.py](../accounts/services.py)). Acertar limpia la cuenta. Quien conozca un correo puede agotar sus intentos: el propietario lo resuelve con `kroniam recover owner`. No hay retraso creciente entre intentos: estaba previsto y no se implementó.
+**Intentos de acceso.** Por ventana de 15 minutos: 10 por cuenta y 100 por dirección, que en IPv6 es la red /64 ([services.py](../accounts/services.py)). Acertar limpia la cuenta. Quien conozca un correo puede agotar sus intentos: el propietario lo resuelve con `kroniam recover owner`.
 
-**Duraciones iniciales.** Son valores de diseño, por revisar con uso real.
+**Duraciones.** Son valores de diseño, por revisar con uso real.
 
 | Elemento | Duración |
 |---|---|
@@ -66,15 +65,15 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 
 **Renovación.** Se emite con cada código, cambia en cada uso y caduca 30 días después que su último token. Presentar una ya usada revoca toda su familia; de dos renovaciones a la vez vale una. La aplicación la revoca en `/oauth/revoke` (RFC 7009), y retirar el permiso en la cuenta también.
 
-**Salida desde la aplicación.** `/oauth/logout` pregunta siempre antes de cerrar la sesión: un enlace no basta para sacar a nadie. Solo vuelve a un retorno de salida registrado en el cliente, que se identifica con `client_id` o con un ID Token propio, aunque haya caducado o lo firmara una clave que se sigue publicando.
+**Salida desde la aplicación.** `/oauth/logout` pregunta antes de cerrar la sesión: un enlace no basta para sacar a nadie. Solo se omite con una aplicación [propia](06-decisiones.md#adr-25) que envía el ID Token de esa misma persona. Solo vuelve a un retorno de salida registrado en el cliente, que se identifica con `client_id` o con un ID Token propio, aunque haya caducado o lo firmara una clave que se sigue publicando.
 
-**Consentimiento.** Se pide la primera vez y cuando la aplicación quiere más. Nombra la aplicación, su organización, los datos y el destino. Se retira en la cuenta, lo que anula códigos y tokens de esa aplicación, pero no la sesión que ella mantenga.
+**Consentimiento.** Se pide la primera vez y cuando la aplicación quiere más, salvo a las [propias](06-decisiones.md#adr-25), que lo dejan anotado. Nombra la aplicación, su organización, los datos y el destino. Se retira en la cuenta, lo que anula códigos y tokens de esa aplicación, pero no la sesión que ella mantenga.
 
 **Salida del sitio.** Chrome aplica `form-action 'self'` a toda la cadena de redirecciones de un formulario. En vez de relajar la CSP, tras el acceso y el permiso se responde con una página que continúa sola y lleva un enlace ([http.py](../core/http.py)).
 
 **Claves de firma.** RS256, 3072 bits. La nueva se publica antes de firmar y la antigua se conserva hasta que caduque lo firmado. Está en la base, cifrada con la clave maestra ([ADR-17](06-decisiones.md#adr-17)), y `kroniam keys rotate` la cambia sin reiniciar: la nueva firma a las 2 horas, el doble de lo que se puede guardar en caché la lista, y la anterior se publica una hora más. Con `--compromised` la anterior deja de publicarse en el acto ([signing.py](../core/signing.py)).
 
-**Secretos.** Clave maestra en `/data/keys` o montada. Cifrado AES-256-GCM de `cryptography`, con identificador de clave en cada valor y ligado a su campo: copiado a otro, no se descifra ([crypto.py](../core/crypto.py)). De un secreto de cliente solo se guarda el hash, y se ve una vez; son 128 caracteres aleatorios, así que el hash es rápido ([hashers.py](../applications/hashers.py)). De las claves de API, el hash y un prefijo visible. Las claves de API son aleatorias de 256 bits, así que basta un hash rápido; las contraseñas no.
+**Secretos.** Clave maestra en `/data/keys` o montada. Cifrado AES-256-GCM de `cryptography`, con identificador de clave en cada valor y ligado a su campo: copiado a otro, no se descifra ([crypto.py](../core/crypto.py)). De un secreto de cliente solo se guarda el hash, y se ve una vez; son 128 caracteres aleatorios, así que el hash es rápido ([hashers.py](../applications/hashers.py)).
 
 **Configuración con secretos.** El formulario pide la contraseña al abrirlo si hace más de 10 minutos que se escribió, y un envío tardío no devuelve en la página lo que llevaba ([confirmation.py](../accounts/confirmation.py)). La prueba de correo escribe solo a quien la pide, con 10 intentos cada 15 minutos, comprueba el certificado y muestra un motivo propio, nunca la respuesta del servidor ([email.py](../capabilities/email.py)). El propietario puede apuntar a servidores de la red privada: es lo normal en un relé de correo.
 
@@ -116,14 +115,9 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 
 Permitir vinculación automática con un proveedor concreto es una decisión explícita del propietario, con advertencia.
 
-## Interfaces y datos públicos
+## Qué es público
 
-| Público | Requiere autorización |
-|---|---|
-| Descubrimiento, JWKS, metadatos OAuth | API administrativa, con la misma decisión y los mismos 30 minutos que la consola |
-| Guías y documentación de protocolo | Swagger UI, ReDoc y el esquema de la instancia |
-| `/health/live`, `/health/ready` sin detalle | Detalle de estado y versión |
-| Página de acceso | Auditoría, configuración, métricas |
+Sin sesión responden la portada, el acceso, el descubrimiento y las claves, `/health/*` sin detalle, y Swagger UI, ReDoc y el esquema de la API, iguales en todas las instalaciones ([ADR-25](06-decisiones.md#adr-25)). Los datos de la API, la consola, la auditoría y la versión instalada piden autorización. La lista exacta de rutas está en [test_contract.py](../tests/test_contract.py).
 
 ## Clave comprometida de las referencias
 
@@ -135,11 +129,9 @@ Permitir vinculación automática con un proveedor concreto es una decisión exp
 | Uso real | No confirmado; nada en el repositorio lo demuestra |
 
 - Material de ejemplo. No se usará para firmar nada en KronIAM.
-- El contexto de construcción es una lista de permitidos que solo incluye el producto ([imagen](09-imagen-y-operacion.md#contexto-de-construcción)); T1-13 lo comprueba en cada imagen.
+- El contexto de construcción es una lista de permitidos que solo incluye el producto ([imagen](09-imagen-y-operacion.md#contexto-de-construcción)) y se comprueba en cada imagen.
 - Si el propietario confirma que algún despliegue la usó: generar un par nuevo, desplegar la pública nueva junto a la antigua, firmar con la nueva, retirar la antigua al caducar los tokens, invalidar sesiones y registrar la fecha. Borrarla del árbol **no** la revoca.
-
-**Hallazgo adicional:** en este equipo existían, ignorados por Git, otro par de claves en `auth-1/keys/` y una base vacía. Nunca se mostró su contenido. El propietario confirmó que no se usaban y se borraron el 2026-12-20.
 
 ## Antes de publicar una versión
 
-Modelo de amenazas revisado, pruebas de aislamiento verdes, análisis de dependencias sin hallazgos críticos sin tratar y [SECURITY.md](../SECURITY.md) con canal privado. Conviene una revisión externa antes de 1.0; hasta tenerla se dice que **no la ha habido**.
+Modelo de amenazas revisado, pruebas de aislamiento verdes, análisis de dependencias sin hallazgos críticos sin tratar y [SECURITY.md](../SECURITY.md) con canal privado. Hasta que haya una revisión externa (T8-10) se dice que **no la ha habido**.
