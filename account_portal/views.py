@@ -14,13 +14,14 @@ from accounts.sessions import device, open_sessions
 from accounts.views import form_view
 from authorization.catalog import Permission
 from authorization.services import is_allowed
-from capabilities.catalog import GOOGLE
+from capabilities.catalog import PASSKEYS
 from capabilities.email import EMAIL
 from capabilities.services import in_use
 from core.access import session_required
 from core.forms import KronForm
 from oidc.services import grants, revoke_consent
-from social_access.services import linked
+from passkeys.services import domain, owned
+from social_access.services import linkable
 
 
 class NameForm(KronForm):
@@ -66,8 +67,10 @@ def home(request: HttpRequest) -> HttpResponse:
         "second_factor": second_factor.enabled(user),
         "codes_left": second_factor.codes_left(user),
         "has_password": user.has_usable_password(),
-        "google": in_use(GOOGLE),
-        "google_account": linked(user),
+        "providers": linkable(user),
+        "passkeys": owned(user),
+        "can_use_passkeys": in_use(PASSKEYS),
+        "domain": domain(),
     }
     return _render(request, "home", context)
 

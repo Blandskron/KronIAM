@@ -76,6 +76,14 @@ def has_reachable_owner() -> bool:
     return any(can_enter(owner) for owner in owners)
 
 
+def refuse_lockout() -> str:
+    """``before_off`` de toda forma de entrar: se pregunta ya sin ella, en su transacción."""
+    wait_turn()
+    if has_reachable_owner():
+        return ""
+    return "Ningún propietario podría entrar. Fija antes una contraseña para uno."
+
+
 def wait_turn() -> None:
     """Pone en fila los cambios que pueden dejar a alguien sin acceso."""
     Role.objects.select_for_update().get(code=PLATFORM_OWNER)

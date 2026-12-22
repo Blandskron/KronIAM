@@ -1,0 +1,15 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}Entrar con una passkey{% endblock %}
+{% block head %}<script src="{% static 'kroniam/passkey.js' %}" defer></script>{% endblock %}
+{% block content %}
+{% ui "header" title="Entrar con una passkey" lead="Tu dispositivo te pedirá la huella, la cara o el PIN." %}{% endui %}
+{% for error in errors %}{% ui "alert" tone="error" %}<p>{{ error }}</p>{% endui %}{% endfor %}
+<p data-passkey-error role="alert"></p>
+{% ui "post" layout="card" %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {{ form }}
+  <div data-passkey="get" data-options="{{ options }}">{% ui "button" label="Continuar" %}</div>
+{% endui %}
+<p><a href="{% url 'login' %}?next={{ next|urlencode }}">Entrar de otra forma</a></p>
+{% endblock %}

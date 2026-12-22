@@ -32,7 +32,7 @@ Cada módulo es una carpeta en la raíz del repositorio. `config/` los compone: 
 
 | Módulo | Responsabilidad | Puede depender de |
 |---|---|---|
-| `core` | Configuración, reloj, cifrado, claves de firma, límites de intentos, errores, plantilla base y estáticos | — |
+| `core` | Configuración, peticiones salientes protegidas, reloj, cifrado, claves de firma, límites de intentos, errores, plantilla base y estáticos | — |
 | `audit` | Eventos | core |
 | `capabilities` | Centro de configuración y correo SMTP. Quien lo llama comprueba el permiso: está por debajo de `authorization` | core, audit |
 | `accounts` | Usuario, correo, sesiones y segundo factor | core, audit, capabilities |
@@ -40,7 +40,9 @@ Cada módulo es una carpeta en la raíz del repositorio. `config/` los compone: 
 | `authorization` | Permisos, roles, asignaciones, decisión | core, accounts, organizations, audit |
 | `installation` | Estado de instalación, código de arranque, recuperación | todos los anteriores |
 | `email_access` | Recuperar, verificar, registrarse y entrar con lo que llega al correo. Sus tablas están en `accounts` | core, audit, capabilities, accounts, organizations, installation |
-| `social_access` | Entrar, vincular y desvincular con Google. Sus tablas son las de allauth | core, audit, capabilities, accounts, authorization, installation, email_access |
+| `social_access` | Entrar, vincular y desvincular con Google, Microsoft, GitHub y OpenID Connect. Sus tablas son las de allauth | core, audit, capabilities, accounts, authorization, installation, email_access |
+| `passkeys` | Crear, usar y retirar passkeys. Se guardan en la tabla de allauth | core, audit, capabilities, accounts, authorization, installation, email_access |
+| `importing` | `kroniam import-users` y la correspondencia con los identificadores de origen | core, audit, accounts, organizations, authorization, installation, social_access |
 | `applications` | Aplicación, cliente OAuth y qué organizaciones la usan | core, accounts, organizations, authorization, audit |
 | `oidc` | Integración con DOT: autorización, tokens, claims, descubrimiento, consentimiento | core, accounts, organizations, applications, authorization, installation, audit |
 | `machine` (E6) | Cuentas de servicio, agentes, claves de API | applications, authorization |
@@ -62,7 +64,8 @@ Reglas:
 | Python | 3.14 | [Correcciones activas, soporte hasta 2030-10](https://devguide.python.org/versions/); Agnara exige ≥ 3.14 | En uso |
 | Django | 5.2 LTS (5.2.20 al consultar) | [Soporte hasta abril de 2028](https://www.djangoproject.com/download/); [Python 3.14 desde 5.2.8](https://docs.djangoproject.com/en/5.2/faq/install/) | En uso |
 | Proveedor OIDC | django-oauth-toolkit 3.4.2 | [Cambios 3.4](https://raw.githubusercontent.com/django-oauth/django-oauth-toolkit/3.4.2/CHANGELOG.md) | En uso, con `oauthlib` 4.0 y `jwcrypto` 1.6. Lo que se le cambia está en [ADR-03](06-decisiones.md#adr-03) |
-| MFA y Google | django-allauth 65.23.2, sin sus páginas; `qrcode` para el código QR | [MFA](https://docs.allauth.org/en/latest/mfa/introduction.html) | En uso ([ADR-06](06-decisiones.md#adr-06)) |
+| MFA y proveedores | django-allauth 65.23.2, sin sus páginas; `qrcode` para el código QR; `requests` y `urllib3` para salir | [MFA](https://docs.allauth.org/en/latest/mfa/introduction.html) | En uso ([ADR-06](06-decisiones.md#adr-06)) |
+| Passkeys | `fido2` 2.3 | [Biblioteca de Yubico](https://github.com/Yubico/python-fido2) | En uso, directa ([ADR-06](06-decisiones.md#adr-06)) |
 | API | DRF 3.18.3 y drf-spectacular 0.30.0 con *sidecar* | Sin su explorador: sus estáticos no se publican | En uso |
 | Contraseñas | Argon2id (`argon2-cffi` 25.1.0) | OWASP | En uso |
 | Cifrado | `cryptography` 51 (AES-256-GCM) | Biblioteca establecida | En uso |

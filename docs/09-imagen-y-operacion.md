@@ -55,6 +55,7 @@ Cada una admite también la forma `*_FILE`, con la ruta de un archivo montado. D
 | `KRONIAM_SMTP_PORT`, `KRONIAM_SMTP_SECURITY` | `587`, `starttls` | `starttls`, `tls` (puerto 465) o `none`, que no admite contraseña |
 | `KRONIAM_SMTP_USERNAME`, `KRONIAM_SMTP_PASSWORD` | Sin definir | Los dos o ninguno. La contraseña, mejor montada con `_FILE` |
 | `KRONIAM_SMTP_SENDER` | Sin definir | Remitente. Se puede fijar solo |
+| `KRONIAM_PRIVATE_PROVIDERS` | Ninguno | Nombres de proveedores OpenID Connect de tu red privada, separados por comas, como `sso.interno`. Sin `https://` ni puerto. Su certificado debe ser de confianza para el contenedor |
 | `KRONIAM_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` o `ERROR` |
 
 El arranque informa de todos los problemas juntos y no repite los valores.

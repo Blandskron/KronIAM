@@ -58,6 +58,8 @@ class Config:
     internal_host: str | None = None
     # Lo que el despliegue fija del correo: manda sobre la consola.
     smtp: Mapping[str, str] = field(default_factory=dict, repr=False)
+    # Proveedores OpenID Connect de una red privada, por nombre. Los demás deben ser públicos.
+    private_providers: tuple[str, ...] = ()
 
 
 def _read(env: Mapping[str, str], name: str) -> str | None:
@@ -178,6 +180,16 @@ def _trusted_proxies(value: str | None) -> tuple[Network, ...]:
     return tuple(networks)
 
 
+def _private_providers(value: str | None) -> tuple[str, ...]:
+    names = tuple(filter(None, (part.strip().lower() for part in (value or "").split(","))))
+    if not all(HOSTNAME.fullmatch(name) for name in names):
+        raise ValueError(
+            "KRONIAM_PRIVATE_PROVIDERS debe ser una lista de nombres separados por comas, "
+            "sin https:// ni puerto."
+        )
+    return names
+
+
 def _database(value: str | None, data_dir: Path) -> dict[str, Any]:
     if value is None:
         return {
@@ -279,6 +291,7 @@ def load(env: Mapping[str, str]) -> Config:
     master_key = get("KRONIAM_MASTER_KEY", lambda v: v, None)
     secret_key = get("KRONIAM_SECRET_KEY", lambda v: v, None)
     setup_code = get("KRONIAM_SETUP_CODE", lambda v: v, None)
+    private_providers = get("KRONIAM_PRIVATE_PROVIDERS", _private_providers, ())
     mail = _smtp(env, problems)
 
     if profile is Profile.PRODUCTION:
@@ -311,6 +324,7 @@ def load(env: Mapping[str, str]) -> Config:
         internal_url=internal_url,
         internal_host=internal_host,
         smtp=mail,
+        private_providers=private_providers,
     )
 
 

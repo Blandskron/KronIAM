@@ -14,13 +14,13 @@ Cambia el correo por el tuyo y abre el enlace que aparece. Sirve una vez, caduca
 
 ## Un propietario no puede entrar
 
-Si además perdió el segundo factor, o solo entraba con Google:
+Si además perdió el segundo factor, o solo entraba con una passkey u otro proveedor:
 
 ```bash
 docker exec kroniam kroniam auth restore-local --email ana@example.org
 ```
 
-Retira su segundo factor, cierra sus sesiones y da un enlace para fijar contraseña, que caduca en 15 minutos. Si el segundo factor es obligatorio, lo configurará de nuevo al entrar.
+Retira su segundo factor y sus passkeys, cierra sus sesiones y da un enlace para fijar contraseña, que caduca en 15 minutos. Si el segundo factor es obligatorio, lo configurará de nuevo al entrar.
 
 ## No queda ningún propietario activo
 

@@ -8,7 +8,7 @@ Estado: funcionan la consola (Inicio, Aplicaciones, Personas, Organizaciones, Au
 |---|---|---|---|
 | Ruta | `/console/` | `/account/` | `/django-admin/` |
 | Para | Administradores según rol | Cualquier usuario activo | Propietario, como herramienta técnica |
-| Contiene | Aplicaciones, personas, organizaciones, auditoría y sistema | Nombre, contraseña, sesiones y permisos dados a aplicaciones. Segundo factor y cuenta de Google | Diagnóstico: los campos listados en [admin.py](../console/admin.py) |
+| Contiene | Aplicaciones, personas, organizaciones, auditoría y sistema | Nombre, contraseña, sesiones y permisos dados a aplicaciones. Segundo factor, passkeys y cuentas vinculadas | Diagnóstico: los campos listados en [admin.py](../console/admin.py) |
 | Escritura | Por servicios de dominio | Por servicios de dominio | **Ninguna**, para no saltarse reglas ni auditoría |
 
 Un usuario normal que abre `/console/` recibe 404. Cada vista declara su acceso con el mismo decorador que lo comprueba: `public`, `session_required` ([core/access.py](../core/access.py)) o `permission_required` ([authorization/access.py](../authorization/access.py)).
@@ -155,8 +155,8 @@ El ID Token dice cómo entró la persona, para que la aplicación decida ([test_
 
 | Claim | Valor |
 |---|---|
-| `amr` | `pwd` si escribió su contraseña; `otp` y `mfa` si dio el segundo factor. No aparece si entró solo con Google o con un código por correo |
-| `acr` | `"2"` con segundo factor; `"1"` sin él |
+| `amr` | `pwd` si escribió su contraseña; `otp` y `mfa` si dio el segundo factor. `pop` y `mfa` si entró con una passkey. No aparece si entró solo con un proveedor externo o con un código por correo |
+| `acr` | `"2"` con segundo factor o passkey; `"1"` sin él |
 | `auth_time` | Cuándo. Para exigir que sea reciente, `max_age` o `prompt=login` |
 
 `acr_values` en la petición no obliga a nada: la aplicación debe mirar el `acr` que recibe.

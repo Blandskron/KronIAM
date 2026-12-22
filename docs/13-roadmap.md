@@ -25,7 +25,7 @@ flowchart LR
 | E2 | Gestionar personas y roles que se aplican en el servidor | 0.2 | hecho |
 | E3 | Usar KronIAM como inicio de sesión de otra aplicación | 0.3 | hecho |
 | E5, primera parte | Separar organizaciones, delegar su administración y consultar sus miembros | 0.4 | hecho |
-| E4 | Activar correo, Google y MFA desde la consola | 0.5 → 1.0 | 28 pendientes de 71 |
+| E4 | Activar correo, Google y MFA desde la consola | 0.5 → 1.0 | 10 pendientes de 71 |
 | E5, segunda parte | Invitar y fijar políticas por organización | 1.1 | 10 |
 | E6 | Dar identidad a servicios y agentes, y proteger un servidor MCP | 1.2 | 43 |
 | E7 | Delegar en un agente con aprobación humana | 1.3 | 34 |
@@ -42,7 +42,6 @@ Se trabaja por paquetes desde el 2026-12-22, en el orden de la tabla. Sustituyen
 
 | Paquete | Entrega | Tareas | Puntos | Versión al cerrarlo |
 |---|---|---|---|---|
-| D | Otros proveedores, passkeys e importación | T4-07, T4-08, T4-14 | 18 | `0.6.0.dev1` |
 | E | Paso a PostgreSQL, datos propios, verificación visual y cierre | T4-09, T4-10, T9-06, T9-07, T9-08 | 17 | `0.6.0`, después `1.0.0` |
 | — | Prueba con personas; la organiza el propietario y no bloquea lo demás | T1-16 | 1 | — |
 
@@ -58,7 +57,7 @@ Se trabaja por paquetes desde el 2026-12-22, en el orden de la tabla. Sustituyen
 | `0.4.0` | 14 a 17, 22 y 23 | Lo anterior como versión estable, cuando el propietario la autorice |
 | `0.5.0.dev1`, publicada | A | Configurar, probar y activar el correo desde la consola |
 | `0.5.0.dev2`, publicada | B | Recuperar la contraseña, verificar el correo, registrarse y entrar con un código, todo por correo |
-| `0.5.0.dev3`, sin publicar | C | Segundo factor, también obligatorio, entrar con Google y `restore-local` |
+| `0.6.0.dev1`, sin publicar | C y D | Segundo factor, también obligatorio, passkeys, entrar con Google, Microsoft, GitHub u OpenID Connect, `restore-local` e `import-users`. Sustituye a `0.5.0.dev3`, que no se publicó |
 | `0.5.0` | A a C | Correo, recuperación, registro opcional, Google y MFA, cuando el propietario la autorice |
 | `0.6.0` | D y E | Passkeys, otros proveedores, importación de cuentas, exportación y paso a PostgreSQL |
 | `1.0.0` | E | [Condiciones del roadmap](#e4-capacidades-progresivas-y-versión-10) |
@@ -87,18 +86,15 @@ E1 está hecha salvo T1-16. E2, E3 y la primera parte de E5 también lo están; 
 - **Objetivo observable:** desde la consola se activa Google en pasos guiados, con prueba previa; un error de configuración no deja fuera al administrador.
 - **Excluye:** SAML, SCIM, SMS, Facebook, enlaces mágicos.
 - **Depende de:** E3.
-- **Ya hecho:** la prueba de allauth ([ADR-06](06-decisiones.md#adr-06)), el [centro de configuración](04-capacidades-y-configuracion.md#centro-de-configuración) y el correo SMTP con prueba, y lo que depende de él: recuperación, verificación, código y registro abierto ([guía](guias/correo.md)); el segundo factor, Google y la prevención de bloqueo ([guía](guias/acceso.md)).
+- **Ya hecho:** la prueba de allauth ([ADR-06](06-decisiones.md#adr-06)), el [centro de configuración](04-capacidades-y-configuracion.md#centro-de-configuración) y el correo SMTP con prueba, y lo que depende de él: recuperación, verificación, código y registro abierto ([guía](guias/correo.md)); el segundo factor, las passkeys, los proveedores externos y la prevención de bloqueo ([guía](guias/acceso.md)); la importación ([guía](guias/importar.md)).
 - **Riesgos:** cuentas externas de prueba necesarias (se piden al propietario); vinculación insegura (reglas fijas y pruebas).
 - **Credenciales:** cada proveedor se activa en cada instalación con las credenciales que su operador obtiene y entrega a su KronIAM ([ADR-22](06-decisiones.md#adr-22)). Ninguno viene activado ni con credenciales, tampoco de prueba; las pruebas automáticas usan proveedores simulados.
-- **Documentación:** guías de los demás proveedores y migración a PostgreSQL.
+- **Documentación:** migración a PostgreSQL.
 
 | ID | Tarea y resultado | Depende | Componentes | Criterios de aceptación | Est. |
 |---|---|---|---|---|---|
-| T4-07 | GitHub, Microsoft y OIDC genérico | — | social_access | Alcances mínimos; descubrimiento protegido contra SSRF | 5 |
-| T4-08 | Passkeys | — | accounts | Alta y acceso en dos navegadores; aviso si la URL no lo permite | 5 |
 | T4-09 | Paso de SQLite a PostgreSQL | — | operación | Mismos recuentos y `sub`; clientes siguen funcionando; vuelta atrás documentada | 5 |
 | T4-10 | Exportar y anonimizar la propia cuenta | — | account_portal | Exportación completa; auditoría seudonimizada; el último propietario no puede borrarse. Anonimizar revoca sesiones, tokens y permisos dados a aplicaciones; una cuenta no ve ni exporta datos de otra; la retención de la auditoría (`KRONIAM_AUDIT_RETENTION_DAYS`) queda documentada como límite | 5 |
-| T4-14 | Importar identidades desde la terminal | — | accounts, organizations, installation | `kroniam import-users` con un JSONL neutro: personas, organizaciones, membresías y vínculos (emisor, `sub`). Ensayo sin escribir; todo o nada; repetible; informa de cada conflicto y el resultado de cada registro; devuelve la correspondencia de identificadores. Rechaza contraseñas y secretos. Las personas entran pendientes o suspendidas y se activan con un enlace; un correo ya existente es un conflicto, nunca una vinculación; no da de baja a quien falte salvo que se pida | 8 |
 
 **Para llamar 1.0:** E1-E4, E9 y la primera parte de E5 cerradas, conformidad OIDC publicada, actualización 0.3 → 1.0 probada con datos, licencia y `SECURITY.md`, y estado de la revisión externa declarado.
 
@@ -159,14 +155,14 @@ Solo quedan las invitaciones y las políticas:
 |---|---|---|---|---|
 | T8-01 | Prueba de carga y límites publicados | — | Método y equipo descritos; decide sobre ADR-11 | 5 |
 | T8-02 | Varias réplicas | T8-01 | Sesiones, límites y claves coherentes; actualización sin corte | 8 |
-| T8-04 | SSO OIDC por organización con dominio verificado | T5-05, T4-07 | Un proveedor no puede afirmar correos de otro dominio | 8 |
+| T8-04 | SSO OIDC por organización con dominio verificado | T5-05 | Un proveedor no puede afirmar correos de otro dominio | 8 |
 | T8-05 | SCIM | — | Alta y baja con dos proveedores; freno ante bajas masivas | 8 |
 | T8-06 | SAML como cliente | T8-04 | Primero, evaluación de biblioteca mantenida y tamaño de imagen | 8 |
 | T8-07 | Webhooks firmados | — | Reintentos, firma, protección SSRF y de repetición | 8 |
 | T8-08 | Métricas y trazas | T8-01 | Sin datos personales; acceso protegido | 3 |
 | T8-09 | Decisión por relación con motor externo | — | Interfaz probada con OpenFGA o Cerbos; si falla, deniega | 8 |
 | T8-10 | Preparar revisión externa de seguridad | — | Alcance, modelo de amenazas e informe público de resultados | 5 |
-| T8-11 | Facebook, enlace mágico y API de correo | T4-07 | Una guía y una prueba por capacidad | 5 |
+| T8-11 | Facebook, enlace mágico y API de correo | — | Una guía y una prueba por capacidad | 5 |
 | T8-12 | Pasar a Django 6.2 LTS | — | Suite completa y actualización con datos; **antes de abril de 2028**, aunque el resto de E8 espere | 8 |
 
 ## E9. Evolución visual

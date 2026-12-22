@@ -7,7 +7,8 @@
   {{ form }}
   {% ui "button" label="Entrar" %}
 {% endui %}
-{% if google %}{% url 'google-login' as google_login %}{% ui "post" action=google_login %}<input type="hidden" name="next" value="{{ next }}">{% ui "button" label="Entrar con Google" variant="secondary" %}{% endui %}{% endif %}
+{% if passkeys %}<p><a href="{% url 'passkey-login' %}?next={{ next|urlencode }}">Entrar con una passkey</a></p>{% endif %}
+{% for code, name in providers %}{% url 'external-login' code as external_login %}{% ui "post" action=external_login %}<input type="hidden" name="next" value="{{ next }}">{% ui "button" label="Entrar con "|add:name variant="secondary" %}{% endui %}{% endfor %}
 {% if login_code %}<p><a href="{% url 'login-code' %}{% if next != "/" %}?next={{ next|urlencode:"" }}{% endif %}">Entrar con un código por correo</a></p>{% endif %}
 {% if recovery %}<p><a href="{% url 'recover' %}">He olvidado la contraseña</a></p>{% endif %}
 {% if signup %}<p><a href="{% url 'signup' %}">Crear una cuenta</a></p>{% endif %}

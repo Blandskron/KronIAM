@@ -5,6 +5,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts import services
 from accounts.forms import CodeForm, LoginForm, NewPasswordForm
+from accounts.reach import available_providers
 from accounts.second_factor import WrongCodeError, codes_left
 from accounts.services import (
     PENDING,
@@ -14,7 +15,7 @@ from accounts.services import (
     TooManyLoginsError,
     logged_in,
 )
-from capabilities.catalog import GOOGLE, LOGIN_CODE, RECOVERY, SIGNUP
+from capabilities.catalog import LOGIN_CODE, PASSKEYS, RECOVERY, SIGNUP
 from capabilities.services import in_use
 from core.access import public
 from core.http import after_form, local_path
@@ -46,7 +47,8 @@ def login(request: HttpRequest) -> HttpResponse:
         "recovery": in_use(RECOVERY),
         "signup": in_use(SIGNUP),
         "login_code": in_use(LOGIN_CODE),
-        "google": in_use(GOOGLE),
+        "providers": available_providers(),
+        "passkeys": in_use(PASSKEYS),
     }
     response = render(request, "accounts/login.html", context, status=status)
     if retry_after:

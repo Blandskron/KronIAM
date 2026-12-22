@@ -24,6 +24,7 @@ from accounts.attempts import spend_attempt as spend_attempt
 from accounts.models import LoginCode, PasswordLink, RecoveryLink, User
 from accounts.sessions import (
     AUTHENTICATED_AT,
+    PASSKEY,
     SECOND_FACTOR,
     WITHOUT_PASSWORD,
     close_sessions,
@@ -87,7 +88,8 @@ def enter(request: HttpRequest, user: User, via: str = "") -> None:
 
     Toda forma de entrar pasa por aquí. ``via`` dice cuál, si no fue la contraseña.
     """
-    if not second_factor.enabled(user):
+    if via == PASSKEY or not second_factor.enabled(user):
+        # Una passkey ya son dos: el dispositivo, y la huella o el PIN.
         _start_session(request, user, via)
         return
     request.session.cycle_key()
@@ -143,19 +145,27 @@ def _check_second_factor(user: User, code: str, action: str, actor: Actor) -> st
 def _start_session(request: HttpRequest, user: User, via: str, factor: str = "") -> None:
     """Con un identificador nuevo."""
     auth.login(request, user)
-    _mark(request, without_password=bool(via), factor=bool(factor))
+    passkey = via == PASSKEY
+    _mark(
+        request,
+        without_password=bool(via) and not passkey,
+        factor=bool(factor) or passkey,
+        passkey=passkey,
+    )
     metadata = {"via": via} if via else {}
     if factor:
         metadata["second_factor"] = factor
     record("session.started", actor=Actor.user(user.pk), subject_id=user.pk, metadata=metadata)
 
 
-def _mark(request: HttpRequest, *, without_password: bool, factor: bool) -> None:
+def _mark(request: HttpRequest, *, without_password: bool, factor: bool, passkey: bool) -> None:
     """Después de ``auth.login``, que los olvida."""
     if without_password:
         request.session[WITHOUT_PASSWORD] = True
     if factor:
         request.session[SECOND_FACTOR] = True
+    if passkey:
+        request.session[PASSKEY] = True
 
 
 @transaction.atomic
@@ -175,11 +185,12 @@ def confirm_password(request: HttpRequest, password: str, code: str = "") -> Non
     factor = second_factor.enabled(user)
     if factor:
         _check_second_factor(user, code, "session.confirmed", Actor.user(user.pk))
+    passkey = request.session.get(PASSKEY, False)
     with transaction.atomic():
         # Django no lo cambia si vuelve a entrar la misma persona.
         request.session.cycle_key()
         auth.login(request, user)
-        _mark(request, without_password=False, factor=factor)
+        _mark(request, without_password=False, factor=factor or passkey, passkey=passkey)
         record("session.confirmed", actor=Actor.user(user.pk), subject_id=user.pk)
 
 
@@ -188,13 +199,14 @@ def change_password(request: HttpRequest, current: str, new: str) -> None:
     user = _check_own_password(request, current, "password.changed")
     validate_password(new, user)
     kept = request.session.get(SECOND_FACTOR, False), request.session.get(AUTHENTICATED_AT, 0)
+    passkey = request.session.get(PASSKEY, False)
     with transaction.atomic():
         user.set_password(new)
         user.save(update_fields=["password"])
         forget_links(user)
         close_sessions(user)
         auth.login(request, user)
-        _mark(request, without_password=False, factor=kept[0])
+        _mark(request, without_password=False, factor=kept[0], passkey=passkey)
         if kept[0]:
             # No se ha vuelto a dar el segundo factor: la hora sigue siendo la de entonces.
             request.session[AUTHENTICATED_AT] = kept[1]

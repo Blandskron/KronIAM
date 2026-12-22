@@ -10,6 +10,7 @@
     <tr><th scope="row">Último acceso</th><td>{% if person.last_login %}{{ person.last_login|date:"Y-m-d H:i" }} UTC{% else %}Nunca{% endif %}</td></tr>
     <tr><th scope="row">Sesiones abiertas</th><td>{{ sessions }}</td></tr>
     <tr><th scope="row">Segundo factor</th><td>{% if second_factor %}Activo{% else %}Sin activar{% endif %}</td></tr>
+    {% if passkeys %}<tr><th scope="row">Passkeys</th><td>{{ passkeys }}</td></tr>{% endif %}
     {% if providers %}<tr><th scope="row">Entra también con</th><td>{{ providers|join:", " }}</td></tr>{% endif %}
     <tr><th scope="row">Identificador</th><td>{{ person.pk }}</td></tr>
   </tbody>
@@ -42,7 +43,7 @@
     {% if sessions and not is_self %}{% ui "post" action=close %}{% ui "button" label="Cerrar sus sesiones" variant="secondary" %}{% endui %}{% endif %}
     {% if not is_self %}{% ui "post" action=suspend %}{% ui "button" label="Suspender" variant="secondary" %}{% endui %}{% endif %}
     {% endif %}
-    {% if second_factor and not is_self %}{% ui "post" action=remove_factor %}{% ui "button" label="Retirar su segundo factor" variant="secondary" %}{% endui %}{% endif %}
+    {% if second_factor or passkeys %}{% if not is_self %}{% ui "post" action=remove_factor %}{% ui "button" label="Retirar su segundo factor" variant="secondary" %}{% endui %}{% endif %}{% endif %}
     {% if not is_self %}<a class="app-danger" href="{% url 'person-delete' person.pk %}">Dar de baja</a>{% endif %}
   {% endui %}
 {% endui %}

@@ -5,10 +5,10 @@
 ## Dónde estamos
 
 - **Producto:** proveedor OpenID Connect autohospedable, con consola, cuenta personal, organizaciones, grupos, auditoría y API de solo lectura. E1, E2, E3 y la primera parte de E5 están hechas, salvo la prueba con personas (T1-16).
-- **Versión:** `0.5.0.dev2`. Las publicadas están en [imagen](09-imagen-y-operacion.md#versiones-publicadas).
-- **Sin publicar:** el paquete C, con segundo factor, Google y prevención de bloqueo.
-- **Siguiente:** el **paquete D**, otros proveedores, passkeys e importación ([roadmap](13-roadmap.md#paquetes-hasta-la-versión-10)).
-- **Del propietario:** T1-16, que necesita a 3 personas, y las decisiones P-02 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). Comprobar Google con el real necesita un proyecto de Google Cloud del propietario.
+- **Versión:** `0.6.0.dev1`. Las publicadas están en [imagen](09-imagen-y-operacion.md#versiones-publicadas).
+- **Sin publicar:** los paquetes C y D: segundo factor, passkeys, proveedores externos, prevención de bloqueo e importación.
+- **Siguiente:** el **paquete E**, paso a PostgreSQL, datos propios, verificación visual y cierre ([roadmap](13-roadmap.md#paquetes-hasta-la-versión-10)).
+- **Del propietario:** T1-16, que necesita a 3 personas, y las decisiones P-02 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). Comprobar los proveedores reales necesita una aplicación del propietario en Google, Microsoft y GitHub.
 
 ## Cómo retomar
 
@@ -40,7 +40,10 @@ La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, 
 | Capacidades y correo | Siete estados calculados, prueba antes de activar, vuelta a lo último que funcionó, dependencias, secretos cifrados y precedencia del despliegue; SMTP con STARTTLS o TLS y prueba a quien la pide | [test_capabilities.py](../tests/test_capabilities.py), [test_browser.py](../tests/test_browser.py) |
 | Acceso por correo | Recuperación, verificación, registro abierto y código; misma respuesta y mismo trabajo haya o no cuenta, un solo uso también a la vez, límites por dirección, cliente e instancia; desactivado no existe | [test_email_access.py](../tests/test_email_access.py), [test_browser.py](../tests/test_browser.py) |
 | Segundo factor y bloqueo | TOTP y códigos de recuperación de un solo uso, también en procesos simultáneos; obligatorio sin dejar fuera a nadie; `amr` y `acr` en el ID Token; perderlo revoca sesiones y tokens; siempre queda un propietario que puede entrar; `auth restore-local` | [test_second_factor.py](../tests/test_second_factor.py), [test_browser.py](../tests/test_browser.py) |
-| Google | Asistente con prueba que no crea nada; se identifica por `sub` y un correo que coincide nunca vincula; cuenta nueva solo con registro abierto | [test_social_access.py](../tests/test_social_access.py) |
+| Proveedores externos | Google, Microsoft, GitHub y OpenID Connect: asistente con prueba que no crea nada; se identifica por emisor y `sub`, y un correo que coincide nunca vincula; cuenta nueva solo con registro abierto y un correo del que responda el proveedor | [test_social_access.py](../tests/test_social_access.py), [test_providers.py](../tests/test_providers.py) |
+| Peticiones salientes | Descubrimiento solo por HTTPS y a direcciones públicas, también si cambia el DNS; las privadas, por nombre desde el despliegue | [test_outbound.py](../tests/test_outbound.py) |
+| Passkeys | Crear, entrar y retirar, con verificación de la persona y contador; valen por dos factores; aviso si la URL no lo permite. Recorrido en Chrome y Edge con su dispositivo virtual | [test_passkeys.py](../tests/test_passkeys.py), [test_browser.py](../tests/test_browser.py) |
+| Importación | `import-users`: ensayo, todo o nada, repetible, conflictos juntos y correspondencia de identificadores | [test_importing.py](../tests/test_importing.py) |
 | Imagen y producción | Sin privilegios y de solo lectura; SBOM y vulnerabilidades; Compose con PostgreSQL y TLS; publicación de lo que probó la CI | [test_image.py](../tests/test_image.py), [test_production.py](../tests/test_production.py), [test_publish.py](../tests/test_publish.py) |
 | Interfaz | Recorridos en Chrome solo con teclado y sin errores de axe; firma de marca, todas las pantallas con las piezas, un solo tema también en Django Admin y Swagger UI, navegación según permisos y confirmación de lo irreversible; copia de KDS repetible | [test_browser.py](../tests/test_browser.py), [test_console.py](../tests/test_console.py), [test_pieces.py](../tests/test_pieces.py), [test_update_kds.py](../tests/test_update_kds.py) |
 
@@ -50,7 +53,8 @@ La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, 
 - La interfaz con un lector de pantalla y en Firefox o Safari (T9-06).
 - La latencia de la introspección de extremo a extremo, con red y TLS.
 - La salida pedida con `POST`: hoy solo se admite `GET`. El plan básico de conformidad no la prueba.
-- Google real: las pruebas usan uno simulado.
+- Google, Microsoft y GitHub reales: las pruebas los simulan.
+- Passkeys con un dispositivo físico, y en Firefox o Safari: Chrome y Edge comparten motor.
 - El correo con un proveedor real: las pruebas usan un servidor simulado.
 - La compatibilidad real con Agnara (T6-07).
 - Uso real de la clave de Identity Bridge ([seguridad](08-seguridad.md#clave-comprometida-de-las-referencias)).

@@ -20,6 +20,8 @@ AUTHENTICATED_AT = "authenticated_at"
 WITHOUT_PASSWORD = "without_password"  # noqa: S105
 # Además se dio un segundo factor.
 SECOND_FACTOR = "second_factor"
+# Se entró con una passkey, que vale por los dos factores. También es su nombre en la auditoría.
+PASSKEY = "passkey"
 
 # El orden importa: Edge y Opera también dicen ser Chrome, y todos, Safari.
 BROWSERS = {
@@ -47,6 +49,7 @@ def register(sender: Any, request: HttpRequest, user: User, **kwargs: Any) -> No
     session[AUTHENTICATED_AT] = int(time.time())
     session.pop(WITHOUT_PASSWORD, None)
     session.pop(SECOND_FACTOR, None)
+    session.pop(PASSKEY, None)
     if session.session_key is None:
         session.create()
     key = session.session_key
@@ -62,6 +65,8 @@ def register(sender: Any, request: HttpRequest, user: User, **kwargs: Any) -> No
 
 def methods(session: SessionBase) -> list[str]:
     """Cómo se entró, con los nombres de RFC 8176. Lo que no tiene nombre allí no se dice."""
+    if session.get(PASSKEY):
+        return ["pop", "mfa"]
     found = [] if session.get(WITHOUT_PASSWORD) else ["pwd"]
     return [*found, "otp", "mfa"] if session.get(SECOND_FACTOR) else found
 

@@ -53,6 +53,8 @@ INSTALLED_APPS = [
     "installation",
     "email_access",
     "social_access",
+    "passkeys",
+    "importing",
     "console",
     # Detrás de console, que sustituye alguna plantilla. Sin autodescubrimiento.
     "django.contrib.admin.apps.SimpleAdminConfig",
@@ -144,6 +146,7 @@ MFA_ADAPTER = "accounts.allauth.SecondFactorAdapter"
 MFA_TOTP_TOLERANCE = 1
 # Un correo que coincide nunca vincula ni deja entrar.
 SOCIALACCOUNT_EMAIL_AUTHENTICATION = False
+SOCIALACCOUNT_ADAPTER = "social_access.adapter.SocialAccessAdapter"
 
 AUTH_PASSWORD_VALIDATORS = [
     {

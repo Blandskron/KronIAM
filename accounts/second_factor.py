@@ -24,7 +24,7 @@ from django.http import HttpRequest
 from accounts.allauth import SecondFactorAdapter
 from accounts.attempts import AccessError, logged_in, spend_attempt
 from accounts.models import TotpUse, User
-from accounts.sessions import SECOND_FACTOR, close_sessions, open_sessions
+from accounts.sessions import PASSKEY, SECOND_FACTOR, close_sessions, open_sessions
 from accounts.signals import access_reset
 from audit.services import Actor, record
 from capabilities import mail
@@ -118,7 +118,7 @@ def enroll(request: HttpRequest, code: str) -> list[str]:
     with transaction.atomic():
         # En fila: dos pestañas a la vez no activan dos secretos.
         User.objects.select_for_update().get(pk=user.pk)
-        clear(user)
+        _forget(user)
         TOTP.activate(user, secret)
         TotpUse.objects.create(user=user, counter=counter)
         codes = _new_codes(user)
@@ -146,8 +146,9 @@ def renew_codes(request: HttpRequest) -> list[str]:
 def disable(request: HttpRequest) -> None:
     """Lo retira su dueño, que acaba de demostrar que lo tiene."""
     user = logged_in(request)
-    if clear(user):
-        request.session.pop(SECOND_FACTOR, None)
+    if _forget(user):
+        if not request.session.get(PASSKEY):
+            request.session.pop(SECOND_FACTOR, None)
         record("second_factor.removed", actor=Actor.user(user.pk), subject_id=user.pk)
         _warn(user)
 
@@ -157,9 +158,13 @@ def disable(request: HttpRequest) -> None:
 
 @transaction.atomic
 def withdraw(user: User, actor: Actor) -> bool:
-    """Quien lo perdió vuelve a entrar sin él. Todo lo abierto se cierra: pudo ser un robo."""
-    if not clear(user):
+    """Quien lo perdió vuelve a entrar sin él, y sin sus passkeys.
+
+    Todo lo abierto se cierra: pudo ser un robo.
+    """
+    if not protected(user):
         return False
+    clear(user)
     close_sessions(user)
     access_reset.send(User, user=user)
     record("second_factor.removed", actor=actor, subject_id=user.pk)
@@ -167,10 +172,22 @@ def withdraw(user: User, actor: Actor) -> bool:
     return True
 
 
+def protected(user: User) -> bool:
+    """Tiene segundo factor o alguna passkey."""
+    return bool(Authenticator.objects.filter(user=user).exists())
+
+
 def clear(user: User) -> bool:
-    """Borra todo rastro. Devuelve si había algo."""
-    TotpUse.objects.filter(user=user).delete()
+    """Borra todo rastro, también las passkeys. Devuelve si había algo."""
+    _forget(user)
     return bool(Authenticator.objects.filter(user=user).delete()[0])
+
+
+def _forget(user: User) -> bool:
+    """Solo la aplicación y sus códigos de recuperación."""
+    TotpUse.objects.filter(user=user).delete()
+    found = Authenticator.objects.filter(user=user, type__in=(Type.TOTP, Type.RECOVERY_CODES))
+    return bool(found.delete()[0])
 
 
 def _new_codes(user: User) -> list[str]:
@@ -180,7 +197,8 @@ def _new_codes(user: User) -> list[str]:
 
 def _warn(user: User) -> None:
     text = (
-        "Tu cuenta ya no pide un segundo factor para entrar.\n\n"
+        "Tu cuenta ya no pide un segundo factor para entrar. Si te lo ha retirado quien "
+        "administra KronIAM, tus passkeys tampoco sirven ya.\n\n"
         "Si no lo esperabas, cambia la contraseña y avisa a quien administra KronIAM.\n"
     )
     send = partial(mail.send, user.email, "Segundo factor retirado", text)

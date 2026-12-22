@@ -18,7 +18,7 @@ from accounts import second_factor
 from accounts.confirmation import recent_password_required
 from accounts.forms import EmailField
 from accounts.models import User
-from accounts.reach import providers
+from accounts.reach import passkeys, provider_name, providers
 from accounts.sessions import open_sessions
 from accounts.views import form_view
 from authorization import people
@@ -27,7 +27,6 @@ from authorization.catalog import SYSTEM_ROLES, Permission
 from authorization.models import Scope
 from authorization.people import PeopleError
 from authorization.services import is_allowed
-from capabilities.catalog import CATALOG
 from console.confirm import ask
 from core.forms import KronForm
 from installation.services import public_url
@@ -104,7 +103,8 @@ def detail(request: HttpRequest, person_id: UUID) -> HttpResponse:
         "is_self": actor.pk == person.pk,
         "sessions": open_sessions(person).count(),
         "second_factor": second_factor.enabled(person),
-        "providers": [CATALOG[code].name for code in providers(person) if code in CATALOG],
+        "passkeys": passkeys(person),
+        "providers": [provider_name(code) for code in providers(person)],
     }
     return render(request, "console/people/detail.html", context)
 
@@ -142,8 +142,9 @@ def remove_second_factor(request: HttpRequest, person_id: UUID) -> HttpResponse:
     question = ask(
         request,
         "Retirar el segundo factor",
-        f"{person.email} podrá entrar solo con su contraseña, y se cerrará todo lo que tenga "
-        "abierto. Comprueba antes, por otro medio, que te lo pide esa persona.",
+        f"{person.email} podrá entrar solo con su contraseña, sus passkeys dejarán de servir y "
+        "se cerrará todo lo que tenga abierto. Comprueba antes, por otro medio, que te lo pide "
+        "esa persona.",
         "Retirar",
         reverse("person", args=[person.pk]),
     )

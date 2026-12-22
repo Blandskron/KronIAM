@@ -1,0 +1,13 @@
+{% extends "account_portal/base.html" %}
+{% load static %}
+{% block title %}Crear una passkey{% endblock %}
+{% block head %}{{ block.super }}<script src="{% static 'kroniam/passkey.js' %}" defer></script>{% endblock %}
+{% block content %}
+{% ui "header" title="Crear una passkey" lead="Entrarás con la huella, la cara o el PIN de este dispositivo, o con una llave de seguridad." %}{% endui %}
+{% for error in errors %}{% ui "alert" tone="error" %}<p>{{ error }}</p>{% endui %}{% endfor %}
+<p data-passkey-error role="alert"></p>
+{% ui "post" layout="card" %}
+  {{ form }}
+  <div data-passkey="create" data-options="{{ options }}">{% ui "button" label="Crear passkey" %}</div>
+{% endui %}
+{% endblock %}

@@ -84,6 +84,7 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 | ¿Deja entrar a quien está suspendido? | No | — |
 | ¿Audita? | No: con un vínculo abre sesión, que se registra, pero sin evento | Todo acceso pasa por `accounts.services.enter`, que además pide el segundo factor |
 
+- **Passkeys (T4-08):** se guardan en su modelo, pero el protocolo se habla directamente con `fido2`. Su adaptador toma el dominio de la petición; aquí sale de la URL pública, con el origen exacto, verificación de la persona obligatoria y contador comprobado.
 - **Trae:** `requests`, `pyjwt`, `fido2` y `qrcode`.
 - **Al actualizar allauth:** se usan piezas de sus módulos `internal`, que pueden cambiar sin aviso. La versión va fijada y las pruebas de segundo factor y Google las recorren.
 

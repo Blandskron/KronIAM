@@ -49,7 +49,8 @@ class Capability:
     # ``None`` si no habla con nadie: le basta con que funcione aquello de lo que depende.
     check: Callable[[Values, str], None] | None = None
     # O una prueba que hace la persona en otro sitio: devuelve la dirección a la que ir con la
-    # revisión que se prueba. Al volver, su módulo llama a ``services.finish_trial``.
+    # revisión que se prueba, o ``CheckError``. Al volver, su módulo llama a
+    # ``services.finish_trial``.
     trial: Callable[[HttpRequest, UUID, Values], str] | None = None
     # Qué hará la prueba, para decirlo antes.
     trial_help: str = ""
@@ -65,7 +66,6 @@ class Capability:
     requires: tuple[str, ...] = ()
     # Lo que falta fuera de la capacidad, por ejemplo la dirección pública.
     missing: Callable[[], tuple[str, ...]] = tuple
-
     # Lo que hay que copiar en el otro servicio: nombre y valor.
     given: Callable[[], tuple[tuple[str, str], ...]] = tuple
     # Por qué no se puede desactivar, preguntado cuando ya no se usa y antes de confirmarlo.

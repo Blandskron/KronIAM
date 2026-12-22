@@ -14,9 +14,10 @@ from django.http import HttpRequest, HttpResponse, HttpResponseBase
 from django.shortcuts import render
 
 from accounts import second_factor, services
+from accounts.reach import passkeys
 from accounts.services import AccessError, TooManyLoginsError
 from accounts.sessions import AUTHENTICATED_AT, WITHOUT_PASSWORD
-from capabilities.catalog import RECOVERY
+from capabilities.catalog import PASSKEYS, RECOVERY
 from capabilities.services import in_use
 from core.access import View, ask_to_log_in
 from core.forms import KronForm
@@ -123,7 +124,14 @@ def confirm(request: HttpRequest, then: str | None = None) -> HttpResponse | Non
     user = services.logged_in(request)
     if not user.has_usable_password():
         # Entró con un proveedor externo: no hay nada que escribir.
-        return render(request, "accounts/no_password.html", {"recovery": in_use(RECOVERY)})
+        return render(
+            request,
+            "accounts/no_password.html",
+            {
+                "recovery": in_use(RECOVERY),
+                "passkeys": in_use(PASSKEYS) and passkeys(user) > 0,
+            },
+        )
     form = ConfirmForm(
         request.POST if PASSWORD_FIELD in request.POST else None,
         second_factor=second_factor.enabled(user),

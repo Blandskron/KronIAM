@@ -6,6 +6,6 @@ class SocialAccessConfig(AppConfig):
 
     def ready(self) -> None:
         from capabilities.catalog import register
-        from social_access.capabilities import GOOGLE
+        from social_access.capabilities import CAPABILITIES
 
-        register(GOOGLE)
+        register(*CAPABILITIES)

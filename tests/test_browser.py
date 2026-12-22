@@ -1,5 +1,6 @@
 """Recorrido completo en Chrome, contra un servidor real y solo con teclado."""
 
+import os
 import re
 import time
 from pathlib import Path
@@ -9,7 +10,7 @@ import pytest
 from authenticator import code as totp
 from axe_playwright_python.sync_playwright import Axe  # type: ignore[import-untyped]
 from kroniam_test_settings import TEST_DB
-from playwright.sync_api import Browser, Page, Route, expect
+from playwright.sync_api import Browser, Error, Page, Playwright, Route, expect
 from relying import REGISTER, VERIFIER, challenge
 from running import free_port, kroniam, migrate, server
 from smtp_box import mailbox, read
@@ -795,7 +796,7 @@ def test_second_factor_and_google_with_the_keyboard(chrome: Browser, tmp_path: P
         tab_to(page, "Añadir")
         page.keyboard.press("Enter")
         page.wait_for_url("**/google/configure/")
-        expect(page.get_by_text(f"{origin}/login/google/callback/")).to_be_visible()
+        expect(page.get_by_text(f"{origin}/login/with/google/callback/")).to_be_visible()
         assert_accessible(page, tmp_path)
         fill(page, client_id="1-a.apps.googleusercontent.com", client_secret="GOCSPX-prueba")  # noqa: S106
         page.keyboard.press("Enter")
@@ -811,7 +812,7 @@ def test_second_factor_and_google_with_the_keyboard(chrome: Browser, tmp_path: P
         assert address.startswith("https://accounts.google.com/o/oauth2/v2/auth?")
         # Vuelve como si la persona cancelara allí.
         back = {"state": parse_qs(urlsplit(address).query)["state"][0], "error": "access_denied"}
-        page.goto(f"{origin}/login/google/callback/?{urlencode(back)}")
+        page.goto(f"{origin}/login/with/google/callback/?{urlencode(back)}")
         expect(page.get_by_text("La prueba falla: No se completó").first).to_be_visible()
         assert_accessible(page, tmp_path)
 
@@ -826,3 +827,91 @@ def test_second_factor_and_google_with_the_keyboard(chrome: Browser, tmp_path: P
         expect(page.get_by_text("Te quedan 9.")).to_be_visible()
         assert_accessible(page, tmp_path)
     assert not problems, problems
+
+
+@pytest.mark.parametrize("channel", ["chrome", "msedge"])
+def test_passkeys_with_the_keyboard(playwright: Playwright, channel: str, tmp_path: Path) -> None:
+    """Crear una y entrar con ella, con el dispositivo virtual de cada navegador."""
+    port = free_port()
+    origin = f"http://localhost:{port}"
+    data = {"KRONIAM_DATA_DIR": str(tmp_path), "KRONIAM_PUBLIC_URL": origin}
+    secret_file = tmp_path / "password"
+    secret_file.write_text(PASSWORD, encoding="utf-8")
+    assert migrate(**data).returncode == 0
+    created = kroniam(
+        *("create-owner", "--email", "ana@x.org", "--password-file", str(secret_file)), **data
+    )
+    assert created.returncode == 0, created.stderr
+
+    with server(tmp_path / "log", TEST_PORT=str(port), **data):
+        try:
+            browser = playwright.chromium.launch(channel=channel)
+        except Error:
+            if os.environ.get("CI") and channel == "chrome":
+                raise
+            pytest.skip(f"No está {channel}")
+        page = browser.new_page(reduced_motion="reduce")
+        problems = watch(page, origin)
+        title = page.get_by_role("heading", level=1)
+        devtools = page.context.new_cdp_session(page)
+        devtools.send("WebAuthn.enable")
+        device = devtools.send(
+            "WebAuthn.addVirtualAuthenticator",
+            {
+                "options": {
+                    "protocol": "ctap2",
+                    "transport": "internal",
+                    "hasResidentKey": True,
+                    "hasUserVerification": True,
+                    "isUserVerified": True,
+                    "automaticPresenceSimulation": True,
+                }
+            },
+        )["authenticatorId"]
+
+        page.goto(f"{origin}/console/capabilities/passkeys/")
+        fill(page, email="ana@x.org", password=PASSWORD)
+        page.keyboard.press("Enter")
+        for step, after in (("Añadir", "Activar"), ("Activar", "Desactivar")):
+            expect(page.get_by_role("button", name=step, exact=True)).to_be_visible()
+            tab_to(page, step)
+            page.keyboard.press("Enter")
+            expect(page.get_by_role("button", name=after, exact=True)).to_be_visible()
+            page.goto(f"{origin}/console/capabilities/passkeys/")
+        page.goto(f"{origin}/account/")
+        assert_accessible(page, tmp_path)
+        tab_to(page, "Crear una passkey")
+        page.keyboard.press("Enter")
+        expect(title).to_have_text("Crear una passkey")
+        assert_accessible(page, tmp_path)
+        fill(page, name="Portátil")
+        page.keyboard.press("Enter")
+        expect(page.get_by_text("Passkey creada")).to_be_visible()
+        assert_accessible(page, tmp_path)
+
+        # El mismo dispositivo no crea otra: lo dice el navegador.
+        page.goto(f"{origin}/account/passkeys/")
+        fill(page, name="Otra vez")
+        page.keyboard.press("Enter")
+        expect(page.get_by_text("ya tiene una passkey")).to_be_visible()
+
+        page.context.clear_cookies()
+        page.goto(f"{origin}/account/")
+        tab_to(page, "Entrar con una passkey")
+        page.keyboard.press("Enter")
+        expect(title).to_have_text("Entrar con una passkey")
+        assert_accessible(page, tmp_path)
+        # Quien no pasa la huella o el PIN no entra.
+        verified = {"authenticatorId": device, "isUserVerified": False}
+        devtools.send("WebAuthn.setUserVerified", verified)
+        tab_to(page, "Continuar")
+        page.keyboard.press("Enter")
+        expect(page.get_by_text("No se ha completado")).to_be_visible()
+        assert_accessible(page, tmp_path)
+        devtools.send("WebAuthn.setUserVerified", verified | {"isUserVerified": True})
+        tab_to(page, "Continuar")
+        page.keyboard.press("Enter")
+        page.wait_for_url("**/account/")
+        expect(page.get_by_text("Usada el")).to_be_visible()
+        assert not problems, problems
+        browser.close()

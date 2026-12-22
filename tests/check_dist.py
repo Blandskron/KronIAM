@@ -24,6 +24,8 @@ PACKAGES = {
     "oidc",
     "organizations",
     "social_access",
+    "passkeys",
+    "importing",
 }
 ASSETS = {
     "static": (".css", ".js", ".woff2", ".webp", "LICENSE", "NOTICE", "origin.json"),

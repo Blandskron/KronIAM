@@ -11,6 +11,12 @@ SIGNUP = "signup"
 LOGIN_CODE = "login-code"
 SECOND_FACTOR = "second-factor"
 GOOGLE = "google"
+MICROSOFT = "microsoft"
+GITHUB = "github"
+OIDC = "oidc"
+PASSKEYS = "passkeys"
+# Los que solo dicen quién es la persona, en el orden de los botones.
+PROVIDERS = (GOOGLE, MICROSOFT, GITHUB, OIDC)
 
 
 def register(*capabilities: Capability) -> None:

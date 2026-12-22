@@ -19,9 +19,9 @@ La primera orden pide una contraseña de 15 caracteres o más y cifra la copia c
 Se restaura en un volumen nuevo. Si la instalación anterior sigue en marcha en el mismo equipo, detenla antes con `docker stop kroniam`. En la carpeta donde está la copia:
 
 ```bash
-docker run --rm --user 0 --entrypoint install -v kroniam-nuevo:/data -v "${PWD}:/copia:ro" blandskron/kroniam:0.5.0.dev2 -o 10001 -g 10001 -m 600 /copia/kroniam.kronbackup /data/
-docker run --rm -it -v kroniam-nuevo:/data blandskron/kroniam:0.5.0.dev2 backup restore /data/kroniam.kronbackup
-docker run -d --name kroniam-nuevo -p 8080:8000 -v kroniam-nuevo:/data blandskron/kroniam:0.5.0.dev2
+docker run --rm --user 0 --entrypoint install -v kroniam-nuevo:/data -v "${PWD}:/copia:ro" blandskron/kroniam:0.6.0.dev1 -o 10001 -g 10001 -m 600 /copia/kroniam.kronbackup /data/
+docker run --rm -it -v kroniam-nuevo:/data blandskron/kroniam:0.6.0.dev1 backup restore /data/kroniam.kronbackup
+docker run -d --name kroniam-nuevo -p 8080:8000 -v kroniam-nuevo:/data blandskron/kroniam:0.6.0.dev1
 ```
 
 La primera orden pone la copia en el volumen; la segunda pide su contraseña y restaura. Entra con tu cuenta de siempre.
@@ -55,8 +55,8 @@ Repite la segunda orden hasta que responda `accepting connections`. En `app.env`
 ```bash
 docker cp kroniam.dump kroniam-db-nueva:/tmp/kroniam.dump
 docker exec kroniam-db-nueva pg_restore -U postgres -d kroniam --no-owner --exit-on-error --single-transaction /tmp/kroniam.dump
-docker run --rm --user 0 --entrypoint sh -v kroniam-nuevo:/data -v "${PWD}:/copia:ro" blandskron/kroniam:0.5.0.dev2 -c "cp -r /copia/keys /copia/instance.json /data/ && chown -R 10001:10001 /data/keys /data/instance.json && chmod 700 /data/keys && chmod 600 /data/keys/* /data/instance.json"
-docker run -d --name kroniam-nuevo --network kroniam-red --env-file app.env -p 8080:8000 -v kroniam-nuevo:/data blandskron/kroniam:0.5.0.dev2
+docker run --rm --user 0 --entrypoint sh -v kroniam-nuevo:/data -v "${PWD}:/copia:ro" blandskron/kroniam:0.6.0.dev1 -c "cp -r /copia/keys /copia/instance.json /data/ && chown -R 10001:10001 /data/keys /data/instance.json && chmod 700 /data/keys && chmod 600 /data/keys/* /data/instance.json"
+docker run -d --name kroniam-nuevo --network kroniam-red --env-file app.env -p 8080:8000 -v kroniam-nuevo:/data blandskron/kroniam:0.6.0.dev1
 ```
 
 ## Actualizar

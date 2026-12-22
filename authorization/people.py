@@ -17,7 +17,7 @@ from django.utils import timezone
 
 from accounts import second_factor
 from accounts.models import User, VerificationLink
-from accounts.reach import providers
+from accounts.reach import passkeys, providers
 from accounts.services import forget_links, issue_password_link
 from accounts.sessions import close_sessions
 from audit.services import Actor, record
@@ -55,7 +55,7 @@ class StatusError(PeopleError):
 
 
 class NoSecondFactorError(PeopleError):
-    message = "Ya no tiene segundo factor."
+    message = "Ya no tiene segundo factor ni passkeys."
 
 
 class AlreadyAssignedError(PeopleError):
@@ -165,7 +165,9 @@ def reactivate(actor: User, person: User) -> None:
         user = _current(person, Status.SUSPENDED)
         # Quien nunca pudo entrar sigue pendiente de fijar su contraseña.
         user.status = (
-            Status.ACTIVE if user.has_usable_password() or providers(user) else Status.INVITED
+            Status.ACTIVE
+            if user.has_usable_password() or providers(user) or passkeys(user)
+            else Status.INVITED
         )
         user.save(update_fields=["status"])
         record("user.reactivated", actor=Actor.user(actor.pk), subject_id=user.pk)

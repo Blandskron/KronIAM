@@ -10,7 +10,6 @@ from urllib.parse import parse_qs, urlsplit
 import jwt
 import pytest
 import requests
-from allauth.socialaccount import adapter
 from allauth.socialaccount.models import SocialAccount, SocialToken
 from authenticator import body, code, enroll, forget_uses
 from conftest import PASSWORD
@@ -30,10 +29,11 @@ from capabilities.email import EMAIL
 from capabilities.models import CapabilityState
 from capabilities.services import CapabilityError, State
 from organizations.models import Membership
+from social_access.adapter import SocialAccessAdapter
 
 pytestmark = pytest.mark.django_db
 ORIGIN = "https://id.example.org"
-CALLBACK = f"{ORIGIN}/login/google/callback/"
+CALLBACK = f"{ORIGIN}/login/with/google/callback/"
 CLIENT_ID = "123-abc.apps.googleusercontent.com"
 SECRET = "GOCSPX-un-secreto-de-prueba"
 PAGE = f"/console/capabilities/{GOOGLE}/"
@@ -74,9 +74,7 @@ def google(monkeypatch: pytest.MonkeyPatch, settings: Settings) -> Google:
         def __exit__(self, *_: object) -> None:
             pass
 
-    monkeypatch.setattr(
-        adapter.DefaultSocialAccountAdapter, "get_requests_session", lambda _: Session()
-    )
+    monkeypatch.setattr(SocialAccessAdapter, "get_requests_session", lambda _: Session())
     return fake
 
 
@@ -104,7 +102,7 @@ def query(url: str) -> dict[str, str]:
     return {key: values[0] for key, values in parse_qs(urlsplit(url).query).items()}
 
 
-def go(client: Client, path: str = "/login/google/", **form: str) -> dict[str, str]:
+def go(client: Client, path: str = "/login/with/google/", **form: str) -> dict[str, str]:
     """Pulsa el botón: lo que se le pide a Google."""
     response = client.post(path, form)
     url = response.context["url"]
@@ -125,11 +123,11 @@ def come_back(client: Client, google: Google, asked: dict[str, str], **claims: A
         "email_verified": True,
         "name": "Eva G",
     } | claims
-    return client.get("/login/google/callback/", {"state": asked["state"], "code": "4/abc"})
+    return client.get("/login/with/google/callback/", {"state": asked["state"], "code": "4/abc"})
 
 
 def link_to(user: User, sub: str = "1001") -> None:
-    SocialAccount.objects.create(user=user, provider=GOOGLE, uid=sub, extra_data={"email": ""})
+    SocialAccount.objects.create(user=user, provider=GOOGLE, uid=sub, extra_data={"label": ""})
 
 
 def inside(client: Client) -> bool:
@@ -148,8 +146,8 @@ def fresh(client: Client) -> None:
 def test_nothing_of_google_exists_until_it_is_active(
     google: Google, owner: User, browser: Client
 ) -> None:
-    assert Client().post("/login/google/").status_code == 404
-    assert browser.post("/account/google/link/").status_code == 404
+    assert Client().post("/login/with/google/").status_code == 404
+    assert browser.post("/account/with/google/link/").status_code == 404
     assert "Google" not in body(Client().get("/login/"))
     assert "Google" not in body(browser.get("/account/"))
 
@@ -177,7 +175,7 @@ def test_the_assistant_from_start_to_finish(google: Google, owner_client: Client
     assert done["Location"] == PAGE
     page = body(owner_client.get(PAGE))
     assert "Funciona. Responde https://accounts.google.com por ana@x.org" in page
-    assert "sin garantía de Google" in page
+    assert "sin garantía sobre su correo" in page
     assert (User.objects.count(), SocialAccount.objects.count()) == before
     assert capabilities.status(CATALOG[GOOGLE]).state is State.READY
     owner_client.post(f"{PAGE}activate/")
@@ -188,8 +186,8 @@ def test_the_assistant_from_start_to_finish(google: Google, owner_client: Client
 @pytest.mark.parametrize(
     ("change", "text"),
     [
-        ({"status": 401}, "Google rechaza los datos"),
-        ({"down": True}, "No se puede conectar con Google"),
+        ({"status": 401}, "El proveedor rechaza los datos"),
+        ({"down": True}, "No se puede conectar con el proveedor"),
     ],
 )
 def test_a_failed_trial_says_why_and_does_not_allow_activating(
@@ -306,7 +304,7 @@ def test_only_the_browser_that_started_can_finish(active: Google, person: User) 
     late = Client()
     asked = go(late)
     session = late.session
-    session["google_flow"] = session["google_flow"] | {"at": time.time() - 601}
+    session["social_flow"] = session["social_flow"] | {"at": time.time() - 601}
     session.save()
     assert come_back(late, active, asked).status_code == 400
     assert not inside(late)
@@ -316,7 +314,7 @@ def test_cancelling_in_google_is_not_a_failure_of_the_server(active: Google) -> 
     client = Client()
     asked = go(client)
     answer = client.get(
-        "/login/google/callback/", {"state": asked["state"], "error": "access_denied"}
+        "/login/with/google/callback/", {"state": asked["state"], "error": "access_denied"}
     )
     assert answer.status_code == 400
     assert "No se completó" in body(answer)
@@ -348,7 +346,7 @@ def test_starting_is_limited(active: Google) -> None:
     client = Client()
     for _ in range(30):
         go(client)
-    blocked = client.post("/login/google/")
+    blocked = client.post("/login/with/google/")
     assert blocked.status_code == 429
     assert int(blocked["Retry-After"]) > 0
 
@@ -409,7 +407,7 @@ def test_who_has_no_password_enters_again_instead(signup: Google) -> None:
     session[AUTHENTICATED_AT] = int(time.time()) - 3600
     session.save()
     # No puede desvincular: se quedaría sin forma de entrar.
-    assert "Fija antes una contraseña" in body(client.post("/account/google/unlink/"))
+    assert "Fija antes una contraseña" in body(client.post("/account/with/google/unlink/"))
     assert SocialAccount.objects.count() == 1
     assert client.get("/account/second-factor/")["Location"].startswith("/login/")
     assert not inside(client)
@@ -425,20 +423,21 @@ def test_linking_and_unlinking(active: Google, browser: Client, person: User) ->
     session = browser.session
     session[AUTHENTICATED_AT] = int(time.time()) - 3600
     session.save()
-    assert "Confirma que eres tú" in body(browser.post("/account/google/link/"))
+    assert "Confirma que eres tú" in body(browser.post("/account/with/google/link/"))
     fresh(browser)
-    answer = come_back(browser, active, go(browser, "/account/google/link/"))
+    answer = come_back(browser, active, go(browser, "/account/with/google/link/"))
     assert answer["Location"] == "/account/"
     assert SocialAccount.objects.get().user_id == person.pk
-    assert "Vinculada: eva@gmail.com" in body(browser.get("/account/"))
+    assert "vinculada (eva@gmail.com)" in body(browser.get("/account/"))
     assert (
-        come_back(browser, active, go(browser, "/account/google/link/"), sub="2").status_code == 400
+        come_back(browser, active, go(browser, "/account/with/google/link/"), sub="2").status_code
+        == 400
     )
     client = Client()
     come_back(client, active, go(client))
     assert inside(client)
 
-    browser.post("/account/google/unlink/")
+    browser.post("/account/with/google/unlink/")
     assert not SocialAccount.objects.exists()
     actions = set(AuditEvent.objects.values_list("action", flat=True))
     assert {"external.linked", "external.unlinked"} <= actions
@@ -448,7 +447,7 @@ def test_a_google_account_belongs_to_one_person(
     active: Google, browser: Client, owner: User
 ) -> None:
     link_to(owner)
-    answer = come_back(browser, active, go(browser, "/account/google/link/"))
+    answer = come_back(browser, active, go(browser, "/account/with/google/link/"))
     assert "ya está vinculada" in body(answer)
     assert SocialAccount.objects.get().user_id == owner.pk
 
@@ -457,11 +456,11 @@ def test_the_return_belongs_to_the_session_that_asked(
     active: Google, browser: Client, owner: User
 ) -> None:
     """Si cambia quién tiene la sesión, no se vincula a la nueva."""
-    asked = go(browser, "/account/google/link/")
-    flow = browser.session["google_flow"]
+    asked = go(browser, "/account/with/google/link/")
+    flow = browser.session["social_flow"]
     browser.force_login(owner)
     session = browser.session
-    session["google_flow"] = flow
+    session["social_flow"] = flow
     session.save()
     assert come_back(browser, active, asked).status_code == 400
     assert not SocialAccount.objects.exists()

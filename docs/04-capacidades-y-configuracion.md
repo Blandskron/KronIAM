@@ -1,6 +1,6 @@
 # 04. Capacidades base, opcionales y configuración progresiva
 
-Estado: la base obligatoria, las organizaciones múltiples, el centro de configuración, el correo SMTP, la recuperación, el código y el registro por correo, el segundo factor y Google están [hechos](ESTADO.md#hecho). El resto de las capacidades opcionales es `PROPUESTA`.
+Estado: la base obligatoria, las organizaciones múltiples, el centro de configuración, el correo SMTP, la recuperación, el código y el registro por correo, el segundo factor, las passkeys y los proveedores externos están [hechos](ESTADO.md#hecho). El resto de las capacidades opcionales es `PROPUESTA`.
 
 ## Dos preguntas distintas
 
@@ -58,12 +58,12 @@ Todas nacen **desactivadas**. Las organizaciones múltiples son la excepción: y
 | Registro abierto | Identidad | I | Correo | Cualquiera puede crear una cuenta, sin roles, en la organización inicial | Las cuentas creadas se conservan | No | Altas masivas, enumeración | E4 |
 | Enlace mágico | Autenticación | I | Correo | Igual | Igual | No | Escáneres que abren enlaces | E8 |
 | TOTP y códigos de recuperación | MFA | I, luego O | Clave de cifrado | Cada persona puede activar el suyo sin esta capacidad; con ella es obligatorio para todos | Las inscripciones se conservan | No | Bloqueo | E4 |
-| Passkeys / WebAuthn | MFA y acceso | I | HTTPS y dominio estable | Resistente a suplantación | Se conservan | No; **cambiar de dominio las invalida** | Dominio mal elegido | E4 |
+| Passkeys / WebAuthn | MFA y acceso | I | HTTPS y dominio estable | Entrar sin contraseña ni código: valen por los dos factores. Resistente a suplantación | Se conservan | No; **cambiar de dominio las invalida** | Dominio mal elegido | E4 |
 | SMS | MFA | I | Proveedor de pago | Factor débil | Igual | No | Duplicado de SIM, coste | Sin etapa: excluido hasta demanda |
 | Google | Social | I | App en Google y URL pública | Botón de acceso para quien lo vinculó; con registro abierto, también cuentas nuevas | Quien solo use Google necesita otro método; se rechaza si deja fuera a todos los propietarios | No | Vinculación por correo | E4 |
-| GitHub, Microsoft | Social | I | App externa | Igual | Igual | No | Correo no verificado | E4 |
+| GitHub, Microsoft | Social | I | App externa | Igual; GitHub nunca crea cuentas, y Microsoft solo con `xms_edov` | Igual | No | Correo no verificado | E4 |
 | Facebook | Social | I | App y revisión de Meta | Igual | Igual | No | Requisitos cambiantes | E8 |
-| OIDC genérico | Social | I, luego O | Descubrimiento | Igual | Igual | No | SSRF al descubrir | E4 |
+| OIDC genérico | Social | I, luego O | Descubrimiento | Igual; crea cuentas solo de los dominios que se escriban | Igual | No | SSRF al descubrir | E4 |
 | Organizaciones múltiples | Organización | I | Modelo de E2 | Muestra selector | No permitido con más de una activa | **Sin migración** | Cruce de datos | E5 |
 | Invitaciones | Organización | O | Correo o enlace copiado | Alta por invitación | Invalida las pendientes | No | Enlace reenviado | E5 |
 | SSO empresarial OIDC | Federación | O | Dominio verificado | Usuarios del dominio redirigidos | Requiere acceso alternativo | No | Proveedor que afirma correos ajenos | E8 |
@@ -109,7 +109,7 @@ El estado se calcula de los datos reales; no se escribe a mano. Una capacidad no
 
 ### Ejemplo: añadir Google
 
-En [google.py](../social_access/google.py), con [test_social_access.py](../tests/test_social_access.py); la [guía](guias/acceso.md#google) es para quien lo instala.
+En [flow.py](../social_access/flow.py), con [test_social_access.py](../tests/test_social_access.py); la [guía](guias/acceso.md#google) es para quien lo instala.
 
 1. Se explica qué hará y qué pasos ocurren fuera de KronIAM.
 2. Se muestra la URL de retorno exacta, calculada desde la URL pública configurada, para copiarla.
@@ -142,7 +142,7 @@ Si coinciden archivo y variable para el mismo dato, el arranque **falla con mens
 - **Secretos:** se cifran al guardar, nunca se devuelven. La consola muestra "Configurada el [fecha]" y permite reemplazar. No aparecen en respuestas, errores, registros ni auditoría. Uno guardado solo vale para la conexión con la que se escribió: si cambia el servidor, hay que escribirlo otra vez.
 - **Auditoría:** quién, cuándo, qué campo y, si no es secreto ni puede ser un correo, valor anterior y nuevo.
 - **Recuperación:** cada cambio crea una revisión; se puede volver a la última que pasó la prueba, también con `kroniam config rollback email`. Se conservan las 10 últimas y la que esté en uso.
-- **Prevención de bloqueo:** suspender, dar de baja o quitar el rol a un propietario, y desactivar Google, se rechazan si después ningún propietario activo puede entrar con contraseña o con un proveedor activo ([reach.py](../accounts/reach.py), [test_second_factor.py](../tests/test_second_factor.py)). El correo no cuenta: puede fallar justo entonces. Exigir el segundo factor no deja fuera a nadie: quien no lo tiene lo configura al entrar. `kroniam auth restore-local` devuelve el acceso desde el servidor.
+- **Prevención de bloqueo:** suspender, dar de baja o quitar el rol a un propietario, y desactivar un proveedor o las passkeys, se rechazan si después ningún propietario activo puede entrar con contraseña, con una passkey o con un proveedor activos ([reach.py](../accounts/reach.py), [test_second_factor.py](../tests/test_second_factor.py)). El correo no cuenta: puede fallar justo entonces. Exigir el segundo factor no deja fuera a nadie: quien no lo tiene lo configura al entrar. `kroniam auth restore-local` devuelve el acceso desde el servidor.
 - **Vinculación de cuentas:** [reglas de seguridad](08-seguridad.md#vinculación-de-cuentas-externas).
 
 ### Modo simple

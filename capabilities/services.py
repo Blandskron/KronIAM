@@ -242,8 +242,12 @@ def configure(capability: Capability, given: Mapping[str, str], actor: Actor) ->
     moved = any(before.values[name] != after[name] for name in capability.bound)
     for field in editable:
         if field.secret and moved and not given.get(field.name):
-            # No se conserva. Si hacía falta, lo dice ``rule``.
+            # No se conserva. Si depende de otros datos que haga falta, lo dice ``rule``.
             after[field.name] = ""
+            if field.required and before.values[field.name]:
+                errors[field.name] = f"{field.label}: escríbelo otra vez, era para otra conexión."
+    if errors:
+        raise InvalidValuesError(errors)
     if rule := capability.rule(after):
         texts = {name: f"{capability.field(name).label}: {text}." for name, text in rule.items()}
         for name in texts.keys() & {f.name for f in capability.fields if f.secret}:
@@ -326,7 +330,11 @@ def start_trial(capability: Capability, request: HttpRequest, actor: Actor) -> s
     values = trial_values(capability, row.latest_id)
     if not limits.attempt(CHECK_LIMIT, str(actor.id)).allowed:
         raise TooManyChecksError
-    return capability.trial(request, row.latest_id, values)
+    try:
+        return capability.trial(request, row.latest_id, values)
+    except CheckError as error:
+        finish_trial(capability, row.latest_id, error.reason, actor)
+        raise CapabilityError(f"La prueba falla: {capability.failures[error.reason]}") from None
 
 
 def trial_values(capability: Capability, revision: UUID) -> Values:

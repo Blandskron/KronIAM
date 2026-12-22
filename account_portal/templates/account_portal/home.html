@@ -26,16 +26,31 @@
   <p><a href="{% url 'account-second-factor' %}">Activar el segundo factor</a></p>
   {% endif %}
 {% endui %}
-{% if google or google_account %}
-{% url 'google-link' as link_google %}{% url 'google-unlink' as unlink_google %}
-{% ui "card" title="Google" id="google-title" %}
-  {% if google_account %}
-  <p>Vinculada: {{ google_account.extra_data.email|default:"cuenta sin correo" }}.{% if not google %} Ahora mismo no se puede usar para entrar.{% endif %}</p>
-  {% ui "post" action=unlink_google %}{% ui "button" label="Desvincular Google" variant="secondary" %}{% endui %}
+{% if passkeys or can_use_passkeys %}
+{% ui "card" title="Passkeys" id="passkeys-title" %}
+  {% for passkey in passkeys %}
+  {% url 'account-passkey-remove' passkey.pk as remove_passkey %}
+  {% ui "post" action=remove_passkey layout="row" %}
+    <span><strong>{{ passkey.data.name }}</strong> · {% if passkey.data.domain != domain %}No sirve: es de {{ passkey.data.domain }}{% elif passkey.last_used_at %}Usada el {{ passkey.last_used_at|date:"Y-m-d" }}{% else %}Creada el {{ passkey.created_at|date:"Y-m-d" }}{% endif %}</span>
+    {% ui "button" label="Retirar" variant="secondary" aria="Retirar "|add:passkey.data.name %}
+  {% endui %}
+  {% empty %}<p>Entra con la huella, la cara o el PIN de tu dispositivo, sin contraseña ni código.</p>
+  {% endfor %}
+  {% if can_use_passkeys %}<p><a href="{% url 'account-passkey' %}">Crear una passkey</a></p>{% else %}<p>Ahora mismo no se pueden usar para entrar.</p>{% endif %}
+{% endui %}
+{% endif %}
+{% if providers %}
+{% ui "card" title="Otras cuentas" id="providers-title" %}
+  <p>Vincula una para entrar también con ella.</p>
+  {% for provider in providers %}
+  {% url 'external-link' provider.code as link %}{% url 'external-unlink' provider.code as unlink %}
+  {% if provider.linked %}
+  <p>{{ provider.name }}: vinculada{% if provider.label %} ({{ provider.label }}){% endif %}.{% if not provider.available %} Ahora mismo no se puede usar para entrar.{% endif %}</p>
+  {% ui "post" action=unlink %}{% ui "button" label="Desvincular "|add:provider.name variant="secondary" %}{% endui %}
   {% else %}
-  <p>Vincula tu cuenta de Google para entrar también con ella.</p>
-  {% ui "post" action=link_google %}{% ui "button" label="Vincular Google" variant="secondary" %}{% endui %}
+  {% ui "post" action=link %}{% ui "button" label="Vincular "|add:provider.name variant="secondary" %}{% endui %}
   {% endif %}
+  {% endfor %}
 {% endui %}
 {% endif %}
 {% ui "card" title="Sesiones abiertas" id="sessions-title" %}

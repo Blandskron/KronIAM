@@ -6,7 +6,7 @@ import pytest
 from containers import Lab
 from django.http import HttpResponseBase
 from django.test import Client
-from playwright.sync_api import Browser, sync_playwright
+from playwright.sync_api import Browser, Playwright, sync_playwright
 from pytest_django import Settings
 
 from accounts.models import User
@@ -63,9 +63,14 @@ def lab() -> Iterator[Lab]:
 
 
 @pytest.fixture(scope="module")
-def chrome() -> Iterator[Browser]:
-    with sync_playwright() as playwright:
-        # El Chrome instalado: no descarga otro.
-        browser = playwright.chromium.launch(channel="chrome")
-        yield browser
-        browser.close()
+def playwright() -> Iterator[Playwright]:
+    with sync_playwright() as found:
+        yield found
+
+
+@pytest.fixture(scope="module")
+def chrome(playwright: Playwright) -> Iterator[Browser]:
+    # El Chrome instalado: no descarga otro.
+    browser = playwright.chromium.launch(channel="chrome")
+    yield browser
+    browser.close()

@@ -11,6 +11,8 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 import pytest
+from allauth.mfa.models import Authenticator
+from allauth.socialaccount.models import SocialAccount
 from conftest import PASSWORD
 from django.apps import apps
 from django.test import Client as Http
@@ -111,7 +113,8 @@ def sides(owner: User) -> tuple[Side, Side]:
 def snapshot() -> dict[str, list[str]]:
     """Todas las filas de identidad, acceso y aplicaciones, para ver que nada cambió."""
     found = {}
-    for label in ("accounts", "organizations", "authorization", "applications", "oidc"):
+    identity = ("accounts", "mfa", "socialaccount")
+    for label in (*identity, "organizations", "authorization", "applications", "oidc"):
         for model in apps.get_app_config(label).get_models():
             manager = model._default_manager
             rows = (
@@ -146,6 +149,8 @@ def values(alfa: Side, organization: Organization, session: str, consent: str) -
         "uuid:consent_id": consent,
         "str:code": "editor",
         "slug:capability": "email",
+        "slug:provider": "google",
+        "int:passkey": str(Authenticator.objects.get(user=alfa.member).pk),
         "str:token": "x",
         "str:key": "x",
     }
@@ -177,6 +182,8 @@ def test_the_other_organization_reaches_nothing(sides: tuple[Side, Side]) -> Non
     assert login.post("/login/", {"email": alfa.member.email, "password": PASSWORD}).status_code
     session = str(UserSession.objects.get(user=alfa.member).pk)
     consent = str(Consent.objects.create(user=alfa.member, client=alfa.client, scope="openid").pk)
+    Authenticator.objects.create(user=alfa.member, type="webauthn", data={"name": "Portátil"})
+    SocialAccount.objects.create(user=alfa.member, provider="google", uid="1", extra_data={})
     http = admin_of(beta)
     before = snapshot()
     tried = 0
@@ -201,6 +208,9 @@ def test_the_other_organization_reaches_nothing(sides: tuple[Side, Side]) -> Non
                 # El paso de salida es de cada sesión: una clave ajena lleva al inicio.
                 if route.startswith("/leave/") and response.status_code == 302:
                     assert response["Location"] == "/", url
+                    continue
+                # La vuelta de un proveedor que este navegador no empezó.
+                if route.endswith("/callback/") and response.status_code == 400:
                     continue
                 assert response.status_code in {401, 403, 404, 405}, (method, url)
     assert tried > 150

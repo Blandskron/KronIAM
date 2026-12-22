@@ -3,8 +3,8 @@ from django.urls import path
 from social_access import views
 
 urlpatterns = [
-    path("login/google/", views.log_in, name="google-login"),
-    path("login/google/callback/", views.callback, name="google-callback"),
-    path("account/google/link/", views.link, name="google-link"),
-    path("account/google/unlink/", views.unlink, name="google-unlink"),
+    path("login/with/<slug:provider>/", views.log_in, name="external-login"),
+    path("login/with/<slug:provider>/callback/", views.callback, name="external-callback"),
+    path("account/with/<slug:provider>/link/", views.link, name="external-link"),
+    path("account/with/<slug:provider>/unlink/", views.unlink, name="external-unlink"),
 ]
