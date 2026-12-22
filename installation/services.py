@@ -1,4 +1,4 @@
-"""Inicialización de la instancia: ocurre una sola vez (docs/07-arranque-inicial.md)."""
+"""Inicialización de la instancia: ocurre una sola vez (docs/09-imagen-y-operacion.md)."""
 
 import logging
 import secrets

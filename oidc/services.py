@@ -101,7 +101,7 @@ def _withdraw(refresh: Any) -> None:
 
 
 def introspect(value: str, caller: Client) -> dict[str, Any]:
-    """Contrato de introspección (docs/18): solo para la aplicación de la audiencia.
+    """Contrato de introspección (docs/guias/contrato.md): solo para la aplicación de la audiencia.
 
     Lo que no se puede usar ahora responde igual que lo que no existe.
     """

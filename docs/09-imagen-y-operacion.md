@@ -1,6 +1,6 @@
 # 09. Imagen, persistencia y operación
 
-Estado: funciona todo lo descrito, salvo lo que se marca pendiente. Para usuarios reales, solo las versiones estables; las `.devN` sirven para probar e integrar.
+Para usuarios reales, solo las versiones estables; las `.devN` sirven para probar e integrar.
 
 ## Seis conceptos distintos
 
@@ -23,42 +23,7 @@ Estado: funciona todo lo descrito, salvo lo que se marca pendiente. Para usuario
 
 **Trampa habitual:** si la aplicación cliente vive en otro contenedor, `localhost:8080` es ella misma. Para ella existe la [dirección interna](06-decisiones.md#adr-16): con `KRONIAM_INTERNAL_URL=http://kroniam:8000` y ese alias en una red de Docker solo para servidores, la aplicación lee el descubrimiento, las claves y los tokens por ella, y el issuer sigue siendo el público. Acceso, consentimiento y consola responden 400 por esa dirección: el navegador va siempre a la pública. Por HTTP, los tokens viajan sin cifrar: la red debe ser privada y su puerto no se publica.
 
-Una aplicación se registra también por terminal, con un manifiesto TOML sin secretos que se puede repetir:
-
-```bash
-docker compose exec kroniam kroniam register-application /data/notas.toml
-```
-
-El manifiesto declara `code`, `name`, `resource` opcional, `organization` opcional (si falta, la predeterminada), `[[roles]]` con `code` y `name`, y `[[clients]]` con `name`, `kind` (`web`, `frontend` o `api`), `redirect_uris`, `post_logout_redirect_uris` y `secret_file`. Si ese archivo existe, su contenido es el secreto (32 caracteres o más); si no, se genera uno y se escribe allí una sola vez, legible solo por su dueño. Repetirlo dice qué cambió o «Sin cambios.». Lo que no está en el manifiesto se conserva y se avisa; `--prune` retira esos roles y desactiva esos clientes. `--renew-secret <cliente>` crea otro secreto. Todo queda auditado con `actor=cli`.
-
-`create-owner` sale con código 3 si la instancia ya está inicializada, distinto del 1 de cualquier fallo; con `--exists-ok`, sale con 0 sin cambiar nada.
-
-## Variables
-
-Cada una admite también la forma `*_FILE`, con la ruta de un archivo montado. Definir ambas impide arrancar. Una variable vacía cuenta como no definida.
-
-| Variable | Por defecto | Contenido |
-|---|---|---|
-| `KRONIAM_PROFILE` | `local` | `local` o `production` |
-| `KRONIAM_PUBLIC_URL` | Sin definir | Esquema, host y puerto, sin ruta. Obligatoria en producción |
-| `KRONIAM_INTERNAL_URL` | Sin definir | Dirección para otros contenedores, por ejemplo `http://kroniam:8000`. Admite HTTP y un nombre distinto del público. Por ella solo responden los extremos entre servidores |
-| `KRONIAM_DATABASE_URL` | SQLite en el directorio de datos | `postgresql://usuario:clave@host:puerto/base`. Admite `sslmode`, `sslrootcert`, `sslcert`, `sslkey` y `connect_timeout` |
-| `KRONIAM_DATA_DIR` | `/data` | Directorio persistente |
-| `KRONIAM_TRUSTED_PROXIES` | Ninguno | IP o redes CIDR separadas por comas |
-| `KRONIAM_MASTER_KEY` | Archivo del volumen | Clave maestra: 32 bytes en base64 (`openssl rand -base64 32`). Mejor montada con `_FILE` |
-| `KRONIAM_SECRET_KEY` | Archivo del volumen | Clave de Django: 50 caracteres o más (`openssl rand -base64 48`). Mejor montada con `_FILE` |
-| `KRONIAM_SETUP_CODE` | Sin definir | Código de instalación aportado por el operador, para plataformas sin `exec`. Mejor montado con `_FILE` |
-| `KRONIAM_PORT` | `8000` | Puerto interno. Sin `_FILE` en la imagen: la sonda de salud lee la variable |
-| `KRONIAM_AUTO_MIGRATE` | `true` | `false` para migrar aparte con `kroniam migrate` |
-| `KRONIAM_AUDIT_RETENTION_DAYS` | `365` | Días que se conserva la auditoría, entre 30 y 36500 |
-| `KRONIAM_SMTP_HOST` | Sin definir | Servidor de correo. Si se define, toda la conexión es del despliegue y la consola no la cambia |
-| `KRONIAM_SMTP_PORT`, `KRONIAM_SMTP_SECURITY` | `587`, `starttls` | `starttls`, `tls` (puerto 465) o `none`, que no admite contraseña |
-| `KRONIAM_SMTP_USERNAME`, `KRONIAM_SMTP_PASSWORD` | Sin definir | Los dos o ninguno. La contraseña, mejor montada con `_FILE` |
-| `KRONIAM_SMTP_SENDER` | Sin definir | Remitente. Se puede fijar solo |
-| `KRONIAM_PRIVATE_PROVIDERS` | Ninguno | Nombres de proveedores OpenID Connect de tu red privada, separados por comas, como `sso.interno`. Sin `https://` ni puerto. Su certificado debe ser de confianza para el contenedor |
-| `KRONIAM_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` o `ERROR` |
-
-El arranque informa de todos los problemas juntos y no repite los valores.
+Las variables, las órdenes y el manifiesto de una aplicación están en la [referencia](guias/referencia.md).
 
 ## Hosts, orígenes y proxies
 
@@ -159,14 +124,66 @@ En [Docker Hub](https://hub.docker.com/r/blandskron/kroniam/tags), sin firma ni 
 
 La consola indica siempre el perfil activo. Con `KRONIAM_PROFILE=production`, el arranque falla si la URL es HTTP o la base es SQLite.
 
-### Recorrido de producción
+La [guía de producción](guias/produccion.md) da los pasos.
 
-1. Dominio que apunta al servidor.
-2. Crear los archivos de secretos.
-3. Copiar [deploy/production](../deploy/production) y fijar el dominio, el correo para el certificado y la versión.
-4. Levantar base, KronIAM y Caddy con TLS ([guía](guias/produccion.md)).
-5. `setup-code`, asistente y consola.
-6. Programar la copia y **probar una restauración** antes de integrar la primera aplicación.
+## Primera instalación
+
+El recorrido está en [instalar](guias/instalar.md). Aquí, por qué es seguro ([services.py](../installation/services.py), [recovery.py](../installation/recovery.py)). El asistente solo admite `http://` local: para HTTPS u otro nombre hay que definir `KRONIAM_PUBLIC_URL`.
+
+```mermaid
+stateDiagram-v2
+  [*] --> SinInicializar
+  SinInicializar --> SinInicializar: setup-code sustituye al código anterior
+  SinInicializar --> Inicializada: asistente o CLI, una sola vez
+  Inicializada --> Inicializada: reinicio, actualización, restauración
+  [*] --> Bloqueada: el volumen dice inicializada y la base está vacía
+  Bloqueada --> Inicializada: restaurar la base correcta
+  Bloqueada --> SinInicializar: recover reset-installation con confirmación escrita
+```
+
+Mientras no está inicializada solo responden `/setup/`, los estáticos y `/health/*`. Lo demás, incluido OIDC, devuelve 503. En estado bloqueado tampoco responde `/setup/`.
+
+### El código
+
+| Propiedad | Valor |
+|---|---|
+| Origen | Generador criptográfico del sistema, 128 bits o más, en grupos legibles |
+| Emisión | Solo por CLI o secreto montado (`KRONIAM_SETUP_CODE_FILE`, 20 caracteres o más) |
+| Almacenamiento | HMAC; nunca en claro ni en registros |
+| Vida | 30 minutos desde su emisión. Un código montado cuenta desde el primer arranque que lo lee; reiniciar no lo renueva |
+| Uso | Se consume en la misma transacción que crea al administrador |
+| Reemisión | Invalida el anterior |
+| Límite | 10 fallos por 15 minutos para **toda** la instancia, no por IP; contador atómico en la base |
+
+Tras inicializar, un código montado se ignora y se avisa de que puede retirarse. Si se agotan los intentos, `setup-code` emite uno nuevo y reinicia el contador: quien lo ejecuta ya controla el servidor.
+
+### Creación atómica
+
+Dentro de una transacción:
+
+1. `UPDATE … SET state='initialized', code_hash='' WHERE state='uninitialized'` y, desde el navegador, también con el código vigente. Una sola sentencia comprueba el código, lo consume y decide quién gana. Si no cambia una fila, se aborta.
+2. Crear usuario, organización por defecto, membresía, rol `platform.owner` y evento de auditoría.
+
+Después de confirmar se escribe el marcador en el volumen.
+
+La condición del paso 1 funciona igual en SQLite y PostgreSQL y con varios procesos, sin bloqueos propios de un motor. Si falla cualquier paso, no queda usuario ni estado cambiado. Si el proceso cae antes de escribir el marcador, el siguiente arranque lo reconstruye desde la base.
+
+El intento se cuenta antes y en una transacción aparte, para que el aborto no lo borre. El correo y la contraseña se validan antes de gastarlo. Un código erróneo, caducado, sustituido o usado da el mismo mensaje y deja un evento de auditoría.
+
+### Qué ocurre después
+
+| Situación | Comportamiento |
+|---|---|
+| Reinicio | Sigue inicializada; `/setup/` devuelve 404 |
+| Actualización | Igual; las migraciones no tocan el estado |
+| Restauración completa | Vuelve inicializada, con sus usuarios y claves |
+| Base vacía con volumen antiguo | **Bloqueada**: no reabre el asistente |
+| Base de una instancia con el volumen de otra | **Bloqueada**; `reset-installation` también se niega |
+| Base antigua sin claves | No arranca. No genera otras en silencio |
+| Base inaccesible | 503; nunca se interpreta como "sin inicializar" |
+| Base y volumen nuevos | Es una instalación nueva: pide código |
+
+Crear usuarios por registro, invitación o proveedor social **nunca** concede roles de plataforma, tampoco al primero. Lo comprueba [test_people.py](../tests/test_people.py). Solo otro propietario lo concede, desde la ficha de la persona.
 
 ## Arranque, salud y migraciones
 

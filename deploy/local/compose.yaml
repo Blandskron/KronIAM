@@ -1,0 +1,32 @@
+# KronIAM para desarrollar en este equipo. Guía: https://github.com/Blandskron/KronIAM
+# Cambia «miapp» por el nombre de tu proyecto. No sirve para personas reales: usa HTTP y SQLite.
+# Si cambias el puerto, define KRONIAM_PORT en un archivo .env junto a este.
+name: miapp-kroniam
+
+services:
+  kroniam:
+    image: blandskron/kroniam:1.0.0
+    environment:
+      # La que abre el navegador; también es el issuer.
+      KRONIAM_PUBLIC_URL: http://localhost:${KRONIAM_PORT:-8080}
+      # La que usan los servidores de tu aplicación si están en la red de abajo.
+      KRONIAM_INTERNAL_URL: http://kroniam:8000
+    ports:
+      - "127.0.0.1:${KRONIAM_PORT:-8080}:8000"
+    volumes:
+      - data:/data
+      - .:/kit:ro
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [servidores]
+    restart: unless-stopped
+
+networks:
+  # Solo para servidores. Tu aplicación se une a ella como red externa.
+  servidores:
+    name: miapp-kroniam
+
+volumes:
+  data:

@@ -1,6 +1,20 @@
 # 05. Arquitectura y modelo de dominio
 
-Estado: implementados los módulos y el modelo de E1 a E3 y las organizaciones y grupos de E5; lo demás de E4 en adelante es `PROPUESTA`. Las decisiones y sus alternativas están en [06](06-decisiones.md).
+Lo que lleva una etapa (E6 a E8) todavía no existe: es el diseño previsto. Las decisiones y sus alternativas están en [06](06-decisiones.md).
+
+## Alcance
+
+KronIAM es un proveedor de identidad y acceso autohospedable, para equipos con varias aplicaciones propias y para productos con varios clientes. Quien se integra puede usar cualquier lenguaje: el contrato son OIDC y OAuth 2.0, y **no necesita Agnara, Django ni bibliotecas de BLANDSKRON**.
+
+| Dentro | Fuera |
+|---|---|
+| Identidad local, sesiones, roles y permisos | Planes, suscripciones, cobros y *entitlements* comerciales |
+| Proveedor OIDC/OAuth 2.0 | Provisión operativa de otros productos (WhatsApp, CRM, IA) |
+| Consola, panel personal, Django Admin técnico | Gateway de API: el patrón de Identity Bridge es una opción del consumidor |
+| Capacidades opcionales: correo, MFA, social, organizaciones, agentes | Directorio de red (LDAP/Kerberos), gestión de dispositivos y PAM |
+| Emisión de identidad para agentes y servidores MCP/A2A | Ejecutar o alojar modelos de IA |
+
+Registrar un agente no equivale a implementar A2A, y el perfil SQLite es de un solo nodo.
 
 ## Forma general
 
@@ -129,18 +143,6 @@ erDiagram
 | **AgentIdentity** | Como la anterior, más responsable humano obligatorio, propósito, caducidad y suspensión inmediata | E6 |
 | **Credential** | Secreto de cliente, clave de API o clave pública. Solo hash o parte pública | E6 |
 | **Delegation**, **Approval** | [11](11-agentes-mcp-a2a.md) | E7 |
-
-### Cómo se concilian los ejemplos
-
-| Concepto | Auth | auth-1 | kronlearn | KronIAM |
-|---|---|---|---|---|
-| Identificador | PK de Django como texto | PK de usuario | `user_id` | UUID `sub` |
-| Organización | `Tenant` y áreas | `Tenant` con plan | — | `Organization` sin datos comerciales; las áreas se modelan como grupos |
-| Pertenencia | `TenantMembership` | `TenantMembership` | — | `Membership` |
-| Permisos | Listas en código | `Permission`, `TenantRole` | `Group` de Django | `Permission`, `Role`, `RoleAssignment` |
-| Clientes | — | Cuentas de servicio | — | `Application` y `Client` |
-
-Es una equivalencia **conceptual**. No se fusionan tablas ni bases, y no hay migración automática desde los proyectos anteriores. Migrar uno sería un trabajo aparte con su propio análisis.
 
 ### Autoridad y ámbitos
 

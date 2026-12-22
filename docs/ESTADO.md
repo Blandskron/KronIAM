@@ -4,7 +4,7 @@
 
 ## Dónde estamos
 
-- **Producto:** proveedor OpenID Connect autohospedable, con consola, cuenta personal, organizaciones, grupos, auditoría y API de solo lectura. E1 a E5 y E9 están hechas, salvo la validación con agentes (T1-18), que se hace sobre la 1.0. Las pruebas con personas, T1-16 y T9-06, **no se han hecho** y no bloquean la 1.0 ([ADR-24](06-decisiones.md#adr-24)).
+- **Producto:** proveedor OpenID Connect autohospedable, con consola, cuenta personal, organizaciones, grupos, auditoría y API de solo lectura. E1 a E5 y E9 están hechas. Las pruebas con personas, T1-16 y T9-06, **no se han hecho** y no bloquean la 1.0 ([ADR-24](06-decisiones.md#adr-24)).
 - **Versión:** `1.0.0`, la primera estable. Las novedades, en el [registro de cambios](../CHANGELOG.md). Las publicadas están en [imagen](09-imagen-y-operacion.md#versiones-publicadas).
 - **Siguiente:** T1-18, con lo que encuentren KronFlow y KronDocs al integrar la 1.0. Después, E6: cuentas de servicio (T6-01).
 - **Del propietario:** lanzar T1-18 en KronFlow y KronDocs; y las decisiones P-02 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). Comprobar los proveedores reales necesita una aplicación del propietario en Google, Microsoft y GitHub.
@@ -38,6 +38,8 @@ La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, 
 | Invitaciones | Un uso, 7 días y solo para ese correo, con cuenta o creándola; por correo o con enlace copiado; anular, repetir y desactivar las invalida; de otra organización no se ven | [test_invitations.py](../tests/test_invitations.py), [test_crossing.py](../tests/test_crossing.py), [test_browser.py](../tests/test_browser.py) |
 | Políticas por organización | Segundo factor y antigüedad del acceso; en la consola, al entrar en una aplicación y en los tokens ya emitidos; nunca relajan la instancia | [test_policies.py](../tests/test_policies.py) |
 | Integración | Cuatro ejemplos seguidos en Chrome contra la imagen: Django, FastAPI, frontend y Node | [test_examples.py](../tests/test_examples.py) |
+| Añadirlo con un agente | [Guía](guias/agente.md) y [archivos](../deploy/local) que instalan, registran la aplicación y escriben su configuración con una orden, en `sh` y PowerShell; repetible y sin contraseñas de serie | [test_local_kit.py](../tests/test_local_kit.py) |
+| Documentación | Todo enlace y apartado existe | [test_docs.py](../tests/test_docs.py) |
 | Capacidades y correo | Siete estados calculados, prueba antes de activar, vuelta a lo último que funcionó, dependencias, secretos cifrados y precedencia del despliegue; SMTP con STARTTLS o TLS y prueba a quien la pide | [test_capabilities.py](../tests/test_capabilities.py), [test_browser.py](../tests/test_browser.py) |
 | Acceso por correo | Recuperación, verificación, registro abierto y código; misma respuesta y mismo trabajo haya o no cuenta, un solo uso también a la vez, límites por dirección, cliente e instancia; desactivado no existe | [test_email_access.py](../tests/test_email_access.py), [test_browser.py](../tests/test_browser.py) |
 | Segundo factor y bloqueo | TOTP y códigos de recuperación de un solo uso, también en procesos simultáneos; obligatorio sin dejar fuera a nadie; `amr` y `acr` en el ID Token; perderlo revoca sesiones y tokens; siempre queda un propietario que puede entrar; `auth restore-local` | [test_second_factor.py](../tests/test_second_factor.py), [test_browser.py](../tests/test_browser.py) |
@@ -52,6 +54,7 @@ La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, 
 
 ## No verificado
 
+- Que un agente ajeno siga la [guía](guias/agente.md) de principio a fin en un proyecto suyo: lo prueba T1-18.
 - M4: que otra persona instale con la guía, y cuánto tarda. M5, con una persona que siga la guía de integración; el recorrido automático tarda entre 11 y 15 s.
 - La interfaz con un lector de pantalla (T9-06) y en el Safari de Apple: el WebKit de Playwright no es el mismo.
 - La latencia de la introspección de extremo a extremo, con red y TLS.

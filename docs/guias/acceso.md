@@ -12,7 +12,7 @@ Cada persona lo activa en **Tu cuenta**, con cualquier aplicación que genere c�
 
 Entrar con la huella, la cara o el PIN del dispositivo, o con una llave de seguridad. Valen por los dos factores: no se pide contraseña ni código.
 
-1. La [dirección pública](../09-imagen-y-operacion.md#variables) debe usar un nombre de dominio con `https`, o `localhost`. Con una IP, los navegadores no las admiten y la consola lo dice.
+1. La [dirección pública](referencia.md#variables) debe usar un nombre de dominio con `https`, o `localhost`. Con una IP, los navegadores no las admiten y la consola lo dice.
 2. En **Capacidades**, **Añadir** y **Activar** «Passkeys».
 3. Cada persona crea las suyas en **Tu cuenta**, hasta diez.
 
@@ -20,7 +20,7 @@ Entrar con la huella, la cara o el PIN del dispositivo, o con una llave de segur
 
 ## Google
 
-Necesitas ser propietario, la [dirección pública](../09-imagen-y-operacion.md#variables) confirmada y con `https`, y un proyecto en Google Cloud.
+Necesitas ser propietario, la [dirección pública](referencia.md#variables) confirmada y con `https`, y un proyecto en Google Cloud.
 
 1. En **Capacidades**, pulsa **Añadir** junto a «Google» y copia la **Dirección de vuelta**.
 2. En la consola de Google Cloud, crea un cliente OAuth de tipo «Aplicación web» con esa dirección exacta.
@@ -42,7 +42,7 @@ Los pasos son los mismos: añadir, copiar la dirección de vuelta, registrarla e
 | GitHub | **Settings → Developer settings → OAuth Apps** | No: no se le pide el correo |
 | OpenID Connect | En tu proveedor (Keycloak, Authentik…), un cliente confidencial con flujo de código | Solo los correos verificados de los dominios que escribas |
 
-En «OpenID Connect», el **emisor** se copia tal cual, con o sin barra final. Si está en tu red privada, KronIAM no se conecta hasta que añadas su nombre a [`KRONIAM_PRIVATE_PROVIDERS`](../09-imagen-y-operacion.md#variables).
+En «OpenID Connect», el **emisor** se copia tal cual, con o sin barra final. Si está en tu red privada, KronIAM no se conecta hasta que añadas su nombre a [`KRONIAM_PRIVATE_PROVIDERS`](referencia.md#variables).
 
 ## Antes de desactivar una forma de entrar
 

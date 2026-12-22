@@ -1,5 +1,7 @@
 # Reglas para agentes y colaboradores
 
+> Esto es para **cambiar** KronIAM. Si te han pedido **añadirlo a otro proyecto**, sigue [docs/guias/agente.md](docs/guias/agente.md).
+
 La versión estable es la 1.0.0. Empieza por [docs/ESTADO.md](docs/ESTADO.md); el índice es [docs/README.md](docs/README.md).
 
 ## Qué es producto y qué no
@@ -16,7 +18,8 @@ La versión estable es la 1.0.0. Empieza por [docs/ESTADO.md](docs/ESTADO.md); e
 4. No llames implementado o validado a algo sin código o prueba enlazados.
 5. No publiques imágenes, versiones ni cambios en otros repositorios sin autorización del propietario. La tienen las imágenes `.devN`; una estable la pide cada vez.
 6. Desde la 1.0 el [contrato](docs/guias/contrato.md) solo se amplía dentro de la misma versión mayor. Todo cambio visible se anota en `CHANGELOG.md`.
-7. Si cambia una pantalla de las que salen en el README o en `index.html`, la página de GitHub Pages, rehaz sus capturas con `uv run python tests/shots.py`.
+7. `deploy/local` es lo que un agente copia a otros proyectos: si cambias un archivo, revisa [su guía](docs/guias/agente.md) y pasa `tests/test_local_kit.py`. La versión de la imagen se actualiza allí después de publicarla.
+8. Si cambia una pantalla de las que salen en el README o en `index.html`, la página de GitHub Pages, rehaz sus capturas con `uv run python tests/shots.py`.
 
 ## Comandos
 
@@ -32,7 +35,7 @@ uv run ruff format && uv run ruff check && uv run mypy
 # Imagen, con Docker en marcha. Publicarla exige autorización.
 uv run python deploy/build_image.py
 KRONIAM_TEST_IMAGE=kroniam:<versión> uv run pytest tests/test_image.py tests/test_guides.py \
-  tests/test_production.py tests/test_upgrade.py tests/test_examples.py   # Chrome y Node
+  tests/test_production.py tests/test_upgrade.py tests/test_examples.py tests/test_local_kit.py   # Chrome y Node
 
 # Otros navegadores y capturas de referencia, con Docker en marcha.
 KRONIAM_TEST_ENGINE=firefox uv run pytest tests/test_browser.py   # o webkit

@@ -1,99 +1,27 @@
-# 13. Roadmap maestro
+# 13. Roadmap
 
-Sin fechas: no hay velocidad medida. Las estimaciones son Fibonacci relativas (XS=1, S=2, M=3, L=5, XL=8, XXL=13), **no compromisos ni horas**. Ninguna tarea llega a 13: las que lo harían ya están divididas.
+Solo lo pendiente. Lo hecho está en [ESTADO](ESTADO.md#hecho); lo publicado, en el [registro de cambios](../CHANGELOG.md) y en [imagen](09-imagen-y-operacion.md#versiones-publicadas). Sin fechas: no hay velocidad medida. Las estimaciones son Fibonacci relativas, **no compromisos ni horas**.
 
 ## Orden
 
-```mermaid
-flowchart LR
-  E0[E0 Diseño] --> E1[E1 Arranque]
-  E1 --> E2[E2 Identidad y permisos]
-  E2 --> E3[E3 OIDC y primera integración]
-  E3 --> E5a[E5 primera parte: organizaciones]
-  E5a --> E4[E4 Capacidades progresivas]
-  E4 --> V1{{Versión 1.0}}
-  E3 --> E6[E6 Servicios, agentes y MCP]
-  E4 --> E5[E5 segunda parte: invitaciones y políticas]
-  E6 --> E7[E7 Delegación, aprobación y A2A]
-  E5 --> E8[E8 Operación avanzada]
-```
-
 | Etapa | Al terminar se puede… | Versión | Puntos |
 |---|---|---|---|
-| E0 | Leer y ejecutar este plan | — | hecho |
-| E1 | Instalar, crear el administrador, entrar, reiniciar y restaurar | 0.1 | 1 pendiente de 77, y T1-16 aplazada |
-| E2 | Gestionar personas y roles que se aplican en el servidor | 0.2 | hecho |
-| E3 | Usar KronIAM como inicio de sesión de otra aplicación | 0.3 | hecho |
-| E5, primera parte | Separar organizaciones, delegar su administración y consultar sus miembros | 0.4 | hecho |
-| E4 | Activar correo, Google y MFA desde la consola | 0.5 → 1.0 | hecho |
-| E5, segunda parte | Invitar y fijar políticas por organización | 1.1 | hecho |
-| E6 | Dar identidad a servicios y agentes, y proteger un servidor MCP | 1.2 | 43 |
-| E7 | Delegar en un agente con aprobación humana | 1.3 | 34 |
-| E8 | Operar con réplicas, SSO empresarial y SCIM | 1.4+ | 74 |
-| E9, transversal | Ver un solo producto, con su identidad, en todas las pantallas | 0.4 → 1.0 | hecho; T9-06, aplazada |
+| T1-18 | Confiar en que las guías bastan para integrar una aplicación real | 1.0.x | 1 |
+| E6 | Dar identidad a servicios y agentes, y proteger un servidor MCP | 1.1 | 43 |
+| E7 | Delegar en un agente con aprobación humana | 1.2 | 34 |
+| E8 | Operar con réplicas, SSO empresarial y SCIM. Se elige por demanda | 1.3+ | 74 |
+| Con personas | Saber cuánto tarda y cómo se oye | — | 2 |
 
-De E1 a E4 y E9 queda T1-18. T1-16 y T9-06, que necesitan personas, se aplazan a después de la 1.0 ([ADR-24](06-decisiones.md#adr-24)).
+E7 depende de E6. E6 y E8 no dependen de nada pendiente. Se trabaja por paquetes: cada tarea conserva sus criterios, y las suites completas se ejecutan una vez, al final.
 
-**Regla de salida común:** suite verde en SQLite y PostgreSQL, sin regresiones, documentación y [estado](ESTADO.md) actualizados y recorrido demostrado con la imagen, no solo en desarrollo.
+**Regla de salida común:** suite verde en SQLite y PostgreSQL, documentación y [estado](ESTADO.md) actualizados y recorrido demostrado con la imagen, no solo en desarrollo. Publicar una versión estable exige autorización del propietario; las `.devN` la tienen.
 
-## Paquetes hasta la versión 1.0
-
-Se trabaja por paquetes desde el 2026-12-22. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit, y las suites completas se ejecutan una vez, al final del paquete.
-
-Los paquetes A a E están hechos y la 1.0.0 está autorizada por el propietario el 2026-12-22. Queda, ya sobre ella:
-
-| Qué | Quién |
-|---|---|
-| T1-18, validación con agentes en KronFlow y KronDocs, y corregir lo que encuentren | El propietario la lanza y trae los informes |
-
-### Versiones de la imagen
-
-| Versión | Bloques o paquetes | Qué puede hacer el consumidor |
-|---|---|---|
-| `0.3.0.dev1`, publicada | 11 a 13 | Empezar a integrar: inicio de sesión, tokens, roles, registro por terminal y red interna |
-| `0.4.0.dev1`, publicada | 14 a 17 y 22 | Varias organizaciones con la elegida en el token, grupos, directorio de miembros, conformidad publicada con sus correcciones, firma visual y licencia, en `amd64` y `arm64`. Sustituye a `0.3.0.dev2`, que no se publicó |
-| `0.4.0.dev2`, publicada | 23 | El tema elegido en todas las pantallas, la consola con navegación lateral y confirmación de lo irreversible |
-| `0.5.0.dev1`, publicada | A | Configurar, probar y activar el correo desde la consola |
-| `0.5.0.dev2`, publicada | B | Recuperar la contraseña, verificar el correo, registrarse y entrar con un código, todo por correo |
-| `0.6.0.dev1`, publicada | C, D y E | Segundo factor, también obligatorio, passkeys, entrar con Google, Microsoft, GitHub u OpenID Connect, `restore-local`, `import-users`, paso a PostgreSQL y datos propios. Sustituye a `0.5.0.dev3`, que no se publicó |
-| `1.0.0`, publicada | A a E, y E5 entera | La primera estable: lo anterior, invitaciones, políticas por organización y un [contrato](guias/contrato.md) que se mantiene. Sustituye a las estables `0.4.0` a `0.6.0`, que no se publicaron |
-| `1.2.0` | E6 | Servidores MCP |
-
-- Publicar una estable exige autorización; las `dev` la tienen.
-- **Las versiones `dev` son para integrar, no para producción:** su contrato puede cambiar.
-
-E6 a E8 se agruparán al llegar: dependen de lo que se aprenda antes, y E8 se elige por demanda.
-
-## E1. Lo que falta
-
-E1 está hecha salvo T1-18, y T1-16, aplazada. E2, E3 y E5 también lo están; la evidencia, en [ESTADO](ESTADO.md#hecho).
-
-### T1-18 · Validación con agentes (1 punto)
+## T1-18 · Validación con agentes (1 punto)
 - **Problema:** nadie ajeno al desarrollo ha seguido las guías ni ha integrado la última versión en una aplicación real.
 - **Criterios de aceptación:**
   - Un agente sin contexto previo instala KronIAM solo con las guías y lo integra, en KronFlow y en KronDocs, con un informe en cada uno.
   - Los fallos graves de KronIAM o de sus guías se corrigen, con prueba.
   - El resultado se anota como validación con agentes, no con personas.
-
-### T1-16 · Prueba con personas (1 punto), después de la 1.0
-- **Problema:** las promesas de tiempo y de sencillez necesitan personas, no solo pruebas automáticas.
-- **Hecho:** recorrido en Chrome en ambos motores, [informe de M1 a M3](15-pruebas-y-compatibilidad.md#resultados-de-e1) y [guías](guias/instalar.md).
-- **Falta:** lo organiza el propietario; no es código.
-- **Criterios de aceptación:**
-  - M4 con al menos 3 personas que no participaron en el desarrollo, anotado en el informe.
-  - Una de ellas completa la guía sin ayuda.
-  - Si no se cumple el objetivo, se publica el dato y se revisan la guía o el objetivo.
-
-## E4. Capacidades progresivas y versión 1.0
-
-- **Objetivo observable:** desde la consola se activa Google en pasos guiados, con prueba previa; un error de configuración no deja fuera al administrador.
-- **Excluye:** SAML, SCIM, SMS, Facebook, enlaces mágicos.
-- **Depende de:** E3.
-- **Ya hecho:** la prueba de allauth ([ADR-06](06-decisiones.md#adr-06)), el [centro de configuración](04-capacidades-y-configuracion.md#centro-de-configuración) y el correo SMTP con prueba, y lo que depende de él: recuperación, verificación, código y registro abierto ([guía](guias/correo.md)); el segundo factor, las passkeys, los proveedores externos y la prevención de bloqueo ([guía](guias/acceso.md)); la importación ([guía](guias/importar.md)); el [paso a PostgreSQL](guias/postgresql.md); y [llevarse o borrar los datos propios](guias/personas.md#tus-datos).
-- **Riesgos:** cuentas externas de prueba necesarias (se piden al propietario); vinculación insegura (reglas fijas y pruebas).
-- **Credenciales:** cada proveedor se activa en cada instalación con las credenciales que su operador obtiene y entrega a su KronIAM ([ADR-22](06-decisiones.md#adr-22)). Ninguno viene activado ni con credenciales, tampoco de prueba; las pruebas automáticas usan proveedores simulados.
-
-**Para llamar 1.0:** E1-E5 y E9 cerradas salvo lo aplazado en [ADR-24](06-decisiones.md#adr-24), que se declara como no hecho; conformidad OIDC publicada, actualización 0.3 → 1.0 probada con datos, licencia y `SECURITY.md`, y estado de la revisión externa declarado.
 
 ## E6. Servicios, agentes y MCP
 
@@ -148,17 +76,18 @@ E1 está hecha salvo T1-18, y T1-16, aplazada. E2, E3 y E5 también lo están; l
 | T8-11 | Facebook, enlace mágico y API de correo | — | Una guía y una prueba por capacidad | 5 |
 | T8-12 | Pasar a Django 6.2 LTS | — | Suite completa y actualización con datos; **antes de abril de 2028**, aunque el resto de E8 espere | 8 |
 
-## E9. Evolución visual
+## Con personas, sin fecha
 
-- **Objetivo observable:** el asistente, el acceso, la cuenta, la consola y las herramientas técnicas muestran KronIAM by BLANDSKRON con las mismas piezas; el tema elegido en una vale en todas.
-- **Excluye:** SPA, marca por organización, tema guardado en la cuenta, rediseño de herramientas de terceros.
-- **Depende de:** nada pendiente.
-- **Ya hecho, no se repite:** la firma, las [piezas](12-interfaces-y-documentacion.md#piezas) en todas las pantallas, el [tema único](12-interfaces-y-documentacion.md#tema) y lo que dice [identidad visual](12-interfaces-y-documentacion.md#identidad-visual).
-- **Riesgos:** KDS es alfa; falta el logotipo vectorial para el icono de pestaña (P-04).
-- **Documentación:** [12](12-interfaces-y-documentacion.md#identidad-visual) y [ADR-18](06-decisiones.md#adr-18).
+No bloquean ninguna versión ([ADR-24](06-decisiones.md#adr-24)).
 
-Criterio común: ninguna prueba de recorrido, permiso o CSP se relaja, y todo formulario sigue funcionando sin JavaScript.
+### T1-16 · Prueba con personas (1 punto)
+- **Problema:** las promesas de tiempo y de sencillez necesitan personas, no solo pruebas automáticas.
+- **Hecho:** recorrido en Chrome en ambos motores, [informe de M1 a M3](15-pruebas-y-compatibilidad.md#resultados-de-e1) y [guías](guias/instalar.md).
+- **Falta:** lo organiza el propietario; no es código.
+- **Criterios de aceptación:**
+  - M4 con al menos 3 personas que no participaron en el desarrollo, anotado en el informe.
+  - Una de ellas completa la guía sin ayuda.
+  - Si no se cumple el objetivo, se publica el dato y se revisan la guía o el objetivo.
 
-| ID | Tarea y resultado | Depende | Componentes | Criterios de aceptación | Est. |
-|---|---|---|---|---|---|
-| T9-06, después de la 1.0 | Revisión con lector de pantalla | — | operación | Una persona recorre KronIAM con NVDA y anota los fallos en el [informe](15-pruebas-y-compatibilidad.md#lector-de-pantalla); los graves se corrigen. **No se declara conformidad WCAG** | 1 |
+### T9-06 · Revisión con lector de pantalla (1 punto)
+- **Criterio de aceptación:** una persona recorre KronIAM con NVDA y anota los fallos en el [informe](15-pruebas-y-compatibilidad.md#lector-de-pantalla); los graves se corrigen. No se declara conformidad WCAG.

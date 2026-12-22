@@ -129,7 +129,7 @@ jobs:
           echo "KRONIAM_TEST_IMAGE=$(uv run python -c 'import sys; sys.path.append("deploy"); import build_image; print(build_image.reference())')" >> "$GITHUB_ENV"
       - run: uv run pytest tests/test_image.py tests/test_production.py -k "not check_passes"
       # Necesitan Google Chrome o la imagen 0.3, que no existen para Linux arm64.
-      - run: uv run pytest tests/test_guides.py tests/test_examples.py tests/test_upgrade.py
+      - run: uv run pytest tests/test_guides.py tests/test_examples.py tests/test_local_kit.py tests/test_upgrade.py
         if: matrix.arch == 'amd64'
       - run: uv run python deploy/check_image.py "$KRONIAM_TEST_IMAGE" --sbom sbom.cdx.json
       # Lo que se probó es lo que publica deploy/publish_image.py, sin construir otra vez.

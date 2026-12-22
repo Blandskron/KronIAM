@@ -1,6 +1,6 @@
 # 15. Pruebas y compatibilidad
 
-Estado: existen las pruebas de lo ya [hecho](ESTADO.md#hecho); lo demás es `PROPUESTA`.
+Lo hecho y su prueba están en [ESTADO](ESTADO.md#hecho).
 
 ## Tipos de evidencia
 
@@ -13,30 +13,15 @@ Estado: existen las pruebas de lo ya [hecho](ESTADO.md#hecho); lo demás es `PRO
 
 Todo informe indica tipo, versión, motor y entorno.
 
-## Escenarios obligatorios
+## Escenarios pendientes
 
-| # | Escenario | Tipo | Se cumple en |
-|---|---|---|---|
-| 1 | Instalación vacía hasta la consola | Integración, imagen | Hecho |
-| 2 | Inicialización con 20 intentos simultáneos | Integración, dos motores | Hecho |
-| 3 | Recrear el contenedor conserva usuarios, configuración y claves | Integración, imagen | Hecho |
-| 4 | Puertos 8000, 8080 y otro | Integración, imagen | Hecho |
-| 5 | Entrar, salir y revocar sesión | Integración | Hecho |
-| 6 | Permisos aplicados en servidor, no solo ocultos | Integración | Hecho |
-| 7 | Usuario suspendido pierde sesión y tokens | Integración | Hecho: sesión, código, `userinfo`, renovación e introspección ([test_tokens.py](../tests/test_tokens.py)) |
-| 8 | Aislamiento entre organizaciones | Integración | Hecho: consultas, decisión, cada ruta y cada token ([test_crossing.py](../tests/test_crossing.py)) |
-| 9 | Proveedor incompleto o caído no rompe el acceso | Simulada e integración | Hecho ([test_capabilities.py](../tests/test_capabilities.py), [test_social_access.py](../tests/test_social_access.py)) |
-| 10 | Login OIDC con cliente independiente | Integración | Hecho ([test_examples.py](../tests/test_examples.py)) |
-| 11 | Suite de la OpenID Foundation | Conformidad | Ejecutada, [con fallos](conformidad/README.md) |
-| 12 | MFA, recuperación y códigos | Integración | Hecho ([test_email_access.py](../tests/test_email_access.py), [test_second_factor.py](../tests/test_second_factor.py), [test_passkeys.py](../tests/test_passkeys.py)) |
-| 13 | Cuentas de servicio y claves de API | Integración | T6-01, T6-03 |
-| 14 | Cliente MCP oficial sin Agnara | Integración | T6-08 |
-| 15 | Cliente A2A oficial | Integración | T7-04 |
-| 16 | OpenAPI coincide con la API real | Integración | Hecho |
-| 17 | Actualizar con datos de la versión anterior | Integración, imagen, dos motores | Hecho desde `0.3.0.dev1`, la primera publicada: siguen la sesión, la contraseña, el `sub`, la aplicación con su secreto, el permiso, la renovación y las claves de firma ([test_upgrade.py](../tests/test_upgrade.py)). Entre versiones seguidas se probó a mano hasta `0.6.0.dev1`; la anterior se niega a abrir una base más nueva |
-| 17b | Pasar de SQLite a PostgreSQL | Integración, imagen | Hecho: mismas filas, `sub`, secretos y tokens, y vuelta atrás ([test_moving.py](../tests/test_moving.py), [test_upgrade.py](../tests/test_upgrade.py), [test_guides.py](../tests/test_guides.py)) |
-| 18 | Restaurar en una instalación vacía | Integración, imagen | Hecho |
-| 19 | Google, GitHub y Microsoft reales | **Manual**, cuentas de prueba | Simulados ([test_social_access.py](../tests/test_social_access.py), [test_providers.py](../tests/test_providers.py)); con los reales, falta |
+| Escenario | Tipo | Se cumple en |
+|---|---|---|
+| Google, GitHub y Microsoft reales | **Manual**, cuentas de prueba | Sin fecha: hoy se simulan |
+| Que pase entero un plan de la OpenID Foundation | Conformidad | [Ejecutada, con fallos](conformidad/README.md) |
+| Cuentas de servicio y claves de API | Integración | T6-01, T6-03 |
+| Cliente MCP oficial sin Agnara | Integración | T6-08 |
+| Cliente A2A oficial | Integración | T7-04 |
 
 ### Pruebas transversales de seguridad
 
@@ -59,6 +44,17 @@ La hace una persona con [NVDA](https://www.nvaccess.org/download/) y Firefox o C
 |---|---|---|---|
 
 ## Medición de tiempos
+
+M1 a M3 están medidos en un equipo y cumplen. M4 a M6 son objetivos: no se publican como prestaciones hasta medirlos.
+
+| Intervalo | Desde | Hasta | Objetivo |
+|---|---|---|---|
+| M1 Descarga | `docker pull` | Imagen local | Se publica el tamaño, no el tiempo |
+| M2 Arranque en frío | `docker run`, volumen vacío | `/health/ready` responde 200 | p95 ≤ 30 s |
+| M3 Rearranque | `docker start` | `/health/ready` responde 200 | p95 ≤ 10 s |
+| M4 Inicialización | Primera carga del asistente | Consola con sesión | ≤ 2 min, una persona con la guía |
+| M5 Primera integración | Consola abierta | Su nombre en la aplicación de ejemplo | ≤ 15 min, una persona con la guía |
+| M6 Proveedor externo | Abrir «Añadir Google» | Prueba correcta | Se mide, no se promete |
 
 | Medida | Método |
 |---|---|

@@ -1,6 +1,6 @@
 # 08. Seguridad y límites de confianza
 
-Estado: los controles de E1 a E3 y el aislamiento de E5 están implementados, con sus pruebas enlazadas en [ESTADO](ESTADO.md#hecho); los demás de E4 en adelante son `PROPUESTA`. Las pruebas de cada control están en [15](15-pruebas-y-compatibilidad.md).
+Los controles descritos están implementados, salvo los marcados E6 a E8; sus pruebas, en [ESTADO](ESTADO.md#hecho).
 
 ## Límites de confianza
 

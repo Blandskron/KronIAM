@@ -1,0 +1,25 @@
+# KronIAM
+
+> Proveedor de identidad y acceso autohospedable: OpenID Connect y OAuth 2.0 en un contenedor de Docker, con consola, organizaciones, roles y auditoría. Código abierto, Apache-2.0. Versión estable: 1.0.0.
+
+Si te han pedido añadir KronIAM a un proyecto, lee y sigue la primera guía. No necesitas clonar este repositorio.
+
+## Añadirlo a un proyecto
+
+- [Guía para agentes de código](https://raw.githubusercontent.com/Blandskron/KronIAM/main/docs/guias/agente.md): pasos, reglas, comprobaciones y fallos
+- [Archivos que se copian](https://github.com/Blandskron/KronIAM/tree/main/deploy/local): Compose, manifiesto y guiones de arranque
+- [Contrato para aplicaciones](https://raw.githubusercontent.com/Blandskron/KronIAM/main/docs/guias/contrato.md): claims, duraciones, introspección, errores y salida
+- [Ejemplos](https://github.com/Blandskron/KronIAM/tree/main/examples): Django, FastAPI, frontend y Node
+
+## Operarlo
+
+- [Referencia](https://raw.githubusercontent.com/Blandskron/KronIAM/main/docs/guias/referencia.md): variables, órdenes y manifiesto
+- [Producción con TLS](https://raw.githubusercontent.com/Blandskron/KronIAM/main/docs/guias/produccion.md)
+- [Copiar, restaurar y actualizar](https://raw.githubusercontent.com/Blandskron/KronIAM/main/docs/guias/copia.md)
+- [Seguridad y límites](https://raw.githubusercontent.com/Blandskron/KronIAM/main/SECURITY.md)
+
+## Optional
+
+- [Cambiar el propio KronIAM](https://raw.githubusercontent.com/Blandskron/KronIAM/main/AGENTS.md): reglas para colaborar
+- [Índice de la documentación](https://raw.githubusercontent.com/Blandskron/KronIAM/main/docs/README.md)
+- [OpenAPI](https://raw.githubusercontent.com/Blandskron/KronIAM/main/docs/api/openapi-v1.json)

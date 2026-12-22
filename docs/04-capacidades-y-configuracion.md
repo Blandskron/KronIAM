@@ -1,6 +1,6 @@
 # 04. Capacidades base, opcionales y configuración progresiva
 
-Estado: la base obligatoria, las organizaciones múltiples, el centro de configuración, el correo SMTP, la recuperación, el código y el registro por correo, el segundo factor, las passkeys y los proveedores externos están [hechos](ESTADO.md#hecho). El resto de las capacidades opcionales es `PROPUESTA`.
+Lo marcado E1 a E5 está [hecho](ESTADO.md#hecho). Lo marcado E6 a E8 es `PROPUESTA`.
 
 ## Dos preguntas distintas
 

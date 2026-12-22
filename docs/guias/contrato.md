@@ -41,11 +41,47 @@ Si no usas una biblioteca, compruébalo tú: `state` e `iss` de la respuesta, ta
 | `email` | `email` | Correo, que puede cambiar |
 | `email_verified` | `email` | `true`, o no aparece. Si falta, no está verificado |
 | `roles` | `roles` | Códigos de sus roles en tu aplicación y esa organización |
-| `amr`, `acr`, `auth_time` | `openid` | [Cómo y cuándo entró](../12-interfaces-y-documentacion.md#contrato-de-introspección) |
+| `amr`, `acr`, `auth_time` | `openid` | [Cómo y cuándo entró](#introspección) |
 
 **Un rol vale solo en la `organization` que lo acompaña.** Lo concede quien administra esa organización, no el propietario de KronIAM. No des con él acceso a otras organizaciones ni permisos sobre toda tu aplicación, aunque se llame `superadmin`: cualquier organización podría concedérselo a los suyos. Los privilegios globales guárdalos en tu aplicación, por `sub`.
 
-Los tokens de acceso son **opacos**: no los descifres. Una API los comprueba con la [introspección](../12-interfaces-y-documentacion.md#contrato-de-introspección), y su token se pide con `resource`.
+Los tokens de acceso son **opacos**: no los descifres. Una API los comprueba con la [introspección](#introspección), y su token se pide con `resource`.
+
+## Introspección
+
+Cómo comprueba una API el token que recibe. En [services.py](../../oidc/services.py), probado en [test_tokens.py](../../tests/test_tokens.py) y [test_organizations.py](../../tests/test_organizations.py).
+
+Quien pregunta se identifica con el identificador y el secreto de un cliente confidencial de la aplicación destinataria. Petición `POST` con `token`, según RFC 7662.
+
+| Campo | Contenido |
+|---|---|
+| `active` | `false`, sin nada más, si el token caducó, se revocó, es de otra audiencia o de un servicio, o su usuario, cliente u organización no están activos, o la persona ya no puede usar la aplicación por esa organización |
+| `iss` | La URL pública |
+| `sub` | UUID del usuario |
+| `aud` | Recursos registrados para los que vale |
+| `client_id`, `scope`, `exp` | Los del token |
+| `organization` | UUID de la organización elegida al entrar ([ADR-23](../06-decisiones.md#adr-23)). El ID Token y `userinfo` la dicen también |
+| `roles` | Códigos de los roles del usuario **en la aplicación de `aud` y esa organización**. Se calculan al preguntar |
+
+Nunca incluye correo, roles de otra aplicación ni roles de plataforma.
+
+Con el alcance `email`, el ID Token y `userinfo` añaden `email_verified: true` cuando la persona demostró que recibe ese correo. Si no, el claim no aparece: no debe leerse como verificado.
+
+El ID Token dice cómo entró la persona, para que la aplicación decida ([test_second_factor.py](../../tests/test_second_factor.py)):
+
+| Claim | Valor |
+|---|---|
+| `amr` | `pwd` si escribió su contraseña; `otp` y `mfa` si dio el segundo factor. `pop` y `mfa` si entró con una passkey. No aparece si entró solo con un proveedor externo o con un código por correo |
+| `acr` | `"2"` con segundo factor o passkey; `"1"` sin él |
+| `auth_time` | Cuándo. Para exigir que sea reciente, `max_age` o `prompt=login` |
+
+`acr_values` en la petición no obliga a nada: la aplicación debe mirar el `acr` que recibe.
+
+**Varios servicios por petición.** Cada servicio valida el token que recibe y puede guardar la respuesta un máximo de 60 s y nunca más allá de `exp`, con el SHA-256 del token como clave. Ese es el retraso con que notará una suspensión. Las respuestas `active: false` no hace falta guardarlas. Los servicios de una misma aplicación comparten audiencia; si deben aislarse entre sí, son aplicaciones distintas.
+
+**Cómo se pide.** La aplicación pide `resource` con su identificador de recurso al autorizar o al canjear; solo admite el suyo. Sin él, el token sirve para `userinfo` pero ninguna API lo acepta. Un token de renovación o desconocido responde `active: false`. Sin identificarse, o con un cliente sin secreto, la respuesta es 401.
+
+**Latencia medida** el 2026-12-21: mediana de 15 ms por consulta en SQLite y en PostgreSQL 18, con el servidor de pruebas de Django en un portátil, sin red ni TLS; como mucho seis consultas a la base. Falta medirla de extremo a extremo.
 
 ## Sin una persona delante
 

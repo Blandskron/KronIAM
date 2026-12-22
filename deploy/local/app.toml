@@ -1,0 +1,22 @@
+# Lo que KronIAM sabe de tu aplicación. No lleva secretos: se puede subir a Git.
+# Tras cambiarlo, ejecuta otra vez kroniam.sh o kroniam.ps1.
+code = "miapp"
+name = "Mi aplicación"
+# Identificador de tu API, si tiene una: es la audiencia de sus tokens.
+resource = "http://localhost:3000"
+
+# Los roles de tu aplicación. Valen solo dentro de una organización.
+[[roles]]
+code = "editor"
+name = "Editor"
+
+# kind = "web": un servidor que guarda un secreto.
+# kind = "frontend": una página sin servidor; sin secret_file.
+# kind = "api": comprueba tokens; sin redirect_uris.
+[[clients]]
+name = "web"
+kind = "web"
+redirect_uris = ["http://localhost:3000/auth/callback"]
+post_logout_redirect_uris = ["http://localhost:3000/"]
+# Siempre /data/<name>.secret: de ahí lo lee preparar.sh.
+secret_file = "/data/web.secret"

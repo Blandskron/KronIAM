@@ -11,7 +11,20 @@ KronIAM es una plataforma open source de identidad y gestión de acceso, desarro
 
 > **Versión estable: 1.0.0.** Ninguna persona ajena al proyecto ha revisado su seguridad, ni se ha probado con un lector de pantalla. Lee los [límites](SECURITY.md) antes de usarla con personas reales.
 
-## Probarlo
+## Añádelo a tu proyecto con un agente de código
+
+¿Quieres usarlo y no sabes cómo? Con [Docker](https://docs.docker.com/get-started/get-docker/) en marcha, abre tu proyecto en Claude Code, Codex, Cursor o el agente que uses y pégale esto, con tu correo:
+
+```text
+Añade a este proyecto el inicio de sesión con KronIAM. Lee entera esta guía y síguela:
+https://raw.githubusercontent.com/Blandskron/KronIAM/main/docs/guias/agente.md
+Mi correo de administrador es: tu@correo.org
+Déjalo funcionando en mi equipo y dime qué tengo que abrir.
+```
+
+El agente añade una carpeta `kroniam/` con [todo lo necesario](deploy/local), la arranca, registra tu aplicación y conecta el botón de entrar. Tú abres un enlace y eliges tu contraseña. La [guía](docs/guias/agente.md) sirve también para hacerlo a mano; los agentes tienen además un [llms.txt](llms.txt).
+
+## Probarlo sin proyecto
 
 Con Docker en marcha:
 
@@ -34,18 +47,18 @@ Con personas inventadas. [Todas, en claro y en oscuro](https://blandskron.github
 | **Capacidades opcionales** | **Cuenta personal** |
 | ![Lista de capacidades que se añaden, se prueban y se activan](docs/images/capacidades.webp) | ![Cuenta con sus datos, contraseña y segundo factor](docs/images/cuenta.webp) |
 
-## Guías
+## Documentación
 
-- [Instalar](docs/guias/instalar.md), [copiar y restaurar](docs/guias/copia.md) y [recuperar el acceso](docs/guias/recuperar.md)
-- [Personas y roles](docs/guias/personas.md) y [auditoría, mantenimiento y API](docs/guias/auditoria.md)
-- [Producción con Compose y TLS](docs/guias/produccion.md) y [organizaciones y grupos](docs/guias/organizaciones.md)
-- [Contrato para aplicaciones](docs/guias/contrato.md): qué recibes, cuánto dura y qué no cambiará
-- [Integrar una aplicación](docs/guias/integrar.md), con [ejemplos](examples/) en Django, FastAPI, un frontend y Node
-- [Pasar de SQLite a PostgreSQL](docs/guias/postgresql.md)
-- [Avisar de un fallo de seguridad](SECURITY.md)
-- [Documentación y plan](docs/README.md)
-- [Estado y siguiente tarea](docs/ESTADO.md)
-- [Reglas para colaborar](AGENTS.md)
+| Quiero… | Guía |
+|---|---|
+| Añadirlo a mi aplicación | [Con un agente](docs/guias/agente.md) · [a mano, con ejemplos](docs/guias/integrar.md) · [contrato](docs/guias/contrato.md) |
+| Instalarlo | [En mi equipo](docs/guias/instalar.md) · [en producción con TLS](docs/guias/produccion.md) |
+| Mantenerlo | [Copiar y actualizar](docs/guias/copia.md) · [recuperar el acceso](docs/guias/recuperar.md) · [variables y órdenes](docs/guias/referencia.md) |
+| Gestionarlo | [Personas y roles](docs/guias/personas.md) · [organizaciones](docs/guias/organizaciones.md) · [formas de entrar](docs/guias/acceso.md) |
+| Avisar de un fallo de seguridad | [SECURITY.md](SECURITY.md) |
+| Cambiar KronIAM | [Reglas](AGENTS.md) · [estado](docs/ESTADO.md) |
+
+[Índice completo](docs/README.md).
 
 ## Licencia
 

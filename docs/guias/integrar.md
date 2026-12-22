@@ -1,6 +1,6 @@
 # Integrar una aplicación
 
-Lo que tu aplicación recibe, cuánto dura y qué errores tratar está en el [contrato](contrato.md).
+¿No sabes por dónde empezar? [Pídeselo a tu agente de código](agente.md). Lo que tu aplicación recibe, cuánto dura y qué errores tratar está en el [contrato](contrato.md).
 
 Cuatro ejemplos que funcionan, en [examples/](../../examples), cada uno con una biblioteca establecida o con lo que trae el navegador. Los prueba [test_examples.py](../../tests/test_examples.py) contra la imagen, en Chrome.
 
@@ -46,7 +46,7 @@ docker cp tareas.toml kroniam:/data/tareas.toml
 docker exec kroniam kroniam register-application /data/tareas.toml
 ```
 
-`resource` solo hace falta si la aplicación tiene una API: es la audiencia de sus tokens.
+Las claves del archivo están en la [referencia](referencia.md#manifiesto-de-una-aplicación). `resource` solo hace falta si la aplicación tiene una API: es la audiencia de sus tokens.
 
 ## 2. Django
 
@@ -116,5 +116,3 @@ openid-client comprueba estado, emisor, PKCE, nonce y firma. **No acepta un desc
 | La API rechaza un token de otra aplicación | `401` en `/me` |
 | Suspender a la persona, su membresía o la organización la deja fuera | Próxima petición a la API; un token ya emitido pasa a inactivo |
 | Retirar el permiso dado a la aplicación | **Mi cuenta → Aplicaciones** |
-
-**Tiempo (M5).** De la consola a ver el nombre en el ejemplo de Django, el recorrido automático tarda unos 11 s en un portátil ([test_examples.py](../../tests/test_examples.py)). Falta medirlo con una persona que siga esta guía: el objetivo es 15 minutos.

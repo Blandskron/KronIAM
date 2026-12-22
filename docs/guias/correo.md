@@ -25,7 +25,7 @@ A una misma dirección se envían como mucho 5 mensajes por hora. Si alguien no 
 
 ## Desde el despliegue
 
-Define `KRONIAM_SMTP_HOST` y las demás [variables](../09-imagen-y-operacion.md#variables), con la contraseña en un archivo montado (`KRONIAM_SMTP_PASSWORD_FILE`). La consola las muestra sin dejar cambiarlas. Después se añade, prueba y activa igual.
+Define `KRONIAM_SMTP_HOST` y las demás [variables](referencia.md#variables), con la contraseña en un archivo montado (`KRONIAM_SMTP_PASSWORD_FILE`). La consola las muestra sin dejar cambiarlas. Después se añade, prueba y activa igual.
 
 ## Si deja de funcionar
 
