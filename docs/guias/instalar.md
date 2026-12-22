@@ -7,7 +7,7 @@ Necesitas [Docker](https://docs.docker.com/get-started/get-docker/) en marcha y 
 ## 1. Arranca KronIAM
 
 ```bash
-docker run -d --name kroniam -p 8080:8000 -v kroniam-data:/data blandskron/kroniam:0.4.0.dev2
+docker run -d --name kroniam -p 8080:8000 -v kroniam-data:/data blandskron/kroniam:0.5.0.dev1
 ```
 
 La primera vez, Docker descarga la imagen: unos 74 MB. Tus datos quedan en el volumen `kroniam-data`.
@@ -34,7 +34,7 @@ Verás la consola con tu nombre. Ya está instalado.
 
 ```bash
 docker rm -f kroniam
-docker run -d --name kroniam -p 8080:8000 -v kroniam-data:/data blandskron/kroniam:0.4.0.dev2
+docker run -d --name kroniam -p 8080:8000 -v kroniam-data:/data blandskron/kroniam:0.5.0.dev1
 ```
 
 **`docker volume rm kroniam-data` borra tus datos para siempre.** Antes, [haz una copia](copia.md).
@@ -69,7 +69,7 @@ Contienen una contraseña: no los compartas ni los subas a Git. Después:
 ```bash
 docker network create kroniam-red
 docker run -d --name kroniam-db --network kroniam-red --env-file db.env -v kroniam-db:/var/lib/postgresql postgres:18
-docker run -d --name kroniam --network kroniam-red --env-file app.env -p 8080:8000 -v kroniam-data:/data blandskron/kroniam:0.4.0.dev2
+docker run -d --name kroniam --network kroniam-red --env-file app.env -p 8080:8000 -v kroniam-data:/data blandskron/kroniam:0.5.0.dev1
 ```
 
 Sigue con el paso 2. El volumen `kroniam-data` sigue siendo necesario: guarda las claves.

@@ -5,8 +5,8 @@
 ## Dónde estamos
 
 - **Producto:** proveedor OpenID Connect autohospedable, con consola, cuenta personal, organizaciones, grupos, auditoría y API de solo lectura. E1, E2, E3 y la primera parte de E5 están hechas, salvo la prueba con personas (T1-16).
-- **Versión:** `0.4.0.dev2`. Las publicadas están en [imagen](09-imagen-y-operacion.md#versiones-publicadas).
-- **Sin publicar:** el paquete A, con el centro de configuración y el correo SMTP. Por ahora el correo solo envía la prueba.
+- **Versión:** `0.5.0.dev1`. Las publicadas están en [imagen](09-imagen-y-operacion.md#versiones-publicadas).
+- **Lo último:** el paquete A, con el centro de configuración y el correo SMTP. Por ahora el correo solo envía la prueba.
 - **Siguiente:** el **paquete B**, recuperación, registro y código por correo ([roadmap](13-roadmap.md#paquetes-hasta-la-versión-10)).
 - **Del propietario:** T1-16, que necesita a 3 personas, y las decisiones P-02 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). Ninguna bloquea el paquete B.
 
