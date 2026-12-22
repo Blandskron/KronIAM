@@ -59,7 +59,7 @@ Los paquetes A a E están hechos. Queda:
 | `0.4.0` | 14 a 17, 22 y 23 | Lo anterior como versión estable, cuando el propietario la autorice |
 | `0.5.0.dev1`, publicada | A | Configurar, probar y activar el correo desde la consola |
 | `0.5.0.dev2`, publicada | B | Recuperar la contraseña, verificar el correo, registrarse y entrar con un código, todo por correo |
-| `0.6.0.dev1`, sin publicar | C, D y E | Segundo factor, también obligatorio, passkeys, entrar con Google, Microsoft, GitHub u OpenID Connect, `restore-local`, `import-users`, paso a PostgreSQL y datos propios. Sustituye a `0.5.0.dev3`, que no se publicó |
+| `0.6.0.dev1`, publicada | C, D y E | Segundo factor, también obligatorio, passkeys, entrar con Google, Microsoft, GitHub u OpenID Connect, `restore-local`, `import-users`, paso a PostgreSQL y datos propios. Sustituye a `0.5.0.dev3`, que no se publicó |
 | `0.5.0` | A a C | Correo, recuperación, registro opcional, Google y MFA, cuando el propietario la autorice |
 | `0.6.0` | D y E | Lo anterior como versión estable, cuando el propietario la autorice |
 | `1.0.0` | A a E | [Condiciones del roadmap](#e4-capacidades-progresivas-y-versión-10) |

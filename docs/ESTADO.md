@@ -6,7 +6,6 @@
 
 - **Producto:** proveedor OpenID Connect autohospedable, con consola, cuenta personal, organizaciones, grupos, auditoría y API de solo lectura. E1 a E4, E9 y la primera parte de E5 están hechas, salvo lo que necesita a otras personas: T1-16 y T9-06.
 - **Versión:** `0.6.0.dev1`. Las publicadas están en [imagen](09-imagen-y-operacion.md#versiones-publicadas).
-- **Sin publicar:** los paquetes C, D y E: segundo factor, passkeys, proveedores externos, prevención de bloqueo, importación, paso a PostgreSQL y datos propios.
 - **Siguiente:** [lo que falta para la 1.0](13-roadmap.md#paquetes-hasta-la-versión-10), que no es código. Después, las invitaciones y las políticas de E5.
 - **Del propietario:** T1-16, que necesita a 3 personas; T9-06, a una con lector de pantalla; activar los avisos privados de vulnerabilidades en GitHub; y las decisiones P-02 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). Comprobar los proveedores reales necesita una aplicación del propietario en Google, Microsoft y GitHub.
 
