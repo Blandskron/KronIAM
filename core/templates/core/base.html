@@ -17,13 +17,14 @@
   <main id="content" class="k-container" tabindex="-1">
     {% block main %}
     <div class="app-narrow app-stack">
-      {% include "core/messages.html" %}
+      {% ui "messages" %}
       {% block content %}{% endblock %}
     </div>
     {% endblock %}
   </main>
   {% block footer %}
   <footer class="app-footer">
+    {% include "brand/signature.html" %}
     <form method="post" action="{% url 'theme' %}">
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ request.get_full_path }}">

@@ -1,2 +1,4 @@
 # El sistema de diseño se distribuye tal cual: su hash se comprueba en las pruebas.
 core/static/kds/** -text
+# La marca, igual: su hash se comprueba en las pruebas.
+core/static/brand/** -text

@@ -38,14 +38,13 @@ E9 no va al final: se reparte entre las demás ([bloques 22 a 24](#bloques-hasta
 
 ## Bloques hasta la versión 1.0
 
-Se trabaja por bloques desde el 2026-12-20. Las 21 tareas pendientes (100 puntos) caben en 8 bloques, **en el orden de la tabla** y sin romper dependencias; el número solo identifica al bloque. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
+Se trabaja por bloques desde el 2026-12-20. Las 19 tareas pendientes (92 puntos) caben en 7 bloques, **en el orden de la tabla** y sin romper dependencias; el número solo identifica al bloque. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
 
 Desde el 2026-12-21, a petición del propietario, varios bloques sin dependencias entre sí pueden ir en un mismo **paquete**: se revisa el código junto y las suites completas se ejecutan una vez, al final del paquete. Los bloques 14 y 16 fueron el primero; el 16 se adelantó al 22, que no depende de él. Los bloques 15 y 17, el segundo; el 15 se cerró con la conformidad publicada.
 
 | Bloque | Etapa | Entrega | Tareas | Puntos | Versión al cerrarlo |
 |---|---|---|---|---|---|
 | 5 | E1 | Prueba con personas; la organiza el propietario y no bloquea lo demás | T1-16 | 1 | — |
-| 22 | E9 | Identidad y piezas de interfaz | T9-01, T9-02 | 8 | `0.4.0` |
 | 23 | E9 | Tema único y pantallas | T9-03, T9-04, T9-05 | 15 | — |
 | 18 | E4 | Capacidades, correo y registro | T4-02, T4-03, T4-04, T4-13 | 21 | — |
 | 19 | E4 | Google e importación | T4-01, T4-06, T4-14 | 19 | `0.5.0` |
@@ -60,7 +59,7 @@ Desde el 2026-12-21, a petición del propietario, varios bloques sin dependencia
 | `0.3.0.dev1`, publicada | 11 a 13 | Empezar a integrar: inicio de sesión, tokens, roles, registro por terminal y red interna |
 | `0.3.0.dev2` | 14, 16 y 17 | Varias organizaciones con la elegida en el token, grupos, directorio de miembros y licencia, en `amd64` y `arm64` |
 | `0.3.0` | 15 | Lo anterior con la conformidad publicada y sus correcciones |
-| `0.4.0` | 22, con 16 y 17 ya hechos | Varias organizaciones, organización activa en el token, directorio de miembros e identidad visual |
+| `0.4.0` | 22, con 16 y 17 ya hechos; hecho, pendiente de publicar | Varias organizaciones, organización activa en el token, directorio de miembros e identidad visual |
 | `0.5.0` | 23, 18 y 19 | Correo, recuperación, registro opcional, Google e importación de cuentas |
 | `0.6.0` | 20 y 21 | MFA, passkeys, otros proveedores, exportación y paso a PostgreSQL |
 | `1.0.0` | 24 | [Condiciones del roadmap](#e4-capacidades-progresivas-y-versión-10) |
@@ -195,16 +194,14 @@ T5-01, T5-03, T5-04, T5-06, T5-07 y T5-08 están hechas; la evidencia, en [ESTAD
 - **Objetivo observable:** el asistente, el acceso, la cuenta, la consola y las herramientas técnicas muestran KronIAM by BLANDSKRON con las mismas piezas; el tema elegido en una vale en todas.
 - **Excluye:** SPA, marca por organización, tema guardado en la cuenta, rediseño de herramientas de terceros.
 - **Depende de:** nada pendiente: T3-07, la página de Aplicaciones, ya está hecha.
-- **Ya hecho, no se repite:** tokens y tipografías de KDS, detección del tema del sistema, elección manual con cookie y axe en ambos temas ([punto de partida](19-evolucion-visual.md#de-dónde-se-parte)).
-- **Riesgos:** KDS es alfa; falta el logotipo vectorial (P-04).
+- **Ya hecho, no se repite:** tokens y tipografías de KDS, detección del tema del sistema, elección manual con cookie y axe en ambos temas ([punto de partida](19-evolucion-visual.md#de-dónde-se-parte)). Con el bloque 22, la firma con el logotipo, las piezas y la orden que rehace la copia de KDS.
+- **Riesgos:** KDS es alfa; falta el logotipo vectorial para el icono de pestaña (P-04).
 - **Documentación:** [19](19-evolucion-visual.md) y [ADR-18](06-decisiones.md#adr-18).
 
 Criterio común: ninguna prueba de recorrido, permiso o CSP se relaja, y todo formulario sigue funcionando sin JavaScript.
 
 | ID | Tarea y resultado | Depende | Componentes | Criterios de aceptación | Est. |
 |---|---|---|---|---|---|
-| T9-01 | Identidad KronIAM by BLANDSKRON | — | core | Logotipo entregado por el propietario, sin deformar ni teñir; la variante correcta en claro, oscuro y tema del sistema, sin parpadeo; una sola mención para el lector de pantalla; icono de pestaña si hay original vectorial. Archivos locales con hash y aviso de marca; todo en una carpeta y una plantilla | 3 |
-| T9-02 | Piezas de interfaz y actualización de KDS | — | core | Botón, campo, aviso, estado, tabla, lista vacía, paginación, cabecera de página y confirmación como plantillas propias; una prueba impide clases `k-*` nuevas fuera de ellas, con la lista de pantallas pendientes a la vista. Una orden descarga una versión exacta de KDS, comprueba su integridad y rehace la copia, sin Node | 5 |
 | T9-03 | Un solo tema en todas las superficies | T9-02 | core, console, api | Selector compacto con sistema, claro y oscuro, usable con teclado y sin JavaScript; la elección sobrevive a salir y reiniciar el navegador. Django Admin, Swagger UI y ReDoc la siguen, sin selector propio; si una herramienta no admite el oscuro, se fija en claro y se documenta. La CSP no cambia | 5 |
 | T9-04 | Asistente, acceso, permiso, cuenta y errores | T9-01, T9-02 | installation, accounts, oidc, account_portal, core | Todas usan las piezas y salen de la lista de pendientes; el permiso sigue mostrando aplicación, organización, datos y destino sin desplegar nada; mismo texto exista o no la cuenta; 320 px sin desbordar | 5 |
 | T9-05 | Consola | T9-01, T9-02 | console | Navegación que admite las secciones previstas sin rehacerse y muestra solo lo permitido; tablas legibles a 320 px; estados con texto; lo irreversible pide confirmación y se distingue de lo demás. La lista de pendientes queda vacía | 5 |

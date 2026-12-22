@@ -1,0 +1,8 @@
+{# Título, contexto y acción, en ese orden. #}
+<div class="k-stack">
+  <div class="k-row app-header">
+    <h1{% if id %} id="{{ id }}"{% endif %}>{{ title }}</h1>
+    {% if content.strip %}<div class="k-row">{{ content }}</div>{% endif %}
+  </div>
+  {% if lead %}<p class="app-muted">{{ lead }}</p>{% endif %}
+</div>

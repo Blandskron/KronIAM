@@ -158,7 +158,8 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 
 - **Porque** el ecosistema ya tiene tokens, componentes y una marca `kroniam` registrada; repetirlos aquí los haría divergir.
 - **Independencia:** versión exacta con hash, sin CDN, Node ni npm en la imagen. Ningún módulo de dominio lo conoce, y las aplicaciones conectadas no tienen que usarlo.
-- **Coste:** es alfa. Cambiar de versión exige revisar la capa y las capturas, y no es automático.
+- **Coste:** es alfa. Cambiar de versión lo hace [update_kds.py](../deploy/update_kds.py), pero exige revisar la capa y las capturas.
+- **La capa** son las [piezas](19-evolucion-visual.md#piezas): una prueba impide clases de KDS fuera de ellas.
 - **Descartado:** depender del paquete npm al construir, que añade Node a la cadena de suministro; un sistema propio; editar la copia.
 - **Revisar si** KDS se abandona o rompe la compatibilidad sin alternativa: la copia seguiría funcionando y se mantendría desde la capa propia.
 
@@ -222,5 +223,5 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 |---|---|---|---|
 | P-02 | Registro y nombre de la imagen | Docker Hub, `blandskron/kroniam`: el propietario publicó ahí la primera imagen el 2026-12-21. Falta decidir si también GHCR | Nada |
 | P-03 | ¿Se usó alguna vez la clave de Identity Bridge? | Tratarla como comprometida | Nada del producto |
-| P-04 | Logotipo de BLANDSKRON. El propietario entregó el 2026-12-21 [dos variantes en WebP](19-evolucion-visual.md#logotipo-recibido) y pidió incorporarlo a KronIAM | Entregar el original en SVG y confirmar que el símbolo del círculo sirve de icono. La marca queda fuera de la licencia del código | El icono de pestaña de T9-01; el resto, no |
+| P-04 | Original vectorial del logotipo de BLANDSKRON. Las [dos variantes en WebP](19-evolucion-visual.md#logotipo-recibido) del 2026-12-21 ya forman la firma | Entregar el original en SVG y confirmar que el símbolo del círculo sirve de icono. La marca queda fuera de la licencia del código | El icono de pestaña; nada más |
 | P-05 | PKCE opcional para clientes con secreto. Hoy se exige a todos; el plan básico de la [suite de conformidad](conformidad/README.md) solo lo envía en una prueba y 27 de 35 fallan por eso | Mantenerlo obligatorio por defecto (RFC 9700 lo recomienda) y, si se quiere el plan entero, un ajuste por cliente confidencial, apagado de serie, con `nonce` obligatorio | Que el plan básico pase entero |

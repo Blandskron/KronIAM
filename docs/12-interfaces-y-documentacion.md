@@ -39,9 +39,9 @@ Consultado el 2026-12-20 y, sin cambios, el 2026-12-21: `HEAD` `980c1229320e7b88
 | Activación: `.kron`, `data-brand="kroniam"`, `data-theme`, `data-density` | Plantilla base |
 | Tipografías OFL e iconos ISC/MIT | Se incluyen con sus avisos |
 | WCAG 2.2 AA es su objetivo, no una certificación | KronIAM hace sus propias pruebas |
-| Los logotipos requieren autorización aparte | Hoy, el nombre en texto. El logotipo de BLANDSKRON llega con T9-01 (P-04) |
+| Los logotipos requieren autorización aparte | El propietario entregó el de BLANDSKRON y forma la firma del pie; está fuera de la licencia del código ([NOTICE](../core/static/brand/NOTICE)) |
 
-No se abrió su sitio web; los datos salen del repositorio y de npm. La plantilla base, los campos y los avisos son comunes, pero las demás plantillas todavía escriben sus clases; T9-02 las reúne en una capa propia, para absorber cambios de la versión alfa en un solo lugar.
+No se abrió su sitio web; los datos salen del repositorio y de npm. Las [piezas](19-evolucion-visual.md#piezas) reúnen sus clases en una capa propia, para absorber cambios de la versión alfa en un solo lugar; las pantallas anteriores pasan a ellas en T9-04 y T9-05.
 
 Cómo evolucionan la identidad, el tema y las pantallas está en [19](19-evolucion-visual.md).
 

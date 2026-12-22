@@ -13,7 +13,7 @@ class UnrepeatedInput(forms.TextInput):
 class KronForm(forms.Form):
     """Formulario con los componentes de KronDesignSystem."""
 
-    template_name = "core/form.html"
+    template_name = "ui/form.html"
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)

@@ -1,6 +1,6 @@
 # 19. Evolución visual
 
-Estado: `PROPUESTA`. Planifica cómo todas las interfaces pasan a verse como un solo producto, **KronIAM by BLANDSKRON**, sobre el [KronDesignSystem](https://github.com/Blandskron/KronDesignSystem) oficial (KDS). Las tareas y sus criterios están en el [roadmap](13-roadmap.md#e9-evolución-visual); la decisión, en [ADR-18](06-decisiones.md#adr-18).
+Estado: `EN CURSO`, con el bloque 22 hecho. Planifica cómo todas las interfaces pasan a verse como un solo producto, **KronIAM by BLANDSKRON**, sobre el [KronDesignSystem](https://github.com/Blandskron/KronDesignSystem) oficial (KDS). Las tareas y sus criterios están en el [roadmap](13-roadmap.md#e9-evolución-visual); la decisión, en [ADR-18](06-decisiones.md#adr-18).
 
 ## De dónde se parte
 
@@ -8,22 +8,22 @@ Contrastado el 2026-12-21 con el código, el repositorio de KDS y npm. KDS no ha
 
 | Lo pedido | Ya hecho | Falta | Tarea |
 |---|---|---|---|
-| Tokens | Hoja de KDS, marca `kroniam` y tipografías en [core/static/kds](../core/static/kds/origin.json), con su hash comprobado. La disposición propia solo usa sus variables | Un procedimiento para cambiar de versión: hoy se copia a mano | T9-02 |
-| Componentes | Botón, campo, tarjeta, tabla, aviso, navegación y barra | Las plantillas repiten sus clases. No se usan los iconos, las insignias de estado, el diálogo ni la estructura con navegación lateral | T9-02, T9-05 |
+| Tokens | Hoja de KDS, marca `kroniam` y tipografías en [core/static/kds](../core/static/kds/origin.json), con su hash comprobado. La disposición propia solo usa sus variables. [update_kds.py](../deploy/update_kds.py) rehace la copia desde una versión exacta de npm, con su integridad, sin Node | — | — |
+| Componentes | [Piezas](#piezas) propias sobre los de KDS; una prueba impide clases `k-*` nuevas fuera de ellas | Pasar a las piezas las pantallas que aún usan las clases. No se usan los iconos, el diálogo ni la estructura con navegación lateral | T9-04, T9-05 |
 | Claro y oscuro | Detección del sistema, elección manual y cookie de un año, también sin sesión ([theme.py](../core/theme.py)) | Son tres botones al pie. Django Admin tiene su propio selector, que no comparte la elección. Swagger UI y ReDoc no siguen el tema | T9-03 |
 | Responsive y accesible | axe en ambos temas y 320 y 1280 px, solo con teclado, en Chrome | Firefox, WebKit, zoom al 400 %, contraste forzado y lector de pantalla | T9-06 |
 | Consistencia | Una plantilla base para consola, cuenta, acceso, asistente, permiso y errores | Tres superficies fuera de ella: Django Admin, Swagger UI y ReDoc | T9-03 |
-| Identidad | El nombre en texto y sin icono de pestaña | Logotipo, firma e icono | T9-01 |
+| Identidad | Firma «KronIAM by» con el logotipo de BLANDSKRON en el pie, la variante del tema y una sola mención al lector de pantalla | Icono de pestaña, que espera al original vectorial | P-04 |
 
 ## Identidad
 
 - **Nombre:** `KronIAM`, protagonista. **Firma:** `by` y el logotipo de BLANDSKRON. No se inventa un logotipo de KronIAM.
-- **Suposición:** firma completa en el acceso, el asistente y el pie; en la cabecera, solo el nombre. Consecuencia: en el permiso, quien destaca es la aplicación que lo pide, y KronIAM solo dice quién pregunta.
+- **Suposición:** firma completa en el pie de toda pantalla que lo tiene, que incluye el acceso y el asistente; en la cabecera, solo el nombre. Consecuencia: en el permiso, quien destaca es la aplicación que lo pide, y KronIAM solo dice quién pregunta.
 - **Color:** el acento sigue siendo el de KDS para `kroniam`, `#0891B2`, provisional allí. El logotipo es de un solo color y no se tiñe con él.
 
 ### Logotipo recibido
 
-El propietario entregó dos archivos el 2026-12-21. **No se han añadido al repositorio**; entran con T9-01.
+El propietario entregó dos archivos el 2026-12-21. Están, tal cual y con su hash, en [core/static/brand](../core/static/brand/NOTICE), junto al aviso de marca; la única plantilla que los usa es [signature.html](../core/templates/brand/signature.html).
 
 | Variante | Para | Formato | SHA-256 (inicio) |
 |---|---|---|---|
@@ -33,6 +33,25 @@ El propietario entregó dos archivos el 2026-12-21. **No se han añadido al repo
 - **Falta el original vectorial (SVG).** Sin él se pueden usar estos archivos reducidos, pero no un icono de pestaña nítido. No se redibuja ni se vectoriza por cuenta propia. Está en [P-04](06-decisiones.md#pendientes-del-propietario).
 - KDS deja las marcas fuera de su licencia. KronIAM hace lo mismo: Apache-2.0 no cubre el logotipo, y lo dice [NOTICE](../NOTICE).
 - Todo lo de marca queda en una carpeta y una plantilla, para que un derivado pueda sustituirlo sin tocar pantallas.
+
+## Piezas
+
+Las pantallas no escriben clases de KDS: usan `{% ui "pieza" … %}`, disponible en toda plantilla ([ui.py](../core/templatetags/ui.py)). Cada pieza es una plantilla de [core/templates/ui](../core/templates/ui/) y solo recibe los valores que se le dan.
+
+| Pieza | Uso |
+|---|---|
+| `button` | `label`, `variant` (`secondary`, `quiet`), `href` para un enlace, `name`, `value`, `pressed`, `form` |
+| `field`, `form` | Un campo con su etiqueta, ayuda y errores; el formulario entero ya sale así con `{{ form }}` |
+| `alert` … `endui` | `tone` (`error`, `success`, `warning`); los errores se anuncian al momento |
+| `status` | `label` y `tone`: una insignia que siempre lleva texto |
+| `table` … `endui` | `labelledby` o `caption`; la única que se desplaza en horizontal |
+| `empty` … `endui` | `title`, el texto dentro y, si hay, `action` con `href` |
+| `pagination` | `page`; conserva la búsqueda |
+| `header` … `endui` | `title`, `id`, `lead`; dentro, las acciones |
+| `card` … `endui` | `title` opcional |
+| `confirm` … `endui` | `label`, `cancel`, `hidden`, `name`, `value`; dentro, qué pasará |
+
+Las pantallas que aún usan clases `k-*` están en `PENDING` de [test_pieces.py](../tests/test_pieces.py), con cuántas. La lista solo puede bajar; T9-04 y T9-05 la vacían.
 
 ## Independencia
 
@@ -62,13 +81,12 @@ Tomadas de las guías de KDS; se revisan en cada pantalla.
 
 | Entrega | Cuándo | Por qué ahí |
 |---|---|---|
-| Base: identidad y piezas (bloque 22) | Tras `0.3.0`, antes de organizaciones | No retrasa a quien se integra, y las pantallas de E5 ya nacen con las piezas |
+| Base: identidad y piezas (bloque 22), hecha | Tras `0.3.0`, antes de organizaciones | No retrasa a quien se integra, y las pantallas de E5 ya nacen con las piezas |
 | Pantallas y tema (bloque 23) | Tras `0.4.0`, antes de E4 | La navegación ya conoce Aplicaciones y Organizaciones, y E4 añade muchas pantallas |
 | Verificación (bloque 24) | Tras E4, antes de 1.0 | Comprobarlo antes obligaría a repetirlo |
 
 - **Coste:** 28 puntos. `0.4.0` espera 8 más y `0.5.0`, otros 15. La 0.3 no se mueve.
-- **Hasta el bloque 22** las pantallas nuevas, como Aplicaciones (T3-07, ya hecha), usan la base actual y se pasan después. Es poco trabajo: comparten plantilla.
-- Si el logotipo vectorial o su permiso se retrasan, T9-02 puede avanzar sola.
+- Desde el bloque 22, una pantalla nueva usa las piezas; las anteriores se pasan en T9-04 y T9-05.
 
 ## Fuera de alcance
 

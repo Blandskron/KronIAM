@@ -83,6 +83,8 @@ TEMPLATES = [
                 "core.theme.context",
                 "console.context.console",
             ],
+            # Las piezas de interfaz, en toda plantilla sin cargarlas.
+            "builtins": ["core.templatetags.ui"],
         },
     }
 ]

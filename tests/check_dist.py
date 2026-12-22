@@ -23,7 +23,7 @@ PACKAGES = {
     "organizations",
 }
 ASSETS = {
-    "static": (".css", ".js", ".woff2", "LICENSE", "origin.json"),
+    "static": (".css", ".js", ".woff2", ".webp", "LICENSE", "NOTICE", "origin.json"),
     "templates": (".html",),
 }
 SDIST_METADATA = {"PKG-INFO", "pyproject.toml", ".gitignore", "README.md", "LICENSE", "NOTICE"}

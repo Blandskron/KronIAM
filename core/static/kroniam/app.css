@@ -17,7 +17,11 @@ legend { padding: 0; margin-block-end: var(--kron-space-4); font-weight: var(--k
 .app-check { display: flex; gap: var(--kron-space-2); align-items: flex-start; }
 .app-check input { flex: none; margin-block-start: 0.1em; }
 .app-code { padding: var(--kron-space-3); background: var(--kron-surface); border-radius: var(--kron-radius); display: block; }
-.app-footer { border-block-start: 1px solid var(--kron-divider); padding: var(--kron-space-4); display: flex; justify-content: flex-end; }
+.app-footer { border-block-start: 1px solid var(--kron-divider); padding: var(--kron-space-4); display: flex; flex-wrap: wrap; gap: var(--kron-space-4); justify-content: space-between; align-items: center; }
+/* Firma: el logotipo conserva su proporción y su color; se ve solo la variante del tema. */
+.app-signature { display: flex; align-items: center; gap: var(--kron-space-2); }
+.app-logo { block-size: 1.25rem; inline-size: auto; }
+[data-theme="dark"] .app-logo[data-on="light"], html:not([data-theme="dark"]) .app-logo[data-on="dark"] { display: none; }
 .app-footer fieldset { display: flex; flex-wrap: wrap; gap: var(--kron-space-2); }
 .app-skip { position: absolute; inset-inline-start: -100vw; }
 .app-skip:focus { position: static; padding: var(--kron-space-3); }
@@ -28,3 +32,5 @@ legend { padding: 0; margin-block-end: var(--kron-space-4); font-weight: var(--k
 /* El selector de organización no crece con el nombre más largo. */
 .app-select { inline-size: auto; min-inline-size: 0; max-inline-size: 100%; }
 .app-picker { max-inline-size: 100%; }
+.app-scroll { overflow-x: auto; max-inline-size: 100%; }
+.app-header { justify-content: space-between; flex-wrap: wrap; }

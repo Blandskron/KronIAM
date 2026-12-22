@@ -1,0 +1,10 @@
+{# Lo irreversible: se dice qué pasa, y la acción se distingue de volver. #}
+<form class="k-card k-stack" method="post"{% if action %} action="{{ action }}"{% endif %}>
+  {% csrf_token %}
+  {% for name, value in hidden.items %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+  <div class="k-alert" role="status" data-status="warning">{{ content }}</div>
+  <div class="k-row">
+    {% ui "button" label=label name=name value=value %}
+    {% if cancel %}{% ui "button" label="Volver sin hacerlo" href=cancel variant="secondary" %}{% endif %}
+  </div>
+</form>

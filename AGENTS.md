@@ -44,7 +44,7 @@ uv run python deploy/publish_image.py --repository blandskron/kroniam
 - Para verlo: `kroniam migrate` y `kroniam runserver`, con la misma `KRONIAM_DATA_DIR`. `runserver` es solo para desarrollo.
 - API: una vista hereda de `api.base.ApiView` y declara `access`. Si cambia el esquema, `uv run python tests/openapi.py` actualiza su copia. Una acción de auditoría nueva se nombra en `audit/catalog.py`.
 - OAuth: `oidc/server.py` lista los flujos que existen; no se montan las rutas de DOT. Las claves de firma salen de `core.signing`, nunca de un ajuste. Una vista que pueda acabar en otro sitio tras un formulario declara `leaves_site`.
-- Interfaz: colores y componentes de `core/static/kds`, que no se edita. Las plantillas no llevan estilos, guiones ni URL externas: la CSP los bloquea.
+- Interfaz: colores y componentes de `core/static/kds`, que no se edita y se rehace con `deploy/update_kds.py`. Las pantallas usan las piezas `{% ui "…" %}` de `core/templates/ui`, nunca clases `k-*`. Las plantillas no llevan estilos, guiones ni URL externas: la CSP los bloquea. La marca está en `core/static/brand` y `core/templates/brand`.
 - Organizaciones: una vista dentro de una organización declara `permission_required(permiso, within=...)`, que comprueba el permiso en ella. Un grupo solo da roles de organización o de aplicación, nunca de plataforma.
 
 ## Seguridad
