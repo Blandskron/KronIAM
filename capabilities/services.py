@@ -9,9 +9,11 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import Enum
+from uuid import UUID
 
 from django.conf import settings
 from django.db import transaction
+from django.http import HttpRequest
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
 
@@ -97,7 +99,7 @@ def status(capability: Capability) -> Status:
         return Status(capability, State.AVAILABLE)
     latest = resolve(capability, row.latest)
     reasons = _problems(capability, latest)
-    tested = capability.check is None or (
+    tested = not capability.needs_test or (
         row.latest.tested == _fingerprint(capability, latest.values)
     )
     if not reasons and not tested:
@@ -125,7 +127,7 @@ def status(capability: Capability) -> Status:
         failure=capability.failures.get(used.failure, "") if used is not None else "",
         failing_since=used.failing_since if used is not None else None,
         pending=pending,
-        can_check=capability.check is not None and not _problems(capability, latest),
+        can_check=capability.needs_test and not _problems(capability, latest),
         can_activate=not reasons and tested and (pending or not is_on),
         is_on=is_on,
     )
@@ -316,6 +318,37 @@ def check(capability: Capability, actor: Actor, recipient: str) -> str:
     return capability.failures[reason] if reason else ""
 
 
+def start_trial(capability: Capability, request: HttpRequest, actor: Actor) -> str:
+    """La dirección donde la persona hace la prueba de lo último guardado."""
+    row = _row(capability)
+    if row is None or capability.trial is None:
+        raise CapabilityError("Añade antes la capacidad.")
+    values = trial_values(capability, row.latest_id)
+    if not limits.attempt(CHECK_LIMIT, str(actor.id)).allowed:
+        raise TooManyChecksError
+    return capability.trial(request, row.latest_id, values)
+
+
+def trial_values(capability: Capability, revision: UUID) -> Values:
+    """Los datos que se prueban, si siguen siendo los últimos y están completos."""
+    row = _row(capability)
+    if row is None or row.latest_id != revision:
+        raise CapabilityError("La configuración ha cambiado mientras tanto. Vuelve a probarla.")
+    resolved = resolve(capability, row.latest)
+    if problems := _problems(capability, resolved):
+        raise CapabilityError(" ".join(problems))
+    return resolved.values
+
+
+@transaction.atomic
+def finish_trial(capability: Capability, revision: UUID, reason: str, actor: Actor) -> None:
+    values = trial_values(capability, revision)
+    _note(CapabilityRevision.objects.get(pk=revision), capability, values, reason)
+    outcome = Outcome.FAILURE if reason else Outcome.SUCCESS
+    extra = {"reason": reason} if reason else {}
+    _record("capability.checked", capability, actor, outcome, **extra)
+
+
 def report(capability: Capability, revision: CapabilityRevision, values: Values, why: str) -> None:
     """Lo que pasó al usarla. Solo escribe si cambia algo: no una vez por mensaje."""
     if why or CapabilityRevision.objects.filter(pk=revision.pk).exclude(failure="").exists():
@@ -366,6 +399,8 @@ def deactivate(capability: Capability, actor: Actor) -> None:
         raise CapabilityError(f"La necesita: {', '.join(needed)}. Desactívala antes.")
     row.active, row.switch = None, Switch.OFF
     row.save(update_fields=["active", "switch", "changed_at"])
+    if why := capability.before_off():
+        raise CapabilityError(why)
     _record("capability.deactivated", capability, actor)
 
 

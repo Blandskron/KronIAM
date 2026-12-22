@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 import pytest
+from authenticator import code as totp
 from axe_playwright_python.sync_playwright import Axe  # type: ignore[import-untyped]
 from kroniam_test_settings import TEST_DB
 from playwright.sync_api import Browser, Page, Route, expect
@@ -740,4 +741,88 @@ def test_joining_and_entering_by_email_with_the_keyboard(chrome: Browser, tmp_pa
             fill(page, password=PASSWORD + " nueva", password_again=PASSWORD + " nueva")
             page.keyboard.press("Enter")
             expect(page.get_by_text("Contraseña cambiada")).to_be_visible()
+    assert not problems, problems
+
+
+def test_second_factor_and_google_with_the_keyboard(chrome: Browser, tmp_path: Path) -> None:
+    """Activarlo, entrar con él, exigirlo a todos y salir hacia Google, que aquí es simulado."""
+    port = free_port()
+    origin = f"http://localhost:{port}"
+    data = {"KRONIAM_DATA_DIR": str(tmp_path), "KRONIAM_PUBLIC_URL": origin}
+    secret_file = tmp_path / "password"
+    secret_file.write_text(PASSWORD, encoding="utf-8")
+    assert migrate(**data).returncode == 0
+    created = kroniam(
+        *("create-owner", "--email", "ana@x.org", "--password-file", str(secret_file)), **data
+    )
+    assert created.returncode == 0, created.stderr
+
+    with server(tmp_path / "log", TEST_PORT=str(port), **data):
+        page = chrome.new_page(reduced_motion="reduce")
+        problems = watch(page, origin)
+        title = page.get_by_role("heading", level=1)
+        page.goto(f"{origin}/account/")
+        fill(page, email="ana@x.org", password=PASSWORD)
+        page.keyboard.press("Enter")
+        page.wait_for_url("**/account/")
+        expect(page.get_by_text("Sin activar")).to_be_visible()
+        tab_to(page, "Activar el segundo factor")
+        page.keyboard.press("Enter")
+        expect(title).to_have_text("Activar el segundo factor")
+        # La política de contenido deja ver el QR.
+        assert page.locator("main img").evaluate("image => image.naturalWidth") > 0
+        assert_accessible(page, tmp_path)
+        secret = page.locator("#secret").inner_text()
+        fill(page, code=totp(secret))
+        page.keyboard.press("Enter")
+        expect(title).to_have_text("Guarda tus códigos de recuperación")
+        codes = page.locator("li > code").all_inner_texts()
+        assert len(codes) == 10
+        assert_accessible(page, tmp_path)
+        tab_to(page, "Ya los he guardado")
+        page.keyboard.press("Enter")
+        expect(page.get_by_text("Te quedan 10 códigos")).to_be_visible()
+        assert_accessible(page, tmp_path)
+
+        for step in ("Añadir", "Activar"):
+            page.goto(f"{origin}/console/capabilities/second-factor/")
+            tab_to(page, step)
+            page.keyboard.press("Enter")
+            expect(page.get_by_role("button", name=step, exact=True)).to_have_count(0)
+        expect(page.get_by_text("Activada.")).to_be_visible()
+
+        page.goto(f"{origin}/console/capabilities/google/")
+        tab_to(page, "Añadir")
+        page.keyboard.press("Enter")
+        page.wait_for_url("**/google/configure/")
+        expect(page.get_by_text(f"{origin}/login/google/callback/")).to_be_visible()
+        assert_accessible(page, tmp_path)
+        fill(page, client_id="1-a.apps.googleusercontent.com", client_secret="GOCSPX-prueba")  # noqa: S106
+        page.keyboard.press("Enter")
+        expect(page.get_by_text("Falta probarla")).to_be_visible()
+        assert_accessible(page, tmp_path)
+        assert not problems, problems
+
+        # Sin salir a la red: 204 deja la página en la que lleva a Google.
+        page.route("**/leave/*/", lambda route: route.fulfill(status=204))
+        tab_to(page, "Probar")
+        page.keyboard.press("Enter")
+        address = page.get_by_role("link", name="Continuar").get_attribute("href") or ""
+        assert address.startswith("https://accounts.google.com/o/oauth2/v2/auth?")
+        # Vuelve como si la persona cancelara allí.
+        back = {"state": parse_qs(urlsplit(address).query)["state"][0], "error": "access_denied"}
+        page.goto(f"{origin}/login/google/callback/?{urlencode(back)}")
+        expect(page.get_by_text("La prueba falla: No se completó").first).to_be_visible()
+        assert_accessible(page, tmp_path)
+
+        page.context.clear_cookies()
+        page.goto(f"{origin}/account/")
+        fill(page, email="ana@x.org", password=PASSWORD)
+        page.keyboard.press("Enter")
+        page.wait_for_url("**/login/second-factor/")
+        assert_accessible(page, tmp_path)
+        fill(page, code=codes[0])
+        page.keyboard.press("Enter")
+        expect(page.get_by_text("Te quedan 9.")).to_be_visible()
+        assert_accessible(page, tmp_path)
     assert not problems, problems

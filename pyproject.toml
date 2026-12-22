@@ -18,6 +18,8 @@ dependencies = [
     "argon2-cffi>=25.1,<26",
     "cryptography>=51.0.1,<52",
     "django>=5.2.20,<5.3",
+    # Exacta: accounts y social_access usan sus piezas internas, no sus páginas.
+    "django-allauth[mfa,socialaccount]==65.23.2",
     # Exacta: oidc hereda de sus clases internas.
     "django-oauth-toolkit==3.4.2",
     "djangorestframework>=3.18.3,<3.19",
@@ -62,6 +64,7 @@ packages = [
     "installation",
     "oidc",
     "organizations",
+    "social_access",
 ]
 
 [tool.hatch.build.targets.sdist]
@@ -80,6 +83,7 @@ only-include = [
     "installation",
     "oidc",
     "organizations",
+    "social_access",
 ]
 
 [tool.pytest.ini_options]
@@ -110,7 +114,7 @@ plugins = ["mypy_django_plugin.main"]
 strict = true
 
 [[tool.mypy.overrides]]
-module = ["jwcrypto.*", "oauth2_provider.*", "oauthlib.*"]
+module = ["allauth.*", "jwcrypto.*", "oauth2_provider.*", "oauthlib.*", "qrcode.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

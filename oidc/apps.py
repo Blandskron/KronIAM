@@ -9,8 +9,10 @@ class OidcConfig(AppConfig):
 
     def ready(self) -> None:
         from accounts.models import User
+        from accounts.signals import access_reset
 
         post_save.connect(_withdraw_tokens, sender=User, dispatch_uid="oidc.withdraw_tokens")
+        access_reset.connect(_reset_access, dispatch_uid="oidc.reset_access")
 
 
 def _withdraw_tokens(sender: Any, instance: Any, **kwargs: Any) -> None:
@@ -19,3 +21,10 @@ def _withdraw_tokens(sender: Any, instance: Any, **kwargs: Any) -> None:
 
     if instance.status != instance.Status.ACTIVE and not kwargs.get("created"):
         withdraw_tokens(instance)
+
+
+def _reset_access(sender: Any, user: Any, **kwargs: Any) -> None:
+    """Recuperar la cuenta también revoca lo que otro obtuviera con ella."""
+    from oidc.services import withdraw_tokens
+
+    withdraw_tokens(user)

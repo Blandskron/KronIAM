@@ -58,7 +58,6 @@ De la comparación con 50 productos (commit `9443bb1`, solo su documentación) s
 
 | Idea | Referencia | Decisión |
 |---|---|---|
-| Asistente de proveedor con prueba | WorkOS | T4-06 |
 | Agente como tipo de identidad; servidor de autorización MCP | Entra Agent ID, Keycloak | E6 |
 | Enlace temporal para el TI del cliente | WorkOS | Diferida a E5 y E8 |
 | Bóveda de tokens de terceros; permisos por relación; políticas como código; identidad de carga sin secreto | Descope, OpenFGA, Cerbos, SPIFFE | Diferidas, sin tarea |

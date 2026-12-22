@@ -11,8 +11,33 @@
   {% endui %}
 {% endui %}
 {% ui "card" title="Contraseña" id="password-title" %}
-  <p><a href="{% url 'account-password' %}">Cambiar contraseña</a></p>
+  {% if has_password %}<p><a href="{% url 'account-password' %}">Cambiar contraseña</a></p>{% else %}<p>Tu cuenta no tiene contraseña.</p>{% endif %}
 {% endui %}
+{% url 'account-second-factor-codes' as renew_codes %}{% url 'account-second-factor-remove' as remove_factor %}
+{% ui "card" title="Segundo factor" id="factor-title" %}
+  {% if second_factor %}
+  <p>Activo. Te quedan {{ codes_left }} códigos de recuperación.</p>
+  {% ui "row" %}
+    {% ui "post" action=renew_codes %}{% ui "button" label="Crear otros códigos" variant="secondary" %}{% endui %}
+    {% ui "post" action=remove_factor %}{% ui "button" label="Retirar el segundo factor" variant="secondary" %}{% endui %}
+  {% endui %}
+  {% else %}
+  <p>Sin activar. Con él, saber tu contraseña no basta para entrar.</p>
+  <p><a href="{% url 'account-second-factor' %}">Activar el segundo factor</a></p>
+  {% endif %}
+{% endui %}
+{% if google or google_account %}
+{% url 'google-link' as link_google %}{% url 'google-unlink' as unlink_google %}
+{% ui "card" title="Google" id="google-title" %}
+  {% if google_account %}
+  <p>Vinculada: {{ google_account.extra_data.email|default:"cuenta sin correo" }}.{% if not google %} Ahora mismo no se puede usar para entrar.{% endif %}</p>
+  {% ui "post" action=unlink_google %}{% ui "button" label="Desvincular Google" variant="secondary" %}{% endui %}
+  {% else %}
+  <p>Vincula tu cuenta de Google para entrar también con ella.</p>
+  {% ui "post" action=link_google %}{% ui "button" label="Vincular Google" variant="secondary" %}{% endui %}
+  {% endif %}
+{% endui %}
+{% endif %}
 {% ui "card" title="Sesiones abiertas" id="sessions-title" %}
   <p>Si no reconoces alguna, ciérrala y cambia la contraseña.</p>
   {% for session, device, current in sessions %}

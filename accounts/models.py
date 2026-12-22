@@ -163,6 +163,20 @@ class LoginCode(models.Model):
         return f"Código de {self.user_id}"
 
 
+class TotpUse(models.Model):
+    """El último código de la aplicación que se aceptó: ni ese ni uno anterior valen otra vez."""
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="+", primary_key=True)
+    counter = models.BigIntegerField()
+
+    class Meta:
+        verbose_name = "uso del segundo factor"
+        verbose_name_plural = "usos del segundo factor"
+
+    def __str__(self) -> str:
+        return f"Último código de {self.user_id}"
+
+
 # Todo lo que se entrega para entrar o fijar una contraseña y caduca.
 EXPIRING: tuple[type[models.Model], ...] = (
     *(PasswordLink, RecoveryLink, VerificationLink, SignupLink, LoginCode),

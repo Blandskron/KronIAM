@@ -17,6 +17,9 @@ from installation.services import public_url
 from oidc.models import AuthorizationCode, TokenOrganization, organization_of
 from organizations.models import Organization
 
+# ``acr``: cuántos factores se dieron al entrar.
+ONE_FACTOR, TWO_FACTORS = "1", "2"
+
 
 class Validator(OAuth2Validator):  # type: ignore[misc]
     """Lo que DOT no comprueba y KronIAM exige."""
@@ -62,7 +65,9 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
 
     def _create_authorization_code(self, request: Any, code: Any, expires: Any = None) -> Any:
         grant = super()._create_authorization_code(request, code, expires)
-        AuthorizationCode.objects.filter(pk=grant.pk).update(auth_time=request.auth_time)
+        AuthorizationCode.objects.filter(pk=grant.pk).update(
+            auth_time=request.auth_time, amr=" ".join(request.amr)
+        )
         # La eligió la persona en ``oidc.views.authorize``, entre las que sirven.
         TokenOrganization.objects.create(code=grant, organization=request.organization)
         return grant
@@ -79,6 +84,7 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
         if not (valid and _may_continue(request)):
             return False
         request.auth_time = grant.auth_time if grant else None
+        request.amr = grant.amr.split() if grant else []
         return True
 
     def invalidate_authorization_code(self, client_id: str, code: str, request: Any) -> None:
@@ -141,6 +147,9 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
         claims, expires = super().get_id_token_dictionary(token, token_handler, request)
         # DOT usa el último acceso de la persona, que pudo ser en otro navegador.
         claims["auth_time"] = int(request.auth_time.timestamp())
+        if request.amr:
+            claims["amr"] = request.amr
+        claims["acr"] = TWO_FACTORS if "mfa" in request.amr else ONE_FACTOR
         return claims, expires
 
 

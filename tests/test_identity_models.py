@@ -197,6 +197,7 @@ def test_migrations_create_no_data() -> None:
         "SignupLink",
         "LoginCode",
         "UserSession",
+        "TotpUse",
         "Organization",
         "Membership",
         "Role",

@@ -32,9 +32,10 @@ from oauthlib.oauth2.rfc6749 import errors
 from oauthlib.openid.connect.core.exceptions import ConsentRequired, LoginRequired
 
 from accounts.confirmation import confirm
+from accounts.middleware import ask_for_second_factor, lacks_second_factor
 from accounts.models import User
 from accounts.services import log_out, logged_in
-from accounts.sessions import AUTHENTICATED_AT
+from accounts.sessions import AUTHENTICATED_AT, methods
 from accounts.views import form_view
 from applications.models import Client
 from applications.services import access_organizations
@@ -45,7 +46,7 @@ from installation.services import public_url
 from oidc import services
 from oidc.models import AuthorizationCode
 from oidc.settings import SCOPES
-from oidc.validator import Validator, audiences, target_error
+from oidc.validator import ONE_FACTOR, TWO_FACTORS, Validator, audiences, target_error
 from organizations.models import Organization
 
 # Lo que cabe en la base: PostgreSQL no recorta, falla.
@@ -113,9 +114,11 @@ def metadata(request: HttpRequest) -> HttpResponse:
             "scopes_supported": list(SCOPES),
             "claims_supported": [
                 *("iss", "sub", "aud", "exp", "iat", "auth_time", "nonce", "at_hash"),
+                *("amr", "acr"),
                 *(name for name in Validator.oidc_claim_scope if name != "sub"),
             ],
             "prompt_values_supported": sorted(PROMPTS),
+            "acr_values_supported": [ONE_FACTOR, TWO_FACTORS],
             # Los que valen «sí» si no se dice nada, o que alguien podría suponer.
             "request_parameter_supported": False,
             "request_uri_parameter_supported": False,
@@ -191,10 +194,18 @@ def _authorize(request: HttpRequest) -> HttpResponse:
         if silent:
             return _refuse(request, LoginRequired(**refuse))
         return ask_to_log_in(request, _without_login(request))
+    if lacks_second_factor(request):
+        if silent:
+            return _refuse(request, LoginRequired(**refuse))
+        return ask_for_second_factor(request, request.get_full_path())
     age = time.time() - request.session.get(AUTHENTICATED_AT, 0)
     if "login" in prompt or (max_age is not None and age > max_age):
         if silent:
             return _refuse(request, LoginRequired(**refuse))
+        if not logged_in(request).has_usable_password():
+            # No hay contraseña que confirmar: entra otra vez con su proveedor.
+            log_out(request)
+            return ask_to_log_in(request, _without_login(request))
         if response := confirm(request, then=_without_login(request)):
             return response
 
@@ -301,6 +312,7 @@ def _accept(
     kept = {
         "redirect_uri": credentials["redirect_uri"],
         "auth_time": datetime.fromtimestamp(request.session.get(AUTHENTICATED_AT, 0), UTC),
+        "amr": methods(request.session),
         "resource": request.GET.getlist("resource"),
         "organization": organization,
     }

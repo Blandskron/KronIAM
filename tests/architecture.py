@@ -20,8 +20,11 @@ ALLOWED: dict[str, set[str]] = {
     "applications": {"core", "audit", "accounts", "organizations", "authorization"},
     "oidc": {"core", "audit", "accounts", "organizations", "authorization", "applications"}
     | {"installation"},
-    "account_portal": {"core", "accounts", "authorization", "capabilities", "oidc"},
+    "account_portal": {"core", "accounts", "authorization", "capabilities", "oidc"}
+    | {"social_access"},
     "email_access": {"core", "audit", "capabilities", "accounts", "organizations", "installation"},
+    "social_access": {"core", "audit", "capabilities", "accounts", "authorization"}
+    | {"installation", "email_access"},
     "console": {"core", "audit", "accounts", "organizations", "authorization", "installation"}
     | {"applications", "capabilities", "oidc"},
 }
@@ -31,7 +34,7 @@ ALLOWED["config"] = set(ALLOWED)
 # Paquetes externos admitidos. Todo lo demás se rechaza.
 THIRD_PARTY = {
     *("cryptography", "django", "drf_spectacular", "jwcrypto", "oauth2_provider", "oauthlib"),
-    *("psycopg", "rest_framework"),
+    *("allauth", "psycopg", "qrcode", "requests", "rest_framework"),
 }
 
 

@@ -30,6 +30,8 @@ class AuthorizationCode(AbstractGrant):  # type: ignore[misc]
     code = DigestField(max_length=64, unique=True)
     # Cuándo escribió la contraseña en la sesión que pidió el código.
     auth_time = models.DateTimeField(null=True)
+    # Cómo entró en ella, con los nombres de RFC 8176 separados por espacios.
+    amr = models.CharField(max_length=64, blank=True)
     # Canjeado: si vuelve, se revoca la familia de renovaciones que emitió.
     used_at = models.DateTimeField(null=True)
     family = models.UUIDField(null=True)

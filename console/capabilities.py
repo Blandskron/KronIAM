@@ -12,6 +12,7 @@ from django.views.decorators.http import require_POST, require_safe
 
 from accounts.confirmation import recent_password_required, recent_password_to_open
 from accounts.models import User
+from accounts.services import TooManyLoginsError
 from accounts.views import form_view
 from audit.services import Actor
 from authorization.access import permission_required
@@ -23,6 +24,7 @@ from capabilities.models import CapabilityRevision
 from capabilities.services import CapabilityError, InvalidValuesError, Resolved, State
 from console.confirm import ask
 from core.forms import KronForm
+from core.http import leave
 
 # Color de cada estado. El texto lo dice siempre.
 TONES = {
@@ -99,6 +101,7 @@ def detail(request: HttpRequest, capability: str) -> HttpResponse:
     context = _shown(status) | {
         "capability": found,
         "facts": [_fact(field, current, revision) for field in found.fields],
+        "given": found.given(),
         "added": status.state is not State.AVAILABLE,
         "editable": len(current.managed) < len(found.fields),
         "previous": services.previous(found),
@@ -139,7 +142,12 @@ def configure(request: HttpRequest, capability: str) -> HttpResponse:
                 request, "Guardado. Pruébalo antes de activarlo." if changed else "Sin cambios."
             )
             return redirect("capability", found.code)
-    context = {"capability": found, "form": form, "managed": bool(current.managed)}
+    context = {
+        "capability": found,
+        "form": form,
+        "managed": bool(current.managed),
+        "given": found.given(),
+    }
     return render(request, "console/capabilities/configure.html", context)
 
 
@@ -150,6 +158,12 @@ def check(request: HttpRequest, capability: str) -> HttpResponse:
     found = _find(capability)
     if not isinstance(request.user, User):
         raise Http404
+    if found.trial is not None:
+        try:
+            return leave(request, services.start_trial(found, request, _actor(request)))
+        except (CapabilityError, TooManyLoginsError) as error:
+            messages.error(request, str(error))
+            return redirect("capability", found.code)
     try:
         # Solo a quien la pide: así no sirve para escribir a otras personas.
         failure = services.check(found, _actor(request), request.user.email)

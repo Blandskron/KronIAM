@@ -1,0 +1,6 @@
+{% extends "core/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% ui "header" title=title lead=text %}{% endui %}
+<p>{% if user.is_authenticated %}<a href="{% url 'account' %}">Volver a tu cuenta</a>{% else %}<a href="{% url 'login' %}">Volver a la página de acceso</a>{% endif %}</p>
+{% endblock %}

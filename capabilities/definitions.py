@@ -3,6 +3,9 @@
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
+from uuid import UUID
+
+from django.http import HttpRequest
 
 # Todos los datos se guardan como texto, ya normalizado por ``Field.clean``.
 type Values = Mapping[str, str]
@@ -45,6 +48,11 @@ class Capability:
     # Prueba real con los datos y la dirección de quien la pide. ``CheckError`` si falla.
     # ``None`` si no habla con nadie: le basta con que funcione aquello de lo que depende.
     check: Callable[[Values, str], None] | None = None
+    # O una prueba que hace la persona en otro sitio: devuelve la dirección a la que ir con la
+    # revisión que se prueba. Al volver, su módulo llama a ``services.finish_trial``.
+    trial: Callable[[HttpRequest, UUID, Values], str] | None = None
+    # Qué hará la prueba, para decirlo antes.
+    trial_help: str = ""
     # Texto de cada código de ``CheckError``.
     failures: Mapping[str, str] = dataclass_field(default_factory=dict)
     # Lo que fija el despliegue: manda sobre la consola.
@@ -57,6 +65,15 @@ class Capability:
     requires: tuple[str, ...] = ()
     # Lo que falta fuera de la capacidad, por ejemplo la dirección pública.
     missing: Callable[[], tuple[str, ...]] = tuple
+
+    # Lo que hay que copiar en el otro servicio: nombre y valor.
+    given: Callable[[], tuple[tuple[str, str], ...]] = tuple
+    # Por qué no se puede desactivar, preguntado cuando ya no se usa y antes de confirmarlo.
+    before_off: Callable[[], str] = str
+
+    @property
+    def needs_test(self) -> bool:
+        return self.check is not None or self.trial is not None
 
     def field(self, name: str) -> Field:
         return next(field for field in self.fields if field.name == name)

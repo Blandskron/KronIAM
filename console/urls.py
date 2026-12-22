@@ -148,6 +148,11 @@ urlpatterns = [
         people.close_sessions,
         name="person-sessions-close",
     ),
+    path(
+        "console/people/<uuid:person_id>/second-factor/remove/",
+        people.remove_second_factor,
+        name="person-second-factor-remove",
+    ),
     path("console/people/<uuid:person_id>/suspend/", people.suspend, name="person-suspend"),
     path(
         "console/people/<uuid:person_id>/reactivate/", people.reactivate, name="person-reactivate"

@@ -7,18 +7,20 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from accounts import services
+from accounts import second_factor, services
 from accounts.forms import NewPasswordForm
 from accounts.services import TooManyLoginsError, WrongPasswordError
 from accounts.sessions import device, open_sessions
 from accounts.views import form_view
 from authorization.catalog import Permission
 from authorization.services import is_allowed
+from capabilities.catalog import GOOGLE
 from capabilities.email import EMAIL
 from capabilities.services import in_use
 from core.access import session_required
 from core.forms import KronForm
 from oidc.services import grants, revoke_consent
+from social_access.services import linked
 
 
 class NameForm(KronForm):
@@ -61,6 +63,11 @@ def home(request: HttpRequest) -> HttpResponse:
         "grants": grants(user),
         "verified": user.email_verified_at is not None,
         "can_verify": in_use(EMAIL.code),
+        "second_factor": second_factor.enabled(user),
+        "codes_left": second_factor.codes_left(user),
+        "has_password": user.has_usable_password(),
+        "google": in_use(GOOGLE),
+        "google_account": linked(user),
     }
     return _render(request, "home", context)
 

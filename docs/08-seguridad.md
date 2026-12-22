@@ -78,9 +78,11 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 
 **Configuración con secretos.** El formulario pide la contraseña al abrirlo si hace más de 10 minutos que se escribió, y un envío tardío no devuelve en la página lo que llevaba ([confirmation.py](../accounts/confirmation.py)). La prueba de correo escribe solo a quien la pide, con 10 intentos cada 15 minutos, comprueba el certificado y muestra un motivo propio, nunca la respuesta del servidor ([email.py](../capabilities/email.py)). El propietario puede apuntar a servidores de la red privada: es lo normal en un relé de correo.
 
-**MFA.** Alta con reautenticación. Diez códigos de recuperación de un uso, mostrados una vez. Un administrador puede retirar el MFA de otro: cierra sus sesiones, le avisa y queda auditado. Un TOTP no se acepta dos veces; el registro está en la base, no en la memoria del proceso.
+**Segundo factor.** TOTP, con el secreto cifrado y también cifrado en la sesión mientras se configura. Activarlo pide la contraseña y cierra las demás sesiones. Diez códigos de recuperación de un uso, mostrados una vez. 5 intentos cada 15 minutos por persona. Un código no vale dos veces, ni a la vez en procesos distintos: el registro está en la base ([second_factor.py](../accounts/second_factor.py), [test_second_factor.py](../tests/test_second_factor.py)). Se pide después de la contraseña, de Google o del código por correo, y hasta entonces no hay sesión. Si es obligatorio, se comprueba en cada página, así que alcanza a las sesiones ya abiertas ([middleware.py](../accounts/middleware.py)). Un propietario puede retirar el de otra persona, nunca el suyo así: cierra sus sesiones, revoca sus tokens, le avisa por correo si está activo y queda auditado.
 
-**Recuperación y verificación.** Enlace aleatorio de un uso, guardado como hash: 15 minutos desde el servidor, 48 horas el que un propietario entrega en mano y 30 minutos por correo. Recuperar no inicia sesión, así que no podrá saltar el MFA, y cierra las demás. Verificar exige la sesión de esa cuenta y pulsar un botón: algunos programas de correo abren solos los enlaces.
+**Google.** Código con PKCE, `state` y `nonce` ligados al navegador y a la persona que empezó, un uso y 10 minutos. El ID Token llega directo de Google por TLS, así que se comprueban emisor, audiencia, caducidad y `nonce`, no la firma (OpenID Connect Core, 3.1.3.7). No se guarda ningún token suyo, y de sus errores solo se muestra un motivo propio ([google.py](../social_access/google.py), [test_social_access.py](../tests/test_social_access.py)). Quien no tiene contraseña no puede hacer operaciones sensibles hasta fijar una.
+
+**Recuperación y verificación.** Enlace aleatorio de un uso, guardado como hash: 15 minutos desde el servidor, 48 horas el que un propietario entrega en mano y 30 minutos por correo. Recuperar no inicia sesión, así que no salta el segundo factor, y cierra las sesiones y revoca los tokens. Verificar exige la sesión de esa cuenta y pulsar un botón: algunos programas de correo abren solos los enlaces.
 
 **Pedir algo por correo.** La respuesta es idéntica haya o no cuenta. Buscarla, crear el enlace y enviarlo ocurre después de responder ([background.py](../core/background.py)), así que el tiempo tampoco lo dice. Límites: 5 mensajes por hora a una dirección, sumando todos los motivos; 30 peticiones cada 15 minutos por cliente; 200 altas por hora en la instancia ([services.py](../email_access/services.py)). Quien conozca un correo puede agotar los suyos durante una hora: quedan la contraseña, el enlace de un propietario y `kroniam recover owner`. Los envíos pendientes se pierden si el proceso muere.
 
@@ -94,9 +96,9 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 
 1. Se identifica por (emisor, `sub`).
 2. Si existe ese vínculo, entra.
-3. Si no existe y el correo **coincide** con una cuenta local, no se vincula sola: se pide iniciar sesión en la cuenta local y confirmar.
+3. Si no existe y el correo **coincide** con una cuenta local, no se vincula sola: se pide iniciar sesión en la cuenta local y vincularla desde ella. El mensaje es el mismo si no hay cuenta.
 4. Si no hay cuenta y el registro está abierto, se crea. El correo cuenta como verificado solo si el proveedor lo afirma **y** es autoritativo para ese dominio.
-5. Desvincular exige que quede otro método de acceso.
+5. Desvincular exige escribir la contraseña, así que siempre queda otro método.
 
 Permitir vinculación automática con un proveedor concreto es una decisión explícita del propietario, con advertencia.
 

@@ -5,10 +5,12 @@ from capabilities.email import EMAIL
 
 CATALOG: dict[str, Capability] = {EMAIL.code: EMAIL}
 
-# Las que declara ``email_access``, para preguntar por ellas desde cualquier módulo.
+# Las que declaran otros módulos, para preguntar por ellas desde cualquiera.
 RECOVERY = "recovery"
 SIGNUP = "signup"
 LOGIN_CODE = "login-code"
+SECOND_FACTOR = "second-factor"
+GOOGLE = "google"
 
 
 def register(*capabilities: Capability) -> None:

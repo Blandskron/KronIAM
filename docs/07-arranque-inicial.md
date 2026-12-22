@@ -93,7 +93,7 @@ Quien accede al servidor controla la instancia; los comandos parten de ese hecho
 | `kroniam recover owner --email …` | Enlace de un uso, 15 minutos, para que un propietario **existente** fije contraseña. Al usarlo se cierran sus sesiones y se desbloquea el acceso |
 | `kroniam recover grant-owner --email …` | Da el rol a un usuario existente, solo si no queda ningún propietario activo |
 | `kroniam recover reset-installation` | Solo en estado bloqueado y con la base vacía: olvida la instancia anterior del volumen. Pide escribir su identificador, o `--confirm` |
-| `kroniam auth restore-local` (E4) | Reactiva el acceso con contraseña si se dejó solo SSO |
+| `kroniam auth restore-local --email …` | Para un propietario activo que no puede entrar: retira su segundo factor, cierra sus sesiones y tokens y da un enlace de 15 minutos para fijar contraseña |
 | `kroniam config rollback <capacidad>` | Vuelve a la última configuración que funcionó. `kroniam config list` dice el estado de cada una |
 
-Ninguno reabre `/setup/` en una instancia inicializada, crea cuentas ni quita MFA en silencio: retirar MFA es una opción explícita. Todos quedan auditados con `actor=cli`.
+Ninguno reabre `/setup/` en una instancia inicializada, crea cuentas ni quita el segundo factor en silencio: solo `restore-local`, que avisa por correo si está activo. Todos quedan auditados con `actor=cli`.

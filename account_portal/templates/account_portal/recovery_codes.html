@@ -1,0 +1,10 @@
+{% extends "account_portal/base.html" %}
+{% block title %}Códigos de recuperación{% endblock %}
+{% block content %}
+{% ui "header" title="Guarda tus códigos de recuperación" lead="Sirven para entrar si pierdes el teléfono. Cada uno vale una vez." %}{% endui %}
+{% ui "alert" tone="warning" %}<p>No se vuelven a mostrar. Guárdalos ahora fuera del teléfono.</p>{% endui %}
+{% ui "card" title="Códigos" id="codes-title" %}
+  <ul>{% for code in codes %}<li><code>{{ code }}</code></li>{% endfor %}</ul>
+{% endui %}
+<p>{% ui "button" label="Ya los he guardado" href=next %}</p>
+{% endblock %}

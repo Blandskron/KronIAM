@@ -67,24 +67,25 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 **allauth para MFA y proveedores sociales, en E4.** El acceso con contraseña y el ciclo de vida de la cuenta son propios.
 
 - **Cambio del 2026-12-21:** `allauth.account` estaba previsto para E2. Al llegar, el acceso, los límites, los enlaces de un uso y la auditoría ya existían desde E1 sobre las piezas de Django. Instalarlo habría añadido un segundo camino de acceso y otra tabla de correos sin función nueva.
-- **Consecuencia:** `mfa` y `socialaccount` necesitan `account` instalado. T4-01 comprueba que conviva con el acceso propio, o decide cuál queda.
+- **Consecuencia:** `mfa` y `socialaccount` necesitan `account` instalado. Conviven con el acceso propio, como se comprobó en T4-01.
 
 - **Porque** cubre los flujos con mantenimiento activo y trae desactivada la autenticación social por correo (`SOCIALACCOUNT_EMAIL_AUTHENTICATION`).
 - **Descartado:** Authlib con vínculo propio, como en `auth-google-django`; MFA propio, como en `auth-1`.
-- **Confirmada** en T4-01, el 2026-12-22, con allauth 65.23.2 sobre los modelos y claves de KronIAM, en SQLite. Se usarán sus modelos, su lógica de MFA y sus proveedores; las páginas y rutas son propias, como con DOT.
+- **Confirmada** en T4-01, el 2026-12-22, con allauth 65.23.2 sobre los modelos y claves de KronIAM, en SQLite. **En uso** desde el 2026-12-22 (T4-05 y T4-06): se usan sus modelos, su lógica de MFA y su cliente de Google; las páginas y rutas son propias, como con DOT.
 
 | Pregunta | Resultado | Qué exige |
 |---|---|---|
 | ¿Convive con el acceso propio? | Sí. No pide migrar `User`, y el acceso propio sigue registrando sesión y auditoría | `account` queda instalado con su tabla de correos vacía. Sus rutas no se montan |
 | ¿Cifra el TOTP? | Sí, con `encrypt` y `decrypt` de su adaptador; también la semilla de los códigos de respaldo | Esos métodos no reciben a la persona: el contexto de cifrado es común a todas |
-| ¿Un TOTP vale dos veces? | Con la caché de serie, **sí: una vez por proceso** (8 de 8). Con caché en la base, 1 de 8 | Anotar el uso en la base (T4-05) |
-| ¿Un código de respaldo vale dos veces? | No: 1 de 8 a la vez | Repetirlo en PostgreSQL al implementarlo |
+| ¿Un TOTP vale dos veces? | Con la caché de serie, **sí: una vez por proceso** (8 de 8). Con caché en la base, 1 de 8 | El uso se anota en la base con una sola sentencia ([second_factor.py](../accounts/second_factor.py)) |
+| ¿Un código de respaldo vale dos veces? | No: 1 de 8 a la vez | Probado también en PostgreSQL, con 4 procesos |
 | ¿Vincula por correo? | No, aunque el proveedor lo dé por verificado | Mantener `SOCIALACCOUNT_EMAIL_AUTHENTICATION` apagado, con prueba |
-| ¿Crea cuentas? | **Sí, por defecto**, en estado `invited` y sin sesión | Cerrar el alta en el adaptador salvo registro abierto (T4-06) |
+| ¿Crea cuentas? | **Sí, por defecto**, en estado `invited` y sin sesión | No se usa su alta: la hace `social_access`, solo con registro abierto |
 | ¿Deja entrar a quien está suspendido? | No | — |
-| ¿Audita? | No: con un vínculo abre sesión, que se registra, pero sin evento | Pasar por `accounts.services.start_session` (T4-06) |
+| ¿Audita? | No: con un vínculo abre sesión, que se registra, pero sin evento | Todo acceso pasa por `accounts.services.enter`, que además pide el segundo factor |
 
-- **Trae:** `requests`, `pyjwt`, `fido2` y `qrcode`. Se añaden en T4-05 y T4-06, no antes.
+- **Trae:** `requests`, `pyjwt`, `fido2` y `qrcode`.
+- **Al actualizar allauth:** se usan piezas de sus módulos `internal`, que pueden cambiar sin aviso. La versión va fijada y las pruebas de segundo factor y Google las recorren.
 
 ## ADR-07
 

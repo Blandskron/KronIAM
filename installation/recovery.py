@@ -6,9 +6,11 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
+from accounts import second_factor
 from accounts.emails import normalize_email
 from accounts.models import User
 from accounts.services import issue_password_link
+from accounts.sessions import close_sessions
 from audit.services import CLI, record
 from authorization.services import grant_platform_owner, has_active_owner, is_platform_owner
 from core import instance
@@ -56,6 +58,18 @@ def owner_link(email: str) -> tuple[str, datetime]:
     user = _active_user(email)
     if user is None or not is_platform_owner(user):
         raise NotOwnerError
+    return issue_password_link(user, LINK_LIFETIME, CLI)
+
+
+@transaction.atomic
+def restore_local(email: str) -> tuple[str, datetime]:
+    """Para un propietario que no puede entrar: sin segundo factor y con otra contraseña."""
+    _require_initialized()
+    user = _active_user(email)
+    if user is None or not is_platform_owner(user):
+        raise NotOwnerError
+    second_factor.withdraw(user, CLI)
+    close_sessions(user)
     return issue_password_link(user, LINK_LIFETIME, CLI)
 
 

@@ -9,18 +9,21 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta
 from uuid import UUID
 
+from allauth.socialaccount.models import SocialAccount
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Q, QuerySet
 from django.utils import timezone
 
+from accounts import second_factor
 from accounts.models import User, VerificationLink
+from accounts.reach import providers
 from accounts.services import forget_links, issue_password_link
 from accounts.sessions import close_sessions
 from audit.services import Actor, record
-from authorization.catalog import PLATFORM_OWNER, SYSTEM_ROLES, Permission, SystemRole
-from authorization.models import GroupMember, GroupRole, Role, RoleAssignment, Scope
-from authorization.services import has_active_owner, is_allowed, require, system_role
+from authorization.catalog import SYSTEM_ROLES, Permission, SystemRole
+from authorization.models import GroupMember, GroupRole, RoleAssignment, Scope
+from authorization.services import is_allowed, keeping_reachable_owner, require, system_role
 from organizations.models import Membership, Organization
 
 ORGANIZATION_OWNER = "org.owner"
@@ -40,7 +43,7 @@ class PeopleError(Exception):
 
 
 class LastOwnerError(PeopleError):
-    message = "Es el último propietario activo. Nombra antes a otro."
+    message = "Es el último propietario activo que puede entrar. Nombra antes a otro."
 
 
 class OwnAccountError(PeopleError):
@@ -49,6 +52,10 @@ class OwnAccountError(PeopleError):
 
 class StatusError(PeopleError):
     message = "La cuenta ya no está en un estado que lo permita."
+
+
+class NoSecondFactorError(PeopleError):
+    message = "Ya no tiene segundo factor."
 
 
 class AlreadyAssignedError(PeopleError):
@@ -133,6 +140,15 @@ def revoke_sessions(actor: User, person: User) -> None:
             record("session.revoked", actor=by, subject_id=person.pk, metadata={"count": closed})
 
 
+def remove_second_factor(actor: User, person: User) -> None:
+    """Para quien perdió el teléfono y sus códigos. Cierra todo lo que tenía abierto."""
+    with _changing(actor, Permission.USERS_MANAGE):
+        user = _current(person, Status.INVITED, Status.ACTIVE, Status.SUSPENDED)
+        _refuse_own_account(actor, user)
+        if not second_factor.withdraw(user, Actor.user(actor.pk)):
+            raise NoSecondFactorError
+
+
 def suspend(actor: User, person: User) -> None:
     """Corta el acceso y cierra sus sesiones. Conserva los roles, por si vuelve."""
     with _changing(actor, Permission.USERS_MANAGE):
@@ -147,8 +163,10 @@ def suspend(actor: User, person: User) -> None:
 def reactivate(actor: User, person: User) -> None:
     with _changing(actor, Permission.USERS_MANAGE):
         user = _current(person, Status.SUSPENDED)
-        # Quien nunca fijó su contraseña sigue pendiente de hacerlo.
-        user.status = Status.ACTIVE if user.has_usable_password() else Status.INVITED
+        # Quien nunca pudo entrar sigue pendiente de fijar su contraseña.
+        user.status = (
+            Status.ACTIVE if user.has_usable_password() or providers(user) else Status.INVITED
+        )
         user.save(update_fields=["status"])
         record("user.reactivated", actor=Actor.user(actor.pk), subject_id=user.pk)
 
@@ -167,6 +185,8 @@ def delete(actor: User, person: User) -> None:
         user.set_unusable_password()
         user.save()
         _close_access(user)
+        second_factor.clear(user)
+        SocialAccount.objects.filter(user=user).delete()
         RoleAssignment.objects.across_organizations().filter(user=user).delete()
         Membership.objects.across_organizations().filter(user=user).update(
             status=Membership.Status.REVOKED
@@ -275,12 +295,9 @@ def _changing(
     Sin el turno, dos propietarios podrían retirarse el rol a la vez y ambos ver que queda el
     otro. La autoridad se comprueba con él: quien esperaba pudo perderla mientras tanto.
     """
-    with transaction.atomic():
-        Role.objects.select_for_update().get(code=PLATFORM_OWNER)
+    with transaction.atomic(), keeping_reachable_owner(LastOwnerError):
         require(actor, permission, organization)
         yield
-        if not has_active_owner():
-            raise LastOwnerError
 
 
 def can_delegate(actor: User, role: SystemRole, organization: Organization | None) -> bool:

@@ -9,6 +9,8 @@
     <tr><th scope="row">Alta</th><td>{{ person.created_at|date:"Y-m-d H:i" }} UTC</td></tr>
     <tr><th scope="row">Último acceso</th><td>{% if person.last_login %}{{ person.last_login|date:"Y-m-d H:i" }} UTC{% else %}Nunca{% endif %}</td></tr>
     <tr><th scope="row">Sesiones abiertas</th><td>{{ sessions }}</td></tr>
+    <tr><th scope="row">Segundo factor</th><td>{% if second_factor %}Activo{% else %}Sin activar{% endif %}</td></tr>
+    {% if providers %}<tr><th scope="row">Entra también con</th><td>{{ providers|join:", " }}</td></tr>{% endif %}
     <tr><th scope="row">Identificador</th><td>{{ person.pk }}</td></tr>
   </tbody>
 {% endui %}
@@ -30,7 +32,7 @@
   {% endif %}
 {% endui %}
 {% if can_manage %}
-{% url 'person-reactivate' person.pk as reactivate %}{% url 'person-link' person.pk as link %}{% url 'person-sessions-close' person.pk as close %}{% url 'person-suspend' person.pk as suspend %}
+{% url 'person-reactivate' person.pk as reactivate %}{% url 'person-link' person.pk as link %}{% url 'person-sessions-close' person.pk as close %}{% url 'person-suspend' person.pk as suspend %}{% url 'person-second-factor-remove' person.pk as remove_factor %}
 {% ui "card" title="Cuenta" id="account-title" %}
   {% ui "row" %}
     {% if person.status == "suspended" %}
@@ -40,6 +42,7 @@
     {% if sessions and not is_self %}{% ui "post" action=close %}{% ui "button" label="Cerrar sus sesiones" variant="secondary" %}{% endui %}{% endif %}
     {% if not is_self %}{% ui "post" action=suspend %}{% ui "button" label="Suspender" variant="secondary" %}{% endui %}{% endif %}
     {% endif %}
+    {% if second_factor and not is_self %}{% ui "post" action=remove_factor %}{% ui "button" label="Retirar su segundo factor" variant="secondary" %}{% endui %}{% endif %}
     {% if not is_self %}<a class="app-danger" href="{% url 'person-delete' person.pk %}">Dar de baja</a>{% endif %}
   {% endui %}
 {% endui %}

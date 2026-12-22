@@ -1,7 +1,7 @@
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 
-from accounts.services import start_session
+from accounts.services import enter
 from accounts.views import form_view
 from core.access import public
 from installation import services
@@ -29,7 +29,7 @@ def setup(request: HttpRequest) -> HttpResponse:
             form.add_error("code", str(error))
             status, retry_after = 429, error.retry_after
         else:
-            start_session(request, user)
+            enter(request, user)
             return redirect("console")
     response = render(request, "installation/setup.html", {"form": form}, status=status)
     if retry_after:

@@ -35,6 +35,11 @@ INSTALLED_APPS = [
     "audit",
     "capabilities",
     "accounts",
+    # Solo sus modelos y piezas: las páginas son de KronIAM (ADR-06). ``account`` lo exigen
+    # los otros dos y su tabla queda vacía.
+    "allauth.account",
+    "allauth.mfa",
+    "allauth.socialaccount",
     "organizations",
     "authorization",
     "applications",
@@ -47,6 +52,7 @@ INSTALLED_APPS = [
     "drf_spectacular_sidecar",
     "installation",
     "email_access",
+    "social_access",
     "console",
     # Detrás de console, que sustituye alguna plantilla. Sin autodescubrimiento.
     "django.contrib.admin.apps.SimpleAdminConfig",
@@ -67,6 +73,8 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "accounts.middleware.SecondFactorMiddleware",
+    "allauth.account.middleware.AccountMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -127,6 +135,15 @@ PASSWORD_HASHERS = [
     "accounts.hashers.BoundedArgon2Hasher",
     "applications.hashers.ClientSecretHasher",
 ]
+
+ACCOUNT_USER_MODEL_USERNAME_FIELD = None
+ACCOUNT_LOGIN_METHODS = {"email"}
+ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*"]
+MFA_ADAPTER = "accounts.allauth.SecondFactorAdapter"
+# Un paso antes y después: el reloj del teléfono puede ir algo desviado.
+MFA_TOTP_TOLERANCE = 1
+# Un correo que coincide nunca vincula ni deja entrar.
+SOCIALACCOUNT_EMAIL_AUTHENTICATION = False
 
 AUTH_PASSWORD_VALIDATORS = [
     {

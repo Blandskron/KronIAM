@@ -4,7 +4,7 @@ KronIAM está en desarrollo. Empieza por [docs/ESTADO.md](docs/ESTADO.md); el í
 
 ## Qué es producto y qué no
 
-- **Producto:** los módulos de la raíz (`core/`, `audit/`, `capabilities/`, `accounts/`, `email_access/`, `account_portal/`, `api/`, `organizations/`, `authorization/`, `applications/`, `oidc/`, `installation/`, `console/`), `config/`, `deploy/`, `Dockerfile`, `tests/` y `docs/`.
+- **Producto:** los módulos de la raíz (`core/`, `audit/`, `capabilities/`, `accounts/`, `email_access/`, `social_access/`, `account_portal/`, `api/`, `organizations/`, `authorization/`, `applications/`, `oidc/`, `installation/`, `console/`), `config/`, `deploy/`, `Dockerfile`, `tests/` y `docs/`.
 - **Ejemplos:** `examples/` son aplicaciones ajenas que se integran con KronIAM. No importan el producto ni entran en la imagen; cada una fija sus dependencias.
 - **Referencias:** se retiraron del árbol el 2026-12-20; su código está en el commit `9443bb1`. No se reincorporan ni se importan. Lo que sigue vigente de ellas está en [decisiones](docs/06-decisiones.md#pendientes-del-propietario) (licencia) y [seguridad](docs/08-seguridad.md#clave-comprometida-de-las-referencias) (clave comprometida).
 
@@ -47,6 +47,7 @@ uv run python deploy/publish_image.py --repository blandskron/kroniam --confirm 
 - Interfaz: colores y componentes de `core/static/kds`, que no se edita y se rehace con `deploy/update_kds.py`. Las pantallas usan las piezas `{% ui "…" %}` de `core/templates/ui`, nunca clases `k-*`. Las plantillas no llevan estilos, guiones ni URL externas: la CSP los bloquea. La marca está en `core/static/brand` y `core/templates/brand`.
 - Capacidades: una opcional se declara en `capabilities/catalog.py` o la registra su módulo, nace desactivada y se prueba antes de activarse. Un formulario con secretos usa `recent_password_to_open`. Sus vistas responden 404 si `capabilities.services.in_use(...)` es falso.
 - Correo: `capabilities.mail.send`, siempre desde `core.background` y sin mirar antes de responder si la cuenta existe.
+- Acceso: toda forma de entrar termina en `accounts.services.enter`, que pide el segundo factor. De allauth se usan modelos y piezas, nunca sus rutas ni sus páginas. Un proveedor externo solo identifica por su `sub`.
 - Organizaciones: una vista dentro de una organización declara `permission_required(permiso, within=...)`, que comprueba el permiso en ella. Un grupo solo da roles de organización o de aplicación, nunca de plataforma.
 
 ## Seguridad

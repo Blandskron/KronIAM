@@ -1,0 +1,17 @@
+{% extends "account_portal/base.html" %}
+{% block title %}Activar el segundo factor{% endblock %}
+{% block content %}
+{% ui "header" title="Activar el segundo factor" lead="Al entrar se pedirá además un código de tu teléfono." %}{% endui %}
+{% if required %}{% ui "alert" tone="warning" %}<p>Quien administra KronIAM lo exige: configúralo para continuar.</p>{% endui %}{% endif %}
+{% ui "card" title="1. Añade la cuenta a tu aplicación de códigos" id="scan-title" %}
+  <p>Sirve cualquiera que genere códigos de un solo uso (TOTP). Escanea esta imagen:</p>
+  <img src="{{ image }}" alt="Código QR para la aplicación. Si no puedes escanearlo, usa la clave de abajo.">
+  <p>O escribe esta clave en la aplicación:</p>
+  {% ui "copy" id="secret" value=secret %}
+{% endui %}
+{% ui "post" layout="card" %}
+  <h2>2. Escribe el código que muestra</h2>
+  {{ form }}
+  <div>{% ui "button" label="Activar" %}</div>
+{% endui %}
+{% endblock %}

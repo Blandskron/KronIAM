@@ -1,13 +1,13 @@
 # 04. Capacidades base, opcionales y configuración progresiva
 
-Estado: la base obligatoria, las organizaciones múltiples, el centro de configuración, el correo SMTP y la recuperación, el código y el registro por correo están [hechos](ESTADO.md#hecho). El resto de las capacidades opcionales es `PROPUESTA`.
+Estado: la base obligatoria, las organizaciones múltiples, el centro de configuración, el correo SMTP, la recuperación, el código y el registro por correo, el segundo factor y Google están [hechos](ESTADO.md#hecho). El resto de las capacidades opcionales es `PROPUESTA`.
 
 ## Dos preguntas distintas
 
 - **A. ¿Es estructural?** Si se omite, añadirlo después obliga a rehacer datos o seguridad.
 - **B. ¿Está activo o visible al instalar?**
 
-Una capacidad puede ser estructural y estar oculta: la clave de cifrado de los secretos existe desde E1, aunque el correo o el MFA que la usarán no estén activos.
+Una capacidad puede ser estructural y estar oculta: la clave de cifrado de los secretos existe desde E1, aunque el correo o el MFA que la usan no estén activos.
 
 Ámbito: **I** instancia, **O** organización, **A** aplicación. "Reinicio" se refiere a activar o cambiar la capacidad.
 
@@ -57,10 +57,10 @@ Todas nacen **desactivadas**. Las organizaciones múltiples son la excepción: y
 | Código por correo | Autenticación | I | Correo | Alternativa a la contraseña, que todos conservan | Se entra con la contraseña | No | No es un segundo factor si la contraseña se recupera por ese mismo correo | E4 |
 | Registro abierto | Identidad | I | Correo | Cualquiera puede crear una cuenta, sin roles, en la organización inicial | Las cuentas creadas se conservan | No | Altas masivas, enumeración | E4 |
 | Enlace mágico | Autenticación | I | Correo | Igual | Igual | No | Escáneres que abren enlaces | E8 |
-| TOTP y códigos de recuperación | MFA | I, O | Clave de cifrado | Registro por usuario; política obligatoria opcional | Las inscripciones se conservan | No | Bloqueo | E4 |
+| TOTP y códigos de recuperación | MFA | I, luego O | Clave de cifrado | Cada persona puede activar el suyo sin esta capacidad; con ella es obligatorio para todos | Las inscripciones se conservan | No | Bloqueo | E4 |
 | Passkeys / WebAuthn | MFA y acceso | I | HTTPS y dominio estable | Resistente a suplantación | Se conservan | No; **cambiar de dominio las invalida** | Dominio mal elegido | E4 |
 | SMS | MFA | I | Proveedor de pago | Factor débil | Igual | No | Duplicado de SIM, coste | Sin etapa: excluido hasta demanda |
-| Google | Social | I | App en Google | Botón de acceso | Quien solo use Google necesita otro método | No | Vinculación por correo | E4 |
+| Google | Social | I | App en Google y URL pública | Botón de acceso para quien lo vinculó; con registro abierto, también cuentas nuevas | Quien solo use Google necesita otro método; se rechaza si deja fuera a todos los propietarios | No | Vinculación por correo | E4 |
 | GitHub, Microsoft | Social | I | App externa | Igual | Igual | No | Correo no verificado | E4 |
 | Facebook | Social | I | App y revisión de Meta | Igual | Igual | No | Requisitos cambiantes | E8 |
 | OIDC genérico | Social | I, luego O | Descubrimiento | Igual | Igual | No | SSRF al descubrir | E4 |
@@ -89,7 +89,7 @@ Todas nacen **desactivadas**. Las organizaciones múltiples son la excepción: y
 
 ## Centro de configuración
 
-Está en la consola, en **Capacidades** ([services.py](../capabilities/services.py), [test_capabilities.py](../tests/test_capabilities.py)). Lo ve quien tiene `kroniam:system:read`; lo cambia quien tiene `kroniam:system:manage`, que solo da el rol de propietario. Una capacidad nueva se declara con sus campos, su prueba y sus dependencias en [catalog.py](../capabilities/catalog.py), o en el módulo que la usa si está por encima, que la registra al arrancar ([email_access](../email_access/capabilities.py)). La que no tiene datos propios no se prueba: le basta con que funcione aquello de lo que depende.
+Está en la consola, en **Capacidades** ([services.py](../capabilities/services.py), [test_capabilities.py](../tests/test_capabilities.py)). Lo ve quien tiene `kroniam:system:read`; lo cambia quien tiene `kroniam:system:manage`, que solo da el rol de propietario. Una capacidad nueva se declara con sus campos, su prueba y sus dependencias en [catalog.py](../capabilities/catalog.py), o en el módulo que la usa si está por encima, que la registra al arrancar ([email_access](../email_access/capabilities.py)). La que no tiene datos propios no se prueba: le basta con que funcione aquello de lo que depende. La prueba puede ser algo que hace la persona en otro sitio, como entrar en Google (`trial`).
 
 Lo guardado no se usa hasta probarlo y activarlo. Mientras tanto sigue en uso la configuración anterior.
 
@@ -107,16 +107,18 @@ Lo guardado no se usa hasta probarlo y activarlo. Mientras tanto sigue en uso la
 
 El estado se calcula de los datos reales; no se escribe a mano. Una capacidad no compilada en la versión no aparece como disponible. **Error de conexión** no apaga la capacidad: muestra desde cuándo y qué falla.
 
-### Ejemplo: añadir Google (T4-06)
+### Ejemplo: añadir Google
+
+En [google.py](../social_access/google.py), con [test_social_access.py](../tests/test_social_access.py); la [guía](guias/acceso.md#google) es para quien lo instala.
 
 1. Se explica qué hará y qué pasos ocurren fuera de KronIAM.
-2. Se muestra la URL de retorno exacta, calculada desde la URL pública configurada, con botón de copia.
+2. Se muestra la URL de retorno exacta, calculada desde la URL pública configurada, para copiarla.
 3. Se piden solo identificador y secreto de cliente.
 4. Validación de formato al guardar.
 5. Prueba: el administrador hace un inicio de sesión real de ensayo. **No crea usuario, no vincula cuenta ni abre sesión.** El resultado enseña el emisor y si el correo está verificado.
 6. "Lista para activar" → confirmación → "Activa".
 
-Si la URL pública no está confirmada o no es HTTPS (salvo `localhost`), el asistente se detiene en el paso 2 y dice por qué.
+Si la URL pública no está confirmada, lo dice y no se puede probar. Solo se admite HTTPS, salvo `localhost`.
 
 ### Precedencia
 
@@ -140,7 +142,7 @@ Si coinciden archivo y variable para el mismo dato, el arranque **falla con mens
 - **Secretos:** se cifran al guardar, nunca se devuelven. La consola muestra "Configurada el [fecha]" y permite reemplazar. No aparecen en respuestas, errores, registros ni auditoría. Uno guardado solo vale para la conexión con la que se escribió: si cambia el servidor, hay que escribirlo otra vez.
 - **Auditoría:** quién, cuándo, qué campo y, si no es secreto ni puede ser un correo, valor anterior y nuevo.
 - **Recuperación:** cada cambio crea una revisión; se puede volver a la última que pasó la prueba, también con `kroniam config rollback email`. Se conservan las 10 últimas y la que esté en uso.
-- **Prevención de bloqueo (T4-11):** antes de desactivar un método, exigir MFA o activar solo SSO, se comprueba que al menos un propietario activo podrá entrar **sin depender de ese cambio**. Si no, se rechaza. `kroniam auth restore-local` devuelve el acceso local desde el servidor.
+- **Prevención de bloqueo:** suspender, dar de baja o quitar el rol a un propietario, y desactivar Google, se rechazan si después ningún propietario activo puede entrar con contraseña o con un proveedor activo ([reach.py](../accounts/reach.py), [test_second_factor.py](../tests/test_second_factor.py)). El correo no cuenta: puede fallar justo entonces. Exigir el segundo factor no deja fuera a nadie: quien no lo tiene lo configura al entrar. `kroniam auth restore-local` devuelve el acceso desde el servidor.
 - **Vinculación de cuentas:** [reglas de seguridad](08-seguridad.md#vinculación-de-cuentas-externas).
 
 ### Modo simple

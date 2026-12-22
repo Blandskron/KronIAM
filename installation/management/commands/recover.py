@@ -8,6 +8,15 @@ from installation.management.errors import readable_errors
 from installation.services import public_url
 
 
+def show_link(command: BaseCommand, token: str) -> None:
+    """Solo el enlace va a la salida estándar. No se puede volver a mostrar."""
+    base = public_url()
+    command.stdout.write(f"{base or ''}{reverse('set-password', args=[token])}")
+    command.stderr.write("Sirve una vez, caduca en 15 minutos e invalida cualquier otro.")
+    if base is None:
+        command.stderr.write("Añádelo a la dirección con la que abres KronIAM.")
+
+
 class Command(BaseCommand):
     help = "Recupera el acceso de administrador desde el servidor."
 
@@ -41,12 +50,7 @@ class Command(BaseCommand):
 
     def _owner(self, email: str) -> None:
         token, _ = recovery.owner_link(email)
-        base = public_url()
-        # Solo el enlace va a la salida estándar. No se puede volver a mostrar.
-        self.stdout.write(f"{base or ''}{reverse('set-password', args=[token])}")
-        self.stderr.write("Sirve una vez, caduca en 15 minutos e invalida cualquier otro.")
-        if base is None:
-            self.stderr.write("Añádelo a la dirección con la que abres KronIAM.")
+        show_link(self, token)
 
     def _reset(self, confirmation: str | None) -> None:
         expected = recovery.blocked_instance_id()

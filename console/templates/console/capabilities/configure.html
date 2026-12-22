@@ -4,6 +4,10 @@
 <div class="app-narrow app-stack">
   {% ui "header" title="Configurar "|add:capability.name lead="Guardar no cambia lo que se usa ahora: después se prueba y se activa." %}{% endui %}
   {% if managed %}{% ui "alert" %}<p>Lo que no aparece aquí lo fija el despliegue.</p>{% endui %}{% endif %}
+  {% for label, value in given %}{% ui "card" title=label id="given-title" %}
+    <p>Cópiala tal cual en el otro servicio.</p>
+    {% ui "copy" id="given" value=value %}
+  {% endui %}{% endfor %}
   {% ui "post" layout="card" %}
     {{ form }}
     {% ui "button" label="Guardar" %}

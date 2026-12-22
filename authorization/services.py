@@ -1,8 +1,12 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
+
 from django.core.exceptions import PermissionDenied
 from django.db.models import Exists, OuterRef, Q, QuerySet
 from django.utils import timezone
 
 from accounts.models import User
+from accounts.reach import can_enter
 from authorization.catalog import PLATFORM_OWNER, SYSTEM_ROLES, Permission, roles_with
 from authorization.models import GroupMember, GroupRole, Role, RoleAssignment, Scope
 from organizations.models import Membership, Organization
@@ -64,6 +68,31 @@ def is_platform_owner(user: object) -> bool:
 
 def has_active_owner() -> bool:
     return _owners().exists()
+
+
+def has_reachable_owner() -> bool:
+    """Si algún propietario activo puede entrar con lo que hay en uso."""
+    owners = User.objects.filter(pk__in=_owners().values("user"))
+    return any(can_enter(owner) for owner in owners)
+
+
+def wait_turn() -> None:
+    """Pone en fila los cambios que pueden dejar a alguien sin acceso."""
+    Role.objects.select_for_update().get(code=PLATFORM_OWNER)
+
+
+@contextmanager
+def keeping_reachable_owner(error: type[Exception]) -> Iterator[None]:
+    """Dentro de una transacción: no deja sin acceso al último propietario que lo tenía.
+
+    Con el turno de ``wait_turn``: sin él, dos a la vez podrían quitar cada uno el
+    acceso que el otro da por bueno.
+    """
+    wait_turn()
+    had = has_reachable_owner()
+    yield
+    if not has_active_owner() or (had and not has_reachable_owner()):
+        raise error
 
 
 def grant_platform_owner(user: User) -> None:

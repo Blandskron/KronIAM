@@ -19,12 +19,12 @@ from accounts.services import (
     AccessError,
     InvalidLinkError,
     client_address,
+    enter,
     hash_secret,
     issue_password_link,
     logged_in,
     mark_email_verified,
     spend_attempt,
-    start_session,
 )
 from audit.services import ANONYMOUS, Actor, Outcome, record
 from capabilities import mail
@@ -136,7 +136,7 @@ def _verification(token: str) -> str:
 
 def request_signup(request: HttpRequest, email: str) -> None:
     _spend(request, email)
-    spend_attempt(SIGNUP_LIMIT, "")
+    spend_signup()
     background.run(partial(_send_signup, email))
 
 
@@ -177,24 +177,37 @@ def sign_up(token: str, display_name: str, password: str) -> User:
             # El borrado decide quién usa el enlace si llegan dos peticiones a la vez.
             if not SignupLink.objects.filter(token_hash=link.token_hash).delete()[0]:
                 raise InvalidLinkError
-            user = User.objects.create_user(
-                link.email,
-                password,
-                display_name=display_name,
-                status=User.Status.ACTIVE,
-                email_verified_at=timezone.now(),
-            )
-            Membership.objects.create(
-                user=user,
-                organization=Organization.objects.get(is_default=True),
-                status=Membership.Status.ACTIVE,
-            )
-            metadata = {"via": "signup"}
-            record("user.created", actor=ANONYMOUS, subject_id=user.pk, metadata=metadata)
-    except IntegrityError, ValidationError:
-        # Un propietario dio de alta ese correo mientras tanto.
+            return create_account(link.email, password, display_name, via="signup")
+    except IntegrityError:
         raise InvalidLinkError from None
+
+
+def create_account(email: str, password: str | None, display_name: str, via: str) -> User:
+    """La cuenta de quien se registra, con el correo demostrado y sin roles.
+
+    Va en la transacción de quien llama. Falla si otro la creó mientras tanto.
+    """
+    try:
+        user = User.objects.create_user(
+            email,
+            password,
+            display_name=display_name,
+            status=User.Status.ACTIVE,
+            email_verified_at=timezone.now(),
+        )
+    except IntegrityError, ValidationError:
+        raise InvalidLinkError from None
+    Membership.objects.create(
+        user=user,
+        organization=Organization.objects.get(is_default=True),
+        status=Membership.Status.ACTIVE,
+    )
+    record("user.created", actor=ANONYMOUS, subject_id=user.pk, metadata={"via": via})
     return user
+
+
+def spend_signup() -> None:
+    spend_attempt(SIGNUP_LIMIT, "")
 
 
 def _signup(token: str) -> str:
@@ -240,7 +253,7 @@ def pending_code(request: HttpRequest) -> Flow | None:
 
 
 def log_in_with_code(request: HttpRequest, flow: Flow, code: str) -> User:
-    """Gasta el código y abre sesión. Solo vale en el navegador que lo pidió."""
+    """Gasta el código y entra. Solo vale en el navegador que lo pidió."""
     spend_attempt(CLIENT_LIMIT, client_address(request))
     spend_attempt(GUESS_LIMIT, flow.id)
     digits = "".join(code.split())
@@ -254,7 +267,7 @@ def log_in_with_code(request: HttpRequest, flow: Flow, code: str) -> User:
         ).delete()
         if used and sent:
             request.session.pop(FLOW, None)
-            start_session(request, sent.user, via="email_code")
+            enter(request, sent.user, via="email_code")
             mark_email_verified(sent.user, Actor.user(sent.user.pk))
             return sent.user
         subject = sent.user_id if sent else None

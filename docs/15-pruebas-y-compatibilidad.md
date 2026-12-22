@@ -25,17 +25,17 @@ Todo informe indica tipo, versión, motor y entorno.
 | 6 | Permisos aplicados en servidor, no solo ocultos | Integración | Hecho |
 | 7 | Usuario suspendido pierde sesión y tokens | Integración | Hecho: sesión, código, `userinfo`, renovación e introspección ([test_tokens.py](../tests/test_tokens.py)) |
 | 8 | Aislamiento entre organizaciones | Integración | Hecho: consultas, decisión, cada ruta y cada token ([test_crossing.py](../tests/test_crossing.py)) |
-| 9 | Proveedor incompleto o caído no rompe el acceso | Simulada e integración | T4-02, T4-06 |
+| 9 | Proveedor incompleto o caído no rompe el acceso | Simulada e integración | Hecho ([test_capabilities.py](../tests/test_capabilities.py), [test_social_access.py](../tests/test_social_access.py)) |
 | 10 | Login OIDC con cliente independiente | Integración | Hecho ([test_examples.py](../tests/test_examples.py)) |
 | 11 | Suite de la OpenID Foundation | Conformidad | Ejecutada, [con fallos](conformidad/README.md) |
-| 12 | MFA, recuperación y códigos | Integración | Hecho por correo ([test_email_access.py](../tests/test_email_access.py)); MFA, en T4-05 |
+| 12 | MFA, recuperación y códigos | Integración | Hecho ([test_email_access.py](../tests/test_email_access.py), [test_second_factor.py](../tests/test_second_factor.py)) |
 | 13 | Cuentas de servicio y claves de API | Integración | T6-01, T6-03 |
 | 14 | Cliente MCP oficial sin Agnara | Integración | T6-08 |
 | 15 | Cliente A2A oficial | Integración | T7-04 |
 | 16 | OpenAPI coincide con la API real | Integración | Hecho |
 | 17 | Actualizar con datos de la versión anterior | Manual, imagen | En cada versión. `0.3.0.dev1` → `0.4.0.dev1` en SQLite, el 2026-12-21: siguen el acceso, la aplicación, las claves de firma y el issuer, y la versión antigua se niega a abrir la base. `0.4.0.dev1` → `0.4.0.dev2`, el 2026-12-22, igual, salvo que el esquema no cambia y se puede volver atrás. `0.4.0.dev2` → `0.5.0.dev1`, el 2026-12-22, en SQLite y PostgreSQL 18: siguen la cuenta, su `sub`, la contraseña y la clave de firma, y la versión anterior se niega a abrir la base. `0.5.0.dev1` → `0.5.0.dev2`, el 2026-12-22, igual en ambos motores. No se probó con aplicaciones registradas. Falta automatizarlo (T9-08) |
 | 18 | Restaurar en una instalación vacía | Integración, imagen | Hecho |
-| 19 | Google, GitHub y Microsoft reales | **Manual**, cuentas de prueba | T4-06, T4-07 |
+| 19 | Google, GitHub y Microsoft reales | **Manual**, cuentas de prueba | Google, simulado ([test_social_access.py](../tests/test_social_access.py)); con el real, falta. Los demás, T4-07 |
 
 ### Pruebas transversales de seguridad
 
@@ -93,7 +93,7 @@ Solo pasa a "Probado" con enlace a su ejecución.
 | Arquitectura | `linux/amd64` | Imagen [probada en la CI](https://github.com/Blandskron/KronIAM/actions/runs/50956615370) |
 | Arquitectura | `linux/arm64` | Imagen [probada en la CI](https://github.com/Blandskron/KronIAM/actions/runs/50956615370) en un equipo nativo, sin las guías en Chrome |
 | DOT | 3.4.2 | En uso, con Django 5.2.20 y 6.0, Python 3.14, SQLite y PostgreSQL 18.3 ([ADR-03](06-decisiones.md#adr-03)) |
-| allauth | 65.23.2 | Declara Django 4.2-6.1 y Python 3.11-3.15 |
+| allauth | 65.23.2 | En uso, con Django 5.2.20, Python 3.14, SQLite y PostgreSQL 18.3. Declara Django 4.2-6.1 |
 | Agnara | 1.0.4 | Metadatos compatibles; sin integrar |
 | MCP | 2026-07-28 | Especificación leída |
 | A2A | 1.0 | Especificación leída, subconjunto definido |

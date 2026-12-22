@@ -35,11 +35,12 @@ Cada módulo es una carpeta en la raíz del repositorio. `config/` los compone: 
 | `core` | Configuración, reloj, cifrado, claves de firma, límites de intentos, errores, plantilla base y estáticos | — |
 | `audit` | Eventos | core |
 | `capabilities` | Centro de configuración y correo SMTP. Quien lo llama comprueba el permiso: está por debajo de `authorization` | core, audit |
-| `accounts` | Usuario, correo y sesiones; identidad externa en E4 | core, audit, capabilities |
+| `accounts` | Usuario, correo, sesiones y segundo factor | core, audit, capabilities |
 | `organizations` | Organización y membresía; invitación en E5 | core, accounts, audit |
 | `authorization` | Permisos, roles, asignaciones, decisión | core, accounts, organizations, audit |
 | `installation` | Estado de instalación, código de arranque, recuperación | todos los anteriores |
 | `email_access` | Recuperar, verificar, registrarse y entrar con lo que llega al correo. Sus tablas están en `accounts` | core, audit, capabilities, accounts, organizations, installation |
+| `social_access` | Entrar, vincular y desvincular con Google. Sus tablas son las de allauth | core, audit, capabilities, accounts, authorization, installation, email_access |
 | `applications` | Aplicación, cliente OAuth y qué organizaciones la usan | core, accounts, organizations, authorization, audit |
 | `oidc` | Integración con DOT: autorización, tokens, claims, descubrimiento, consentimiento | core, accounts, organizations, applications, authorization, installation, audit |
 | `machine` (E6) | Cuentas de servicio, agentes, claves de API | applications, authorization |
@@ -61,7 +62,7 @@ Reglas:
 | Python | 3.14 | [Correcciones activas, soporte hasta 2030-10](https://devguide.python.org/versions/); Agnara exige ≥ 3.14 | En uso |
 | Django | 5.2 LTS (5.2.20 al consultar) | [Soporte hasta abril de 2028](https://www.djangoproject.com/download/); [Python 3.14 desde 5.2.8](https://docs.djangoproject.com/en/5.2/faq/install/) | En uso |
 | Proveedor OIDC | django-oauth-toolkit 3.4.2 | [Cambios 3.4](https://raw.githubusercontent.com/django-oauth/django-oauth-toolkit/3.4.2/CHANGELOG.md) | En uso, con `oauthlib` 4.0 y `jwcrypto` 1.6. Lo que se le cambia está en [ADR-03](06-decisiones.md#adr-03) |
-| Cuentas, MFA, social | django-allauth 65.23.2 | [MFA](https://docs.allauth.org/en/latest/mfa/introduction.html) | Probada ([ADR-06](06-decisiones.md#adr-06)); se instala con T4-05 |
+| MFA y Google | django-allauth 65.23.2, sin sus páginas; `qrcode` para el código QR | [MFA](https://docs.allauth.org/en/latest/mfa/introduction.html) | En uso ([ADR-06](06-decisiones.md#adr-06)) |
 | API | DRF 3.18.3 y drf-spectacular 0.30.0 con *sidecar* | Sin su explorador: sus estáticos no se publican | En uso |
 | Contraseñas | Argon2id (`argon2-cffi` 25.1.0) | OWASP | En uso |
 | Cifrado | `cryptography` 51 (AES-256-GCM) | Biblioteca establecida | En uso |
@@ -109,12 +110,13 @@ erDiagram
 | **Role**, **RoleAssignment** | Ámbito `platform` u `organization`. Asignación: sujeto, rol, ámbito, quién la concedió y caducidad opcional. Los roles del sistema no se editan | E1 (tablas), E2 (roles del sistema) |
 | **ApplicationRole**, **ApplicationRoleAssignment** | Rol que define una aplicación, con código único en ella; se asigna a una persona en una organización que la usa, con caducidad opcional. En `applications`, no en `authorization`: KronIAM no decide nada con ellos, solo los comunica | E3 |
 | **Permission** | Código estable `aplicación:recurso:acción`. Los de KronIAM se declaran en código ([catalog.py](../authorization/catalog.py)), sin tabla; los de aplicación los crea su administrador | E2 y E3 |
-| **UserSession** | Sesión de servidor, hora de la contraseña, dirección y navegador. La última actividad sale de la sesión de Django; el método llega con el MFA (E4) | E2 |
+| **UserSession** | Sesión de servidor, hora de la contraseña, dirección y navegador. La última actividad y cómo se entró salen de la sesión de Django | E2 |
+| **Authenticator** (allauth), **TotpUse** | Secreto TOTP y semilla de los códigos de recuperación, cifrados. La segunda tabla guarda el último código usado, para que no valga dos veces | E4 |
 | **Application**, **ApplicationAccess** | Producto registrado; pertenece a una organización. Declara un código único en la instancia y su identificador de recurso (audiencia). La segunda tabla dice qué organizaciones la usan, incluida la dueña; un rol de aplicación se asigna a un usuario en una de ellas | E3 |
 | **Client** | Modelo intercambiable de DOT ligado a la aplicación, que puede tener varios: hoy, web con secreto o frontend sin él. Retornos exactos | E3 |
 | **SigningKey** | `kid`, clave privada cifrada con la maestra y desde cuándo firma. Siguiente, activa o retirándose se deduce de las fechas | E3 |
 | **Consent** | Único por (usuario, cliente): alcances y fecha. Retirarlo borra la fila y lo emitido; la auditoría lo conserva | E3 |
-| **ExternalIdentity** | Única por (emisor, `sub` externo). El correo es informativo, nunca clave | E4 |
+| **SocialAccount** (allauth) | Única por (proveedor, `sub` externo), y una por persona y proveedor. Solo guarda además el correo, informativo, nunca clave. Sin tokens del proveedor | E4 |
 | **CapabilityConfig** | Capacidad, ámbito, revisión, datos y secretos cifrados | E4 |
 | **Group**, **GroupMember**, **GroupRole** | Pertenece a una organización, con nombre único en ella. No concede nada por sí mismo: sus miembros, que deben serlo de la organización, reciben sus roles de organización. Nunca de plataforma ([ADR-21](06-decisiones.md#adr-21), [groups.py](../authorization/groups.py)) | E5 |
 | **ApplicationRoleGroupAssignment** | Rol de aplicación concedido a un grupo: lo tienen sus miembros mientras sigan en él | E5 |

@@ -6,9 +6,9 @@
 
 - **Producto:** proveedor OpenID Connect autohospedable, con consola, cuenta personal, organizaciones, grupos, auditoría y API de solo lectura. E1, E2, E3 y la primera parte de E5 están hechas, salvo la prueba con personas (T1-16).
 - **Versión:** `0.5.0.dev2`. Las publicadas están en [imagen](09-imagen-y-operacion.md#versiones-publicadas).
-- **Lo último:** el paquete B, con todo lo que usa el correo.
-- **Siguiente:** el **paquete C**, Google, MFA y prevención de bloqueo ([roadmap](13-roadmap.md#paquetes-hasta-la-versión-10)).
-- **Del propietario:** T1-16, que necesita a 3 personas, y las decisiones P-02 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). El paquete C se prueba con un Google simulado; comprobarlo con el real necesita una cuenta de prueba del propietario.
+- **Sin publicar:** el paquete C, con segundo factor, Google y prevención de bloqueo.
+- **Siguiente:** el **paquete D**, otros proveedores, passkeys e importación ([roadmap](13-roadmap.md#paquetes-hasta-la-versión-10)).
+- **Del propietario:** T1-16, que necesita a 3 personas, y las decisiones P-02 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). Comprobar Google con el real necesita un proyecto de Google Cloud del propietario.
 
 ## Cómo retomar
 
@@ -39,6 +39,8 @@ La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, 
 | Integración | Cuatro ejemplos seguidos en Chrome contra la imagen: Django, FastAPI, frontend y Node | [test_examples.py](../tests/test_examples.py) |
 | Capacidades y correo | Siete estados calculados, prueba antes de activar, vuelta a lo último que funcionó, dependencias, secretos cifrados y precedencia del despliegue; SMTP con STARTTLS o TLS y prueba a quien la pide | [test_capabilities.py](../tests/test_capabilities.py), [test_browser.py](../tests/test_browser.py) |
 | Acceso por correo | Recuperación, verificación, registro abierto y código; misma respuesta y mismo trabajo haya o no cuenta, un solo uso también a la vez, límites por dirección, cliente e instancia; desactivado no existe | [test_email_access.py](../tests/test_email_access.py), [test_browser.py](../tests/test_browser.py) |
+| Segundo factor y bloqueo | TOTP y códigos de recuperación de un solo uso, también en procesos simultáneos; obligatorio sin dejar fuera a nadie; `amr` y `acr` en el ID Token; perderlo revoca sesiones y tokens; siempre queda un propietario que puede entrar; `auth restore-local` | [test_second_factor.py](../tests/test_second_factor.py), [test_browser.py](../tests/test_browser.py) |
+| Google | Asistente con prueba que no crea nada; se identifica por `sub` y un correo que coincide nunca vincula; cuenta nueva solo con registro abierto | [test_social_access.py](../tests/test_social_access.py) |
 | Imagen y producción | Sin privilegios y de solo lectura; SBOM y vulnerabilidades; Compose con PostgreSQL y TLS; publicación de lo que probó la CI | [test_image.py](../tests/test_image.py), [test_production.py](../tests/test_production.py), [test_publish.py](../tests/test_publish.py) |
 | Interfaz | Recorridos en Chrome solo con teclado y sin errores de axe; firma de marca, todas las pantallas con las piezas, un solo tema también en Django Admin y Swagger UI, navegación según permisos y confirmación de lo irreversible; copia de KDS repetible | [test_browser.py](../tests/test_browser.py), [test_console.py](../tests/test_console.py), [test_pieces.py](../tests/test_pieces.py), [test_update_kds.py](../tests/test_update_kds.py) |
 
@@ -48,6 +50,7 @@ La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, 
 - La interfaz con un lector de pantalla y en Firefox o Safari (T9-06).
 - La latencia de la introspección de extremo a extremo, con red y TLS.
 - La salida pedida con `POST`: hoy solo se admite `GET`. El plan básico de conformidad no la prueba.
+- Google real: las pruebas usan uno simulado.
 - El correo con un proveedor real: las pruebas usan un servidor simulado.
 - La compatibilidad real con Agnara (T6-07).
 - Uso real de la clave de Identity Bridge ([seguridad](08-seguridad.md#clave-comprometida-de-las-referencias)).

@@ -14,9 +14,11 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST, require_safe
 
+from accounts import second_factor
 from accounts.confirmation import recent_password_required
 from accounts.forms import EmailField
 from accounts.models import User
+from accounts.reach import providers
 from accounts.sessions import open_sessions
 from accounts.views import form_view
 from authorization import people
@@ -25,6 +27,8 @@ from authorization.catalog import SYSTEM_ROLES, Permission
 from authorization.models import Scope
 from authorization.people import PeopleError
 from authorization.services import is_allowed
+from capabilities.catalog import CATALOG
+from console.confirm import ask
 from core.forms import KronForm
 from installation.services import public_url
 from organizations.models import Organization
@@ -99,6 +103,8 @@ def detail(request: HttpRequest, person_id: UUID) -> HttpResponse:
         "can_manage": is_allowed(actor, Permission.USERS_MANAGE),
         "is_self": actor.pk == person.pk,
         "sessions": open_sessions(person).count(),
+        "second_factor": second_factor.enabled(person),
+        "providers": [CATALOG[code].name for code in providers(person) if code in CATALOG],
     }
     return render(request, "console/people/detail.html", context)
 
@@ -125,6 +131,29 @@ def close_sessions(request: HttpRequest, person_id: UUID) -> HttpResponse:
         person,
         lambda: people.revoke_sessions(_actor(request), person),
         "Sesiones cerradas.",
+    )
+
+
+@permission_required(Permission.USERS_MANAGE)
+@recent_password_required
+@require_POST
+def remove_second_factor(request: HttpRequest, person_id: UUID) -> HttpResponse:
+    person = _person(request, person_id)
+    question = ask(
+        request,
+        "Retirar el segundo factor",
+        f"{person.email} podrá entrar solo con su contraseña, y se cerrará todo lo que tenga "
+        "abierto. Comprueba antes, por otro medio, que te lo pide esa persona.",
+        "Retirar",
+        reverse("person", args=[person.pk]),
+    )
+    if question:
+        return question
+    return _apply(
+        request,
+        person,
+        lambda: people.remove_second_factor(_actor(request), person),
+        "Segundo factor retirado. Sus sesiones se han cerrado.",
     )
 
 

@@ -8,7 +8,7 @@ Estado: funcionan la consola (Inicio, Aplicaciones, Personas, Organizaciones, Au
 |---|---|---|---|
 | Ruta | `/console/` | `/account/` | `/django-admin/` |
 | Para | Administradores según rol | Cualquier usuario activo | Propietario, como herramienta técnica |
-| Contiene | Aplicaciones, personas, organizaciones, auditoría y sistema | Nombre, contraseña, sesiones y permisos dados a aplicaciones. Después, MFA y cuentas vinculadas (E4) | Diagnóstico: los campos listados en [admin.py](../console/admin.py) |
+| Contiene | Aplicaciones, personas, organizaciones, auditoría y sistema | Nombre, contraseña, sesiones y permisos dados a aplicaciones. Segundo factor y cuenta de Google | Diagnóstico: los campos listados en [admin.py](../console/admin.py) |
 | Escritura | Por servicios de dominio | Por servicios de dominio | **Ninguna**, para no saltarse reglas ni auditoría |
 
 Un usuario normal que abre `/console/` recibe 404. Cada vista declara su acceso con el mismo decorador que lo comprueba: `public`, `session_required` ([core/access.py](../core/access.py)) o `permission_required` ([authorization/access.py](../authorization/access.py)).
@@ -151,6 +151,16 @@ Nunca incluye correo, roles de otra aplicación ni roles de plataforma.
 
 Con el alcance `email`, el ID Token y `userinfo` añaden `email_verified: true` cuando la persona demostró que recibe ese correo. Si no, el claim no aparece: no debe leerse como verificado.
 
+El ID Token dice cómo entró la persona, para que la aplicación decida ([test_second_factor.py](../tests/test_second_factor.py)):
+
+| Claim | Valor |
+|---|---|
+| `amr` | `pwd` si escribió su contraseña; `otp` y `mfa` si dio el segundo factor. No aparece si entró solo con Google o con un código por correo |
+| `acr` | `"2"` con segundo factor; `"1"` sin él |
+| `auth_time` | Cuándo. Para exigir que sea reciente, `max_age` o `prompt=login` |
+
+`acr_values` en la petición no obliga a nada: la aplicación debe mirar el `acr` que recibe.
+
 **Varios servicios por petición.** Cada servicio valida el token que recibe y puede guardar la respuesta un máximo de 60 s y nunca más allá de `exp`, con el SHA-256 del token como clave. Ese es el retraso con que notará una suspensión. Las respuestas `active: false` no hace falta guardarlas. Los servicios de una misma aplicación comparten audiencia; si deben aislarse entre sí, son aplicaciones distintas.
 
 **Cómo se pide.** La aplicación pide `resource` con su identificador de recurso al autorizar o al canjear; solo admite el suyo. Sin él, el token sirve para `userinfo` pero ninguna API lo acepta. Un token de renovación o desconocido responde `active: false`. Sin identificarse, o con un cliente sin secreto, la respuesta es 401.
@@ -164,7 +174,7 @@ Las guías que existen están en el [índice](README.md). Faltan:
 | Documento | Público | Etapa |
 |---|---|---|
 | Conceptos OIDC de KronIAM: endpoints, claims, revocación | Integradores | E4 |
-| Proveedores, correo y MFA | Administradores | E4 |
+| [Correo](guias/correo.md), [segundo factor y Google](guias/acceso.md) | Administradores | Hecho |
 | Proteger un servidor MCP | Integradores | E6 |
 | Limitaciones y matriz de capacidades | Todos | 1.0 |
 

@@ -6,6 +6,7 @@ from ipaddress import ip_address
 from typing import Any
 
 from django.conf import settings
+from django.contrib.sessions.backends.base import SessionBase
 from django.contrib.sessions.models import Session
 from django.db.models import DateTimeField, DurationField, ExpressionWrapper, F, QuerySet, Value
 from django.http import HttpRequest
@@ -17,6 +18,8 @@ from accounts.models import User, UserSession
 AUTHENTICATED_AT = "authenticated_at"
 # Se entró sin escribir la contraseña: lo sensible la pide igualmente.
 WITHOUT_PASSWORD = "without_password"  # noqa: S105
+# Además se dio un segundo factor.
+SECOND_FACTOR = "second_factor"
 
 # El orden importa: Edge y Opera también dicen ser Chrome, y todos, Safari.
 BROWSERS = {
@@ -43,6 +46,7 @@ def register(sender: Any, request: HttpRequest, user: User, **kwargs: Any) -> No
     session = request.session
     session[AUTHENTICATED_AT] = int(time.time())
     session.pop(WITHOUT_PASSWORD, None)
+    session.pop(SECOND_FACTOR, None)
     if session.session_key is None:
         session.create()
     key = session.session_key
@@ -54,6 +58,12 @@ def register(sender: Any, request: HttpRequest, user: User, **kwargs: Any) -> No
         address=_address(request.META.get("REMOTE_ADDR", "")),
         user_agent=request.META.get("HTTP_USER_AGENT", "")[:256],
     )
+
+
+def methods(session: SessionBase) -> list[str]:
+    """Cómo se entró, con los nombres de RFC 8176. Lo que no tiene nombre allí no se dice."""
+    found = [] if session.get(WITHOUT_PASSWORD) else ["pwd"]
+    return [*found, "otp", "mfa"] if session.get(SECOND_FACTOR) else found
 
 
 def open_sessions(user: User) -> QuerySet[UserSession]:

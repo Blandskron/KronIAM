@@ -29,6 +29,18 @@ class LoginForm(KronForm):
     )
 
 
+class CodeForm(KronForm):
+    """Un código de un solo uso, con los espacios que sean."""
+
+    code = forms.CharField(
+        label="Código",
+        max_length=20,
+        widget=forms.TextInput(
+            attrs={"autocomplete": "one-time-code", "inputmode": "numeric", "autofocus": True}
+        ),
+    )
+
+
 class NewPasswordForm(KronForm):
     """Contraseña nueva, escrita dos veces y validada para ``user``."""
 

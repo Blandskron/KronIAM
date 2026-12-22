@@ -14,17 +14,21 @@
     <tr><th scope="row">Estado</th><td>{% ui "status" label=status.state.value tone=tone %}</td></tr>
     {% if added %}
     {% for label, value, managed in facts %}<tr><th scope="row">{{ label }}</th><td>{{ value|default:"—" }}{% if managed %} (lo fija el despliegue){% endif %}</td></tr>{% endfor %}
-    {% if capability.check %}<tr><th scope="row">Última prueba</th><td>{% if checked_at %}{{ checked_at|date:"Y-m-d H:i" }} UTC{% else %}Nunca{% endif %}</td></tr>{% endif %}
+    {% if capability.needs_test %}<tr><th scope="row">Última prueba</th><td>{% if checked_at %}{{ checked_at|date:"Y-m-d H:i" }} UTC{% else %}Nunca{% endif %}</td></tr>{% endif %}
     {% endif %}
   </tbody>
 {% endui %}
+{% for label, value in given %}{% ui "card" title=label id="given-title" %}
+  <p>Cópiala tal cual en el otro servicio.</p>
+  {% ui "copy" id="given" value=value %}
+{% endui %}{% endfor %}
 {% if added and status.reasons %}
 {% ui "card" title="Qué falta" id="reasons-title" %}{% for reason in status.reasons %}<p>{{ reason }}</p>{% endfor %}{% endui %}
 {% endif %}
 {% if can_manage %}
 {% url 'capability-add' capability.code as add %}{% url 'capability-configure' capability.code as configure %}{% url 'capability-check' capability.code as check %}{% url 'capability-activate' capability.code as activate %}{% url 'capability-deactivate' capability.code as deactivate %}{% url 'capability-restore' capability.code as restore %}
 {% ui "card" title="Acciones" id="actions-title" %}
-  {% if status.can_check %}<p>La prueba envía un mensaje a tu dirección, {{ user.email }}.</p>{% endif %}
+  {% if status.can_check %}<p>{% if capability.trial_help %}{{ capability.trial_help }}{% else %}La prueba envía un mensaje a tu dirección, {{ user.email }}.{% endif %}</p>{% endif %}
   {% ui "row" %}
     {% if not added %}{% ui "post" action=add %}{% ui "button" label="Añadir" %}{% endui %}{% endif %}
     {% if added and editable %}{% ui "button" label="Configurar" href=configure variant="secondary" %}{% endif %}

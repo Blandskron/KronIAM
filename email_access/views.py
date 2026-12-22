@@ -8,16 +8,16 @@ from django.http import Http404, HttpRequest, HttpResponse, HttpResponseBase, Ht
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from accounts.forms import EmailField, NewPasswordForm
+from accounts.forms import CodeForm, EmailField, NewPasswordForm
 from accounts.models import User
 from accounts.services import InvalidLinkError, TooManyLoginsError, logged_in
-from accounts.views import form_view
+from accounts.views import entered, form_view
 from capabilities.catalog import LOGIN_CODE, RECOVERY, SIGNUP
 from capabilities.email import EMAIL
 from capabilities.services import in_use
 from core.access import View, public, session_required
 from core.forms import KronForm
-from core.http import after_form, local_path
+from core.http import local_path
 from email_access import services
 from email_access.services import InvalidCodeError
 
@@ -29,16 +29,6 @@ class AddressForm(KronForm):
     email = EmailField(
         label="Correo",
         widget=forms.EmailInput(attrs={"autocomplete": "username", "autofocus": True}),
-    )
-
-
-class CodeForm(KronForm):
-    code = forms.CharField(
-        label="Código",
-        max_length=20,
-        widget=forms.TextInput(
-            attrs={"autocomplete": "one-time-code", "inputmode": "numeric", "autofocus": True}
-        ),
     )
 
 
@@ -149,7 +139,7 @@ def enter_code(request: HttpRequest) -> HttpResponse:
             form.add_error(None, "Demasiados intentos. Pide otro código.")
             status, retry_after = 429, error.retry_after
         else:
-            return after_form(request, flow.target)
+            return entered(request, flow.target)
     return _page(request, "enter_code", {"form": form, "again": ASK_AGAIN}, status, retry_after)
 
 

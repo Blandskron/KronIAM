@@ -1,20 +1,35 @@
 """Acceso con contraseña, cierre de sesión y enlaces para fijar otra contraseña."""
 
 import secrets
+import time
 from datetime import datetime, timedelta
 from ipaddress import IPv6Address, ip_address, ip_network
+from typing import Any
 from uuid import UUID
 
 from django.contrib import auth
 from django.contrib.auth.password_validation import validate_password
-from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.http import HttpRequest
 from django.utils import timezone
-from django.utils.crypto import salted_hmac
+from django.utils.crypto import constant_time_compare, salted_hmac
 
+from accounts import second_factor
+
+# Con alias: también se ofrecen desde aquí.
+from accounts.attempts import AccessError as AccessError
+from accounts.attempts import TooManyLoginsError as TooManyLoginsError
+from accounts.attempts import logged_in as logged_in
+from accounts.attempts import spend_attempt as spend_attempt
 from accounts.models import LoginCode, PasswordLink, RecoveryLink, User
-from accounts.sessions import WITHOUT_PASSWORD, close_sessions, open_sessions
+from accounts.sessions import (
+    AUTHENTICATED_AT,
+    SECOND_FACTOR,
+    WITHOUT_PASSWORD,
+    close_sessions,
+    open_sessions,
+)
+from accounts.signals import access_reset
 from audit.services import ANONYMOUS, Actor, Outcome, record
 from capabilities.catalog import RECOVERY
 from capabilities.services import in_use
@@ -25,26 +40,15 @@ ACCOUNT_LIMIT = limits.Limit("accounts.login.account", 10, WINDOW)
 # Más alto: detrás de una misma dirección puede haber una oficina entera.
 CLIENT_LIMIT = limits.Limit("accounts.login.client", 100, WINDOW)
 
-
-class AccessError(Exception):
-    message = ""
-
-    def __init__(self) -> None:
-        super().__init__(self.message)
+# Quien ya dio la contraseña, o lo que la sustituye, y le falta el segundo factor.
+PENDING = "pending_login"
+PENDING_LIFETIME = timedelta(minutes=10)
 
 
 class InvalidCredentialsError(AccessError):
     """El mismo mensaje si la cuenta no existe, está suspendida o falla la contraseña."""
 
     message = "El correo o la contraseña no son correctos."
-
-
-class TooManyLoginsError(AccessError):
-    message = "Demasiados intentos. Espera unos minutos y vuelve a probar."
-
-    def __init__(self, retry_after: int) -> None:
-        super().__init__()
-        self.retry_after = retry_after
 
 
 class WrongPasswordError(AccessError):
@@ -55,11 +59,15 @@ class InvalidLinkError(AccessError):
     message = "El enlace no es válido o ha caducado."
 
 
+class ExpiredLoginError(AccessError):
+    message = "Ha pasado demasiado tiempo. Entra otra vez."
+
+
 # Sesión
 
 
 def log_in(request: HttpRequest, email: str, password: str) -> User:
-    """Comprueba la contraseña y abre sesión. ``email`` debe llegar normalizado."""
+    """Comprueba la contraseña y entra. ``email`` debe llegar normalizado."""
     spend_attempt(CLIENT_LIMIT, client_address(request))
     spend_attempt(ACCOUNT_LIMIT, email)
     # ``ModelBackend`` calcula un hash también si la cuenta no existe.
@@ -70,18 +78,84 @@ def log_in(request: HttpRequest, email: str, password: str) -> User:
             record("session.started", actor=ANONYMOUS, outcome=Outcome.FAILURE, subject_id=target)
         raise InvalidCredentialsError
     limits.reset(ACCOUNT_LIMIT, email)
-    start_session(request, user)
+    enter(request, user)
     return user
 
 
+def enter(request: HttpRequest, user: User, via: str = "") -> None:
+    """Abre sesión, o la deja pendiente si la persona tiene segundo factor.
+
+    Toda forma de entrar pasa por aquí. ``via`` dice cuál, si no fue la contraseña.
+    """
+    if not second_factor.enabled(user):
+        _start_session(request, user, via)
+        return
+    request.session.cycle_key()
+    request.session[PENDING] = {
+        "user": str(user.pk),
+        # Si mientras tanto cambia la contraseña, hay que empezar de nuevo.
+        "state": user.get_session_auth_hash(),
+        "via": via,
+        "at": time.time(),
+        "target": "/",
+    }
+
+
+def pending_login(request: HttpRequest) -> tuple[User, dict[str, Any]] | None:
+    pending: dict[str, Any] | None = request.session.get(PENDING)
+    if pending is None or time.time() - pending["at"] > PENDING_LIFETIME.total_seconds():
+        return None
+    user = User.objects.filter(pk=pending["user"], status=User.Status.ACTIVE).first()
+    if user is None or not constant_time_compare(user.get_session_auth_hash(), pending["state"]):
+        return None
+    return user, pending
+
+
+def finish_login(request: HttpRequest, code: str) -> tuple[str, str]:
+    """Comprueba el segundo factor y abre la sesión. Devuelve a dónde se iba y qué código usó."""
+    found = pending_login(request)
+    if found is None:
+        raise ExpiredLoginError
+    user, pending = found
+    kind = _check_second_factor(user, code, "session.started", ANONYMOUS)
+    with transaction.atomic():
+        request.session.pop(PENDING, None)
+        _start_session(request, user, pending["via"], kind)
+    return pending["target"], kind
+
+
+def _check_second_factor(user: User, code: str, action: str, actor: Actor) -> str:
+    try:
+        return second_factor.check(user, code)
+    except second_factor.WrongCodeError:
+        with transaction.atomic():
+            record(
+                action,
+                actor=actor,
+                outcome=Outcome.FAILURE,
+                subject_id=user.pk,
+                metadata={"reason": "second_factor"},
+            )
+        raise
+
+
 @transaction.atomic
-def start_session(request: HttpRequest, user: User, via: str = "") -> None:
-    """Abre sesión con un identificador nuevo. ``via`` dice cómo, si no fue con contraseña."""
+def _start_session(request: HttpRequest, user: User, via: str, factor: str = "") -> None:
+    """Con un identificador nuevo."""
     auth.login(request, user)
-    if via:
-        request.session[WITHOUT_PASSWORD] = True
+    _mark(request, without_password=bool(via), factor=bool(factor))
     metadata = {"via": via} if via else {}
+    if factor:
+        metadata["second_factor"] = factor
     record("session.started", actor=Actor.user(user.pk), subject_id=user.pk, metadata=metadata)
+
+
+def _mark(request: HttpRequest, *, without_password: bool, factor: bool) -> None:
+    """Después de ``auth.login``, que los olvida."""
+    if without_password:
+        request.session[WITHOUT_PASSWORD] = True
+    if factor:
+        request.session[SECOND_FACTOR] = True
 
 
 @transaction.atomic
@@ -92,20 +166,20 @@ def log_out(request: HttpRequest) -> None:
     auth.logout(request)
 
 
-def logged_in(request: HttpRequest) -> User:
-    if not isinstance(request.user, User):
-        raise PermissionDenied
-    # Leída de la base: ``request.user`` es un objeto perezoso.
-    return User.objects.get(pk=request.user.pk)
+def confirm_password(request: HttpRequest, password: str, code: str = "") -> None:
+    """Quien tiene la sesión demuestra otra vez quién es, con todo lo que se pide al entrar.
 
-
-def confirm_password(request: HttpRequest, password: str) -> None:
-    """Quien tiene la sesión demuestra otra vez quién es. Cambia el identificador."""
+    Cambia el identificador.
+    """
     user = _check_own_password(request, password, "session.confirmed")
+    factor = second_factor.enabled(user)
+    if factor:
+        _check_second_factor(user, code, "session.confirmed", Actor.user(user.pk))
     with transaction.atomic():
         # Django no lo cambia si vuelve a entrar la misma persona.
         request.session.cycle_key()
         auth.login(request, user)
+        _mark(request, without_password=False, factor=factor)
         record("session.confirmed", actor=Actor.user(user.pk), subject_id=user.pk)
 
 
@@ -113,12 +187,17 @@ def change_password(request: HttpRequest, current: str, new: str) -> None:
     """Cambia la contraseña propia y cierra las demás sesiones."""
     user = _check_own_password(request, current, "password.changed")
     validate_password(new, user)
+    kept = request.session.get(SECOND_FACTOR, False), request.session.get(AUTHENTICATED_AT, 0)
     with transaction.atomic():
         user.set_password(new)
         user.save(update_fields=["password"])
         forget_links(user)
         close_sessions(user)
         auth.login(request, user)
+        _mark(request, without_password=False, factor=kept[0])
+        if kept[0]:
+            # No se ha vuelto a dar el segundo factor: la hora sigue siendo la de entonces.
+            request.session[AUTHENTICATED_AT] = kept[1]
         by = Actor.user(user.pk)
         record("password.changed", actor=by, subject_id=user.pk, metadata={"via": "account"})
 
@@ -154,12 +233,6 @@ def _check_own_password(request: HttpRequest, password: str, action: str) -> Use
         raise WrongPasswordError
     limits.reset(ACCOUNT_LIMIT, user.email)
     return user
-
-
-def spend_attempt(limit: limits.Limit, subject: str) -> None:
-    decision = limits.attempt(limit, subject)
-    if not decision.allowed:
-        raise TooManyLoginsError(decision.retry_after)
 
 
 def client_address(request: HttpRequest) -> str:
@@ -237,6 +310,8 @@ def set_password_with_link(token: str, password: str) -> User:
         user.set_password(password)
         user.save(update_fields=["password"])
         forget_links(user)
+        # Quien recupera su cuenta corta también lo que otro consiguiera con ella.
+        access_reset.send(User, user=user)
         limits.reset(ACCOUNT_LIMIT, user.email)
         via = "email" if by_email else "link"
         record("password.changed", actor=ANONYMOUS, subject_id=user.pk, metadata={"via": via})

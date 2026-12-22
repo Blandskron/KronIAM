@@ -15,7 +15,10 @@ import django
 django.setup()
 from django.conf import settings
 from django.db import connection
+from core.crypto import Key, Keyring
 settings.SECRET_KEY = os.environ["TEST_SECRET"]
+master = Keyring((Key.decode(os.environ["TEST_MASTER"]),))
+settings.KRONIAM_KEYS = replace(settings.KRONIAM_KEYS, master=master)
 settings.KRONIAM = replace(settings.KRONIAM, data_dir=Path(os.environ["TEST_DATA_DIR"]))
 connection.settings_dict["NAME"] = os.environ["TEST_DB_NAME"]
 connection.ensure_connection()
@@ -32,6 +35,7 @@ def run_together(imports: str, code: str, count: int) -> list[str]:
         "DJANGO_SETTINGS_MODULE": "kroniam_test_settings",
         "PYTHONPATH": os.pathsep.join(sys.path),
         "TEST_SECRET": settings.SECRET_KEY,
+        "TEST_MASTER": os.environ["KRONIAM_MASTER_KEY"],
         "TEST_DATA_DIR": str(settings.KRONIAM.data_dir),
         "TEST_DB_NAME": str(connection.settings_dict["NAME"]),
     }

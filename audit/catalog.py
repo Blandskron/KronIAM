@@ -3,6 +3,8 @@
 ACTIONS = {
     "application_role.group_granted": "Rol de aplicación concedido a un grupo",
     "application_role.group_revoked": "Rol de aplicación retirado a un grupo",
+    "external.linked": "Cuenta externa vinculada",
+    "external.unlinked": "Cuenta externa desvinculada",
     "email.verified": "Correo verificado",
     "group.created": "Grupo creado",
     "group.deleted": "Grupo eliminado",
@@ -55,6 +57,9 @@ ACTIONS = {
     "platform_owner.granted": "Propietario recuperado desde el servidor",
     "role.granted": "Rol concedido",
     "role.revoked": "Rol retirado",
+    "second_factor.codes_renewed": "Códigos de recuperación renovados",
+    "second_factor.enabled": "Segundo factor activado",
+    "second_factor.removed": "Segundo factor retirado",
     "session.code_sent": "Código de acceso enviado por correo",
     "session.confirmed": "Contraseña confirmada",
     "session.ended": "Salida",

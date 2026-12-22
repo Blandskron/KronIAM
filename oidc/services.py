@@ -84,6 +84,8 @@ def withdraw_tokens(user: User) -> None:
     """Lo emitido a la persona deja de valer, y no vuelve si se reactiva."""
     _withdraw(RefreshToken.objects.filter(user=user))
     AccessToken.objects.filter(user=user).delete()
+    # Los ya canjeados se quedan: si vuelven, hay que reconocerlos.
+    AuthorizationCode.objects.filter(user=user, used_at=None).delete()
 
 
 def _withdraw(refresh: Any) -> None:

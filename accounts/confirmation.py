@@ -13,10 +13,12 @@ from django import forms
 from django.http import HttpRequest, HttpResponse, HttpResponseBase
 from django.shortcuts import render
 
-from accounts import services
+from accounts import second_factor, services
 from accounts.services import AccessError, TooManyLoginsError
 from accounts.sessions import AUTHENTICATED_AT, WITHOUT_PASSWORD
-from core.access import View
+from capabilities.catalog import RECOVERY
+from capabilities.services import in_use
+from core.access import View, ask_to_log_in
 from core.forms import KronForm
 from core.http import after_form
 
@@ -25,16 +27,29 @@ RECENT = timedelta(minutes=10)
 
 CONSOLE_SEEN_AT = "console_seen_at"
 PASSWORD_FIELD = "confirm_password"  # noqa: S105
+CODE_FIELD = "confirm_code"
 METHOD_FIELD = "confirm_method"
 
 
 class ConfirmForm(KronForm):
+    """Pide también el segundo factor a quien lo tiene."""
+
     confirm_password = forms.CharField(
         label="Contraseña",
         strip=False,
         max_length=1024,
         widget=forms.PasswordInput(attrs={"autocomplete": "current-password", "autofocus": True}),
     )
+    confirm_code = forms.CharField(
+        label="Código de tu aplicación",
+        max_length=20,
+        widget=forms.TextInput(attrs={"autocomplete": "one-time-code", "inputmode": "numeric"}),
+    )
+
+    def __init__(self, *args: Any, second_factor: bool, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        if not second_factor:
+            del self.fields[CODE_FIELD]
 
 
 def console_is_idle(request: HttpRequest) -> bool:
@@ -73,11 +88,30 @@ def recent_password_to_open(view: View) -> View:
     return wrapper
 
 
+def recent_login_to_open(view: View) -> View:
+    """Como la anterior. Quien no tiene contraseña que escribir entra otra vez."""
+    with_password = recent_password_to_open(view)
+
+    @wraps(view)
+    def wrapper(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponseBase:
+        if services.logged_in(request).has_usable_password():
+            return with_password(request, *args, **kwargs)
+        if _age(request) > RECENT.total_seconds():
+            services.log_out(request)
+            return ask_to_log_in(request)
+        return view(request, *args, **kwargs)
+
+    return wrapper
+
+
 def _is_stale(request: HttpRequest) -> bool:
     if request.session.get(WITHOUT_PASSWORD):
         return True
-    age: float = time.time() - request.session.get(AUTHENTICATED_AT, 0)
-    return age > RECENT.total_seconds()
+    return _age(request) > RECENT.total_seconds()
+
+
+def _age(request: HttpRequest) -> float:
+    return time.time() - float(request.session.get(AUTHENTICATED_AT, 0))
 
 
 def confirm(request: HttpRequest, then: str | None = None) -> HttpResponse | None:
@@ -86,11 +120,19 @@ def confirm(request: HttpRequest, then: str | None = None) -> HttpResponse | Non
     Si no se enviaba nada, sigue en ``then`` o vuelve a pedir la misma página.
     """
     method = request.POST.get(METHOD_FIELD, request.method)
-    form = ConfirmForm(request.POST if PASSWORD_FIELD in request.POST else None)
+    user = services.logged_in(request)
+    if not user.has_usable_password():
+        # Entró con un proveedor externo: no hay nada que escribir.
+        return render(request, "accounts/no_password.html", {"recovery": in_use(RECOVERY)})
+    form = ConfirmForm(
+        request.POST if PASSWORD_FIELD in request.POST else None,
+        second_factor=second_factor.enabled(user),
+    )
     status, retry_after = 200, 0
     if form.is_valid():
         try:
-            services.confirm_password(request, form.cleaned_data[PASSWORD_FIELD])
+            data = form.cleaned_data
+            services.confirm_password(request, data[PASSWORD_FIELD], data.get(CODE_FIELD, ""))
         except AccessError as error:
             form.add_error(None, str(error))
             if isinstance(error, TooManyLoginsError):
@@ -99,7 +141,7 @@ def confirm(request: HttpRequest, then: str | None = None) -> HttpResponse | Non
             if method == "POST":
                 return None
             return after_form(request, then or request.get_full_path())
-    own = {PASSWORD_FIELD, METHOD_FIELD, "csrfmiddlewaretoken"}
+    own = {PASSWORD_FIELD, CODE_FIELD, METHOD_FIELD, "csrfmiddlewaretoken"}
     pending = [
         (name, value)
         for name, values in request.POST.lists()
