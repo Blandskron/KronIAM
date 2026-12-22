@@ -24,16 +24,16 @@ Todo informe indica tipo, versión, motor y entorno.
 | 5 | Entrar, salir y revocar sesión | Integración | Hecho |
 | 6 | Permisos aplicados en servidor, no solo ocultos | Integración | Hecho |
 | 7 | Usuario suspendido pierde sesión y tokens | Integración | Hecho: sesión, código, `userinfo`, renovación e introspección ([test_tokens.py](../tests/test_tokens.py)) |
-| 8 | Aislamiento entre organizaciones | Integración | Consultas, decisión, cada ruta y cada token ([test_crossing.py](../tests/test_crossing.py)) |
+| 8 | Aislamiento entre organizaciones | Integración | Hecho: consultas, decisión, cada ruta y cada token ([test_crossing.py](../tests/test_crossing.py)) |
 | 9 | Proveedor incompleto o caído no rompe el acceso | Simulada e integración | T4-02, T4-06 |
-| 10 | Login OIDC con cliente independiente | Integración | T3-08, T3-09 |
-| 11 | Suite de la OpenID Foundation | Conformidad | T3-11, [resultado](conformidad/README.md) |
+| 10 | Login OIDC con cliente independiente | Integración | Hecho ([test_examples.py](../tests/test_examples.py)) |
+| 11 | Suite de la OpenID Foundation | Conformidad | Ejecutada, [con fallos](conformidad/README.md) |
 | 12 | MFA, recuperación y códigos | Integración | T4-04, T4-05 |
 | 13 | Cuentas de servicio y claves de API | Integración | T6-01, T6-03 |
 | 14 | Cliente MCP oficial sin Agnara | Integración | T6-08 |
 | 15 | Cliente A2A oficial | Integración | T7-04 |
 | 16 | OpenAPI coincide con la API real | Integración | Hecho |
-| 17 | Actualizar con datos de la versión anterior | Integración, imagen | Desde 0.2, en cada versión |
+| 17 | Actualizar con datos de la versión anterior | Manual, imagen | En cada versión. `0.3.0.dev1` → `0.4.0.dev1` en SQLite, el 2026-12-21: siguen el acceso, la aplicación, las claves de firma y el issuer, y la versión antigua se niega a abrir la base. Falta automatizarlo y repetirlo en PostgreSQL |
 | 18 | Restaurar en una instalación vacía | Integración, imagen | Hecho |
 | 19 | Google, GitHub y Microsoft reales | **Manual**, cuentas de prueba | T4-06, T4-07 |
 
@@ -89,10 +89,10 @@ Solo pasa a "Probado" con enlace a su ejecución.
 | Django | 5.2 LTS | Código actual probado con 5.2.20 y, sin bloquear, con 6.0.11 |
 | Django | 6.2 LTS | Futuro (T8-12) |
 | SQLite | La incluida en la imagen | 3.46.1, probada en la imagen |
-| PostgreSQL | 19 y 18, las dos últimas al empezar el proyecto | Código actual probado en 18.3; en 18 y 19 por la CI hasta T1-14 |
-| Arquitectura | `linux/amd64` | Imagen [probada en la CI](https://github.com/Blandskron/KronIAM/actions/runs/50723407116) |
-| Arquitectura | `linux/arm64` | Imagen [probada en la CI](https://github.com/Blandskron/KronIAM/actions/runs/50723407116) en un equipo nativo, sin las guías en Chrome. No publicada |
-| DOT | 3.4.2 | En el producto desde T3-02, con Django 5.2.20 y 6.0, Python 3.14, SQLite y PostgreSQL 18.3 ([ADR-03](06-decisiones.md#adr-03)) |
+| PostgreSQL | 19 y 18, las dos últimas al empezar el proyecto | 18 en Windows; 18 y 19 en la CI |
+| Arquitectura | `linux/amd64` | Imagen [probada en la CI](https://github.com/Blandskron/KronIAM/actions/runs/50956615370) |
+| Arquitectura | `linux/arm64` | Imagen [probada en la CI](https://github.com/Blandskron/KronIAM/actions/runs/50956615370) en un equipo nativo, sin las guías en Chrome |
+| DOT | 3.4.2 | En uso, con Django 5.2.20 y 6.0, Python 3.14, SQLite y PostgreSQL 18.3 ([ADR-03](06-decisiones.md#adr-03)) |
 | allauth | 65.23.2 | Declara Django 4.2-6.1 y Python 3.11-3.15 |
 | Agnara | 1.0.4 | Metadatos compatibles; sin integrar |
 | MCP | 2026-07-28 | Especificación leída |
@@ -116,8 +116,8 @@ Solo pasa a "Probado" con enlace a su ejecución.
 
 | Para decir… | Hace falta |
 |---|---|
-| "Proveedor OpenID Connect" | T3-08 y T3-09 verdes |
-| "Pasa la suite de conformidad OIDC, perfil X" | T3-11, con informe y versión |
+| "Proveedor OpenID Connect" | Los ejemplos de integración verdes: se cumple |
+| "Pasa la suite de conformidad OIDC, perfil X" | Que pase, con informe y versión: hoy no pasa ([P-05](06-decisiones.md#pendientes-del-propietario)) |
 | "OpenID Certified" | Certificación formal de la OpenID Foundation; no planificada |
 | "Listo para producción" | Requisitos de 1.0 |
 | "Compatible con MCP" | T6-08, indicando la versión |

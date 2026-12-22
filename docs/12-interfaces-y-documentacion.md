@@ -1,6 +1,6 @@
-# 12. Interfaces y documentación
+# 12. Interfaces, identidad visual y documentación
 
-Estado: funcionan el inicio de la consola, Organizaciones, Aplicaciones, Personas, Sistema, la cuenta personal, Django Admin y la base visual ([core/templates](../core/templates/core/base.html)). Lo demás es `PROPUESTA`.
+Estado: funcionan la consola (Inicio, Aplicaciones, Personas, Organizaciones, Auditoría y Sistema), la cuenta personal, Django Admin, la API y la base visual. Capacidades llega con E4 y el resto de la [evolución visual](#evolución-visual), con los bloques 23 y 24.
 
 ## Tres superficies
 
@@ -8,61 +8,117 @@ Estado: funcionan el inicio de la consola, Organizaciones, Aplicaciones, Persona
 |---|---|---|---|
 | Ruta | `/console/` | `/account/` | `/django-admin/` |
 | Para | Administradores según rol | Cualquier usuario activo | Propietario, como herramienta técnica |
-| Contiene | Aplicaciones, usuarios, roles, capacidades, auditoría | Nombre, contraseña, sesiones y permisos dados a aplicaciones. Después, MFA y cuentas vinculadas (E4) | Diagnóstico: los campos listados en [admin.py](../console/admin.py) |
+| Contiene | Aplicaciones, personas, organizaciones, auditoría y sistema | Nombre, contraseña, sesiones y permisos dados a aplicaciones. Después, MFA y cuentas vinculadas (E4) | Diagnóstico: los campos listados en [admin.py](../console/admin.py) |
 | Escritura | Por servicios de dominio | Por servicios de dominio | **Ninguna**, para no saltarse reglas ni auditoría |
-| No es | — | Una versión reducida de la consola | La interfaz del producto |
 
 Un usuario normal que abre `/console/` recibe 404. Cada vista declara su acceso con el mismo decorador que lo comprueba: `public`, `session_required` ([core/access.py](../core/access.py)) o `permission_required` ([authorization/access.py](../authorization/access.py)).
 
-### Mapa inicial de la consola
+### Mapa de la consola
 
 - **Inicio:** estado real de la instancia y siguiente paso recomendado.
-- **Aplicaciones** (E3, [hecho](../console/applications.py)): las de la organización del selector. Registrar de tipo web, frontend o API; issuer y descubrimiento con botón de copia; el secreto se ve una vez y pide la contraseña reciente; retornos, activar y desactivar; roles y a quién se conceden, a personas con caducidad o a grupos. La guía es [integrar](guias/integrar.md).
-- **Personas** (E2): alta, suspensión, baja, roles y cierre de sesiones.
-- **Capacidades** (E4): activas arriba; el resto tras "Añadir capacidad".
-- **Auditoría** (E2) y **Sistema** (E1): versión, base, URL pública, copia y mantenimiento.
-- **Organizaciones** (E5, [hecho](../console/organizations.py)): la plataforma las crea y suspende; quien administra una ve solo las suyas, con sus miembros, roles y grupos. El selector de la cabecera aparece si la persona administra más de una. La navegación muestra solo los apartados permitidos ([context.py](../console/context.py)).
+- **Aplicaciones** ([código](../console/applications.py)): las de la organización del selector. Registrar de tipo web, frontend o API; issuer y descubrimiento con botón de copia; el secreto se ve una vez y pide la contraseña reciente; retornos, activar y desactivar; roles y a quién se conceden, a personas con caducidad o a grupos. La guía es [integrar](guias/integrar.md).
+- **Personas:** alta, suspensión, baja, roles y cierre de sesiones ([guía](guias/personas.md)).
+- **Organizaciones** ([código](../console/organizations.py)): la plataforma las crea y suspende; quien administra una ve solo las suyas, con sus miembros, roles y grupos. El selector de la cabecera aparece si la persona administra más de una. La navegación muestra solo los apartados permitidos ([context.py](../console/context.py)).
+- **Auditoría** y **Sistema:** versión, base, URL pública, copia y mantenimiento.
+- **Capacidades** (E4, `PROPUESTA`): activas arriba; el resto tras "Añadir capacidad".
 
-## Tecnología
+### Tecnología
 
-Plantillas Django con componentes reutilizables y poco JavaScript, servido localmente. Todo formulario funciona sin JavaScript. El único guion sigue el tema del sistema; sin él se usa el claro o el elegido a mano. No hay SPA: ninguna pantalla prevista la necesita.
+Plantillas Django con piezas reutilizables y poco JavaScript, servido localmente: seguir el tema del sistema y copiar al portapapeles. Todo formulario funciona sin JavaScript. No hay SPA: ninguna pantalla prevista la necesita.
 
-## KronDesignSystem
+## Identidad visual
 
-Consultado el 2026-12-20 y, sin cambios, el 2026-12-21: `HEAD` `980c1229320e7b8849ce16c708780378ea0d41a2`, licencia MIT.
+La interfaz es **KronIAM by BLANDSKRON** sobre el [KronDesignSystem](https://github.com/Blandskron/KronDesignSystem) (KDS). El porqué está en [ADR-18](06-decisiones.md#adr-18).
 
-| Hecho verificado | Consecuencia |
+- **Nombre:** `KronIAM`, protagonista. **Firma:** `by` y el logotipo de BLANDSKRON, en el pie de toda pantalla que lo tiene, también el acceso y el asistente; en la cabecera, solo el nombre. En el permiso destaca la aplicación que lo pide. No se inventa un logotipo de KronIAM.
+- **Color:** el acento de KDS para `kroniam`, `#0891B2`, provisional allí. El logotipo es de un solo color y no se tiñe con él.
+
+### KronDesignSystem
+
+Consultado el 2026-12-21: `HEAD` `980c122`, licencia MIT. `@blandskron/design-system` **0.1.0-alpha.1** es su única versión útil en npm: `EXPERIMENTAL`.
+
+- La copia de [core/static/kds](../core/static/kds/origin.json) lleva la integridad de npm y el hash de cada archivo, que una prueba compara. Incluye los avisos de sus tipografías (OFL) e iconos (ISC/MIT). No se edita: [update_kds.py](../deploy/update_kds.py) la rehace desde una versión exacta, sin Node.
+- Se activa en la plantilla base con `.kron`, `data-brand="kroniam"`, `data-theme` y `data-density`.
+- WCAG 2.2 AA es su objetivo, no una certificación: KronIAM hace sus propias pruebas.
+
+KronIAM no depende de KDS para funcionar, construirse ni evolucionar:
+
+1. Ni CDN, ni Node, ni npm en la imagen o en el servidor.
+2. Lo que falte se resuelve en la capa propia y, si es general, se propone a KDS. Publicar allí exige autorización.
+3. Una sola capa, las [piezas](#piezas), conoce las clases `k-*`: cambiar de versión, o de sistema, la afecta solo a ella.
+4. Solo presentación: ningún módulo de dominio, permiso, API ni protocolo cambia, y los datos mostrados no se amplían por estética.
+5. La CSP no se relaja.
+6. Las aplicaciones conectadas no tienen que usar KDS ni mostrar la marca.
+
+### Logotipo recibido
+
+El propietario entregó dos archivos el 2026-12-21. Están, tal cual y con su hash, en [core/static/brand](../core/static/brand/NOTICE), junto al aviso de marca; la única plantilla que los usa es [signature.html](../core/templates/brand/signature.html), así que un derivado puede sustituirlos sin tocar pantallas.
+
+| Variante | Para | Formato |
+|---|---|---|
+| Oscura: círculo relleno con el símbolo calado y el nombre | Tema claro | WebP con transparencia, 2000 × 414 |
+| Blanca, pensada para fondo oscuro | Tema oscuro | WebP con transparencia, 2000 × 414 |
+
+**Falta el original vectorial (SVG)**, sin el que no hay icono de pestaña nítido. No se redibuja ni se vectoriza por cuenta propia ([P-04](06-decisiones.md#pendientes-del-propietario)). La marca queda fuera de la licencia del código ([NOTICE](../NOTICE)).
+
+### Piezas
+
+Las pantallas no escriben clases de KDS: usan `{% ui "pieza" … %}`, disponible en toda plantilla ([ui.py](../core/templatetags/ui.py)). Cada pieza es una plantilla de [core/templates/ui](../core/templates/ui/) y solo recibe los valores que se le dan.
+
+| Pieza | Uso |
 |---|---|
-| Única versión útil en npm: `@blandskron/design-system` **0.1.0-alpha.1** | Estado `EXPERIMENTAL`; se fija exacta y puede cambiar |
-| El paquete trae la hoja ya compilada y no necesita Node | Los archivos usados están en [core/static/kds](../core/static/kds/origin.json) con la integridad de npm y el hash de cada uno; una prueba los compara |
-| Identidad `kroniam` registrada con acento **`#0891B2`**, provisional | Se usa sin inventar otros colores; el texto sobre el acento lo calcula el sistema |
-| Activación: `.kron`, `data-brand="kroniam"`, `data-theme`, `data-density` | Plantilla base |
-| Tipografías OFL e iconos ISC/MIT | Se incluyen con sus avisos |
-| WCAG 2.2 AA es su objetivo, no una certificación | KronIAM hace sus propias pruebas |
-| Los logotipos requieren autorización aparte | El propietario entregó el de BLANDSKRON y forma la firma del pie; está fuera de la licencia del código ([NOTICE](../core/static/brand/NOTICE)) |
+| `button` | `label`, `variant` (`secondary`, `quiet`), `href` para un enlace, `name`, `value`, `pressed`, `form` |
+| `field`, `form` | Un campo con su etiqueta, ayuda y errores; el formulario entero ya sale así con `{{ form }}` |
+| `alert` … `endui` | `tone` (`error`, `success`, `warning`); los errores se anuncian al momento |
+| `status` | `label` y `tone`: una insignia que siempre lleva texto |
+| `table` … `endui` | `labelledby` o `caption`; la única que se desplaza en horizontal |
+| `empty` … `endui` | `title`, el texto dentro y, si hay, `action` con `href` |
+| `pagination` | `page`; conserva la búsqueda |
+| `header` … `endui` | `title`, `id`, `lead`; dentro, las acciones |
+| `card` … `endui` | `title` opcional |
+| `confirm` … `endui` | `label`, `cancel`, `hidden`, `name`, `value`; dentro, qué pasará |
 
-No se abrió su sitio web; los datos salen del repositorio y de npm. Las [piezas](19-evolucion-visual.md#piezas) reúnen sus clases en una capa propia, para absorber cambios de la versión alfa en un solo lugar; las pantallas anteriores pasan a ellas en T9-04 y T9-05.
+Las pantallas que aún usan clases `k-*` están en `PENDING` de [test_pieces.py](../tests/test_pieces.py), con cuántas. La lista solo puede bajar; T9-04 y T9-05 la vacían.
 
-Cómo evolucionan la identidad, el tema y las pantallas está en [19](19-evolucion-visual.md).
+### Pautas
+
+- Una acción principal por tarea. Título, contexto y acción, en ese orden.
+- Cada estado lleva texto, o icono con texto; nunca solo color.
+- Lista vacía: explica qué es y ofrece la primera acción. Error: conserva lo escrito y señala el campo.
+- El acento, con moderación; éxito, aviso y error usan sus colores semánticos.
+- Controles de 44 px por defecto. Sin desplazamiento horizontal a 320 px, salvo dentro de una tabla.
+- Movimiento solo si ayuda, y ninguno si la persona lo ha reducido.
 
 ### Accesibilidad
 
-Teclado completo, foco visible, errores asociados a su campo, contraste AA, respeto a movimiento reducido, claro y oscuro según el sistema con selección manual. [test_browser.py](../tests/test_browser.py) recorre la instalación, la consola, las personas y la recuperación en Chrome solo con teclado, pasa axe en ambos temas y comprueba 320 y 1280 px. Faltan otros navegadores y una revisión manual con lector de pantalla (T9-06).
+Teclado completo, foco visible, errores asociados a su campo, contraste AA, respeto a movimiento reducido, claro y oscuro según el sistema con selección manual. [test_browser.py](../tests/test_browser.py) recorre la instalación, la consola, las personas y la recuperación en Chrome solo con teclado, pasa axe en ambos temas y comprueba 320 y 1280 px. No se declara conformidad WCAG: las pruebas no la certifican.
+
+### Evolución visual
+
+Hecho el bloque 22, la firma y las piezas. Lo que falta, con sus criterios en el [roadmap](13-roadmap.md#e9-evolución-visual):
+
+| Tema | Falta | Tarea |
+|---|---|---|
+| Tema claro y oscuro | Hoy son tres botones al pie, con cookie de un año ([theme.py](../core/theme.py)). Django Admin tiene su propio selector, y Swagger UI y ReDoc no siguen el tema | T9-03 |
+| Pantallas | Pasar a las piezas las que aún usan clases `k-*`. No se usan los iconos, el diálogo ni la navegación lateral de KDS | T9-04, T9-05 |
+| Verificación | Firefox, WebKit, zoom al 400 %, contraste forzado y lector de pantalla. Las capturas se comparan solo en un entorno fijo de la CI | T9-06 |
+| Icono de pestaña | El original vectorial | P-04 |
+
+**Fuera de alcance:** marca por organización o aplicación, porque mostrar logotipos ajenos en el acceso facilita la suplantación; guardar el tema en la cuenta, que se recuerda por navegador; rediseñar Django Admin, Swagger UI o ReDoc, que solo seguirán el tema y mostrarán el nombre.
 
 ## API
 
 - OpenAPI 3.1 con `drf-spectacular`, versión en ruta: `/api/v1/`. Ofrece la cuenta propia, las personas con sus roles y la auditoría, y el directorio de miembros para aplicaciones ([ADR-23](06-decisiones.md#adr-23)).
-- **Solo lectura.** Suposición: hasta E3 no hay tokens, y con la sola sesión un cambio sensible se saltaría la confirmación de la contraseña. Consecuencia: los cambios se hacen en la consola, y añadirlos después no rompe v1.
+- **Solo lectura.** Con la sola sesión, un cambio sensible se saltaría la confirmación de la contraseña. Los cambios se hacen en la consola, y añadirlos después no rompe v1.
 - Usa la sesión de la consola, salvo el directorio, que solo acepta el token de un cliente API. Sin ellos responde 401 y sin permiso, 403, a diferencia de las páginas, que dan 404: el contrato es público y un programa necesita distinguirlos.
 - Todo error lleva `code`, estable, y `detail`, para personas. Un parámetro desconocido se rechaza. Las listas se paginan por cursor.
 - Swagger UI (`/api/docs/`) y ReDoc (`/api/redoc/`) con activos locales, tras iniciar sesión con rol. ReDoc inserta estilos: solo en su página, la política los admite con un valor de un solo uso.
-- La suite valida el esquema, compara cada respuesta con él y falla si cambia sin actualizar [la copia versionada](api/openapi-v1.json): `uv run python tests/openapi.py`.
-- Cada endpoint declara su acceso; uno sin clasificar rompe la suite, idea tomada de `auth-1`.
+- La suite valida el esquema, compara cada respuesta con él y falla si cambia sin actualizar [la copia versionada](api/openapi-v1.json): `uv run python tests/openapi.py`. Un endpoint sin acceso declarado también la rompe.
 - **OAuth/OIDC se documenta aparte**: son protocolos estándar, no parte del CRUD, y Swagger no los explica bien.
 
 ## Contrato de introspección
 
-Estado: `IMPLEMENTADO` en T3-05, T3-06 y T5-07 ([services.py](../oidc/services.py), [test_tokens.py](../tests/test_tokens.py), [test_organizations.py](../tests/test_organizations.py)).
+En [services.py](../oidc/services.py), probado en [test_tokens.py](../tests/test_tokens.py) y [test_organizations.py](../tests/test_organizations.py).
 
 Quien pregunta se identifica con el identificador y el secreto de un cliente confidencial de la aplicación destinataria. Petición `POST` con `token`, según RFC 7662.
 
@@ -82,29 +138,19 @@ Nunca incluye correo, roles de otra aplicación ni roles de plataforma.
 
 **Cómo se pide.** La aplicación pide `resource` con su identificador de recurso al autorizar o al canjear; solo admite el suyo. Sin él, el token sirve para `userinfo` pero ninguna API lo acepta. Un token de renovación o desconocido responde `active: false`. Sin identificarse, o con un cliente sin secreto, la respuesta es 401.
 
-**Latencia medida** el 2026-12-21: mediana de 15 ms por consulta en SQLite y en PostgreSQL 18, con el servidor de pruebas de Django en un portátil, sin red ni TLS; como mucho seis consultas a la base ([test_tokens.py](../tests/test_tokens.py)). No incluye la red ni un servidor de producción: T3-08 lo medirá de extremo a extremo.
+**Latencia medida** el 2026-12-21: mediana de 15 ms por consulta en SQLite y en PostgreSQL 18, con el servidor de pruebas de Django en un portátil, sin red ni TLS; como mucho seis consultas a la base. Falta medirla de extremo a extremo.
 
-**Access token JWT (RFC 9068).** Sigue fuera ([ADR-05](06-decisiones.md#adr-05)): la latencia medida no lo justifica.
+## Documentación pendiente
 
-## Documentación del producto
+Las guías que existen están en el [índice](README.md). Faltan:
 
 | Documento | Público | Etapa |
 |---|---|---|
-| [Instalar en local](guias/instalar.md) | Todos | E1, hecha |
-| [Copia, restauración y actualización](guias/copia.md) | Operadores | E1, hecha |
-| [Recuperar el acceso de administrador](guias/recuperar.md) | Operadores | E1, hecha |
-| [Personas y roles](guias/personas.md) | Propietarios | E2 |
-| [Auditoría, mantenimiento y API](guias/auditoria.md) | Propietarios y operadores | E2, hecha |
-| [Producción con Compose y TLS](guias/produccion.md) | Operadores | E3, hecha |
-| [Integrar una aplicación](guias/integrar.md): Django, FastAPI, frontend con PKCE y Node | Integradores | E3, hecha |
-| [Organizaciones, grupos y administración delegada](guias/organizaciones.md) | Propietarios | E5, hecha |
-| Conceptos OIDC de KronIAM: endpoints, claims, revocación | Integradores | E3 |
-| Guías de proveedores | Administradores | E4 |
+| Conceptos OIDC de KronIAM: endpoints, claims, revocación | Integradores | E4 |
+| Proveedores, correo y MFA | Administradores | E4 |
 | Proteger un servidor MCP | Integradores | E6 |
-| Limitaciones y matriz de capacidades | Todos | Cada etapa |
+| Limitaciones y matriz de capacidades | Todos | 1.0 |
 
-[test_guides.py](../tests/test_guides.py) ejecuta las órdenes de las guías de E1 tal como están escritas. Cada quickstart es un proyecto ejecutable de [examples/](../examples) que la CI prueba contra la imagen en Chrome ([test_examples.py](../tests/test_examples.py)); el Compose de producción, con TLS ([test_production.py](../tests/test_production.py)). Una guía cuya prueba falla no se publica.
+[test_guides.py](../tests/test_guides.py) ejecuta las órdenes de las guías de instalación, copia, recuperación y mantenimiento tal como están escritas; [test_examples.py](../tests/test_examples.py), los proyectos de [examples/](../examples) contra la imagen en Chrome; [test_production.py](../tests/test_production.py), el Compose con TLS. Una guía cuya prueba falla no se publica.
 
-## Documentación para agentes de código
-
-`AGENTS.md` en la raíz es la única fuente de reglas. Si se añade `llms.txt`, será un índice generado que enlaza a los mismos documentos, sin reglas propias. Los archivos equivalentes dentro de las referencias son históricos.
+`AGENTS.md`, en la raíz, es la única fuente de reglas para agentes de código. Si se añade `llms.txt`, será un índice generado que enlaza a los mismos documentos, sin reglas propias.

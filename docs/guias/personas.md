@@ -16,8 +16,7 @@ Nadie puede registrarse por su cuenta, y una cuenta nueva no tiene ningún rol. 
 |---|---|
 | Propietario | Todo en esta instancia, incluido nombrar a otros propietarios |
 | Auditor | Ver la consola, sin cambiar nada |
-| Propietario de la organización | Todavía nada visible: su pantalla llega con las organizaciones (E5) |
-| Administrador de la organización | Igual |
+| Propietario o administrador de la organización | Administrar la organización por defecto. En las demás se concede desde su página ([organizaciones](organizaciones.md)) |
 
 Nadie puede conceder ni retirar un rol con permisos que no tiene. El último propietario activo no se puede quedar sin su rol: nombra antes a otro.
 

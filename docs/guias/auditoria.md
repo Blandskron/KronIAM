@@ -28,6 +28,6 @@ Son 365 días. Para cambiarlo, define `KRONIAM_AUDIT_RETENTION_DAYS` con un núm
 
 ## Consultar desde la API
 
-`/api/v1/` ofrece las personas con sus roles y la auditoría, **solo para leer**. Usa la sesión y los permisos de quien ha entrado en la consola; todavía no hay claves ni tokens para programas. Los cambios se hacen en la consola.
+`/api/v1/` ofrece las personas con sus roles y la auditoría, **solo para leer**. Usa la sesión y los permisos de quien ha entrado en la consola. Un programa solo puede leer los miembros de una organización, con un token ([directorio](organizaciones.md#directorio-de-miembros-para-una-aplicación)). Los cambios se hacen en la consola.
 
 La documentación está en **Consola → Sistema**: Swagger UI, para probar, y ReDoc, para leer. Si la consola lleva 30 minutos sin usarse, la API responde `confirmation_required` hasta que confirmes allí tu contraseña.

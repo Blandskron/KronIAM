@@ -1,6 +1,6 @@
 # 08. Seguridad y límites de confianza
 
-Estado: los controles de E1 a E3 están implementados, con sus pruebas enlazadas en [ESTADO](ESTADO.md#hecho); los de E4 en adelante son `PROPUESTA`. Las pruebas de cada control están en [15](15-pruebas-y-compatibilidad.md).
+Estado: los controles de E1 a E3 y el aislamiento de E5 están implementados, con sus pruebas enlazadas en [ESTADO](ESTADO.md#hecho); los demás de E4 en adelante son `PROPUESTA`. Las pruebas de cada control están en [15](15-pruebas-y-compatibilidad.md).
 
 ## Límites de confianza
 
@@ -20,7 +20,7 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 | Amenaza | Control | Etapa |
 |---|---|---|
 | Un visitante toma la instalación | Código de instalación y estado atómico | E1 |
-| Fuerza bruta y relleno de credenciales | Límite por cuenta y por IP, retraso creciente, sin bloqueo permanente | E1, E2 |
+| Fuerza bruta y relleno de credenciales | Límite por cuenta y por IP, sin bloqueo permanente | E1 |
 | Enumeración de cuentas | Mensajes y tiempos equivalentes | E1, E4 |
 | Fijación o robo de sesión | Rotar al entrar y al elevar privilegio; cookie `HttpOnly`, `SameSite=Lax`, y en HTTPS `Secure` con prefijo `__Host-` | E1 |
 | CSRF | Protección de Django en todo formulario y en la API con sesión | E1 |
@@ -45,7 +45,7 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 
 **Suspensión.** Suspender un usuario cierra sus sesiones en la misma transacción, y reactivarlo no las recupera. También revoca sus tokens y renovaciones ([apps.py](../oidc/apps.py)), que tampoco vuelven.
 
-**Intentos de acceso.** Por ventana de 15 minutos: 10 por cuenta y 100 por dirección, que en IPv6 es la red /64 ([services.py](../accounts/services.py)). Acertar limpia la cuenta. Quien conozca un correo puede agotar sus intentos: el propietario lo resuelve con `kroniam recover owner`. El retraso creciente queda para E2.
+**Intentos de acceso.** Por ventana de 15 minutos: 10 por cuenta y 100 por dirección, que en IPv6 es la red /64 ([services.py](../accounts/services.py)). Acertar limpia la cuenta. Quien conozca un correo puede agotar sus intentos: el propietario lo resuelve con `kroniam recover owner`. No hay retraso creciente entre intentos: estaba previsto y no se implementó.
 
 **Duraciones iniciales.** Son valores de diseño, por revisar con uso real.
 
@@ -56,7 +56,7 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 | ID Token | 5 min |
 | Renovación | 30 días de inactividad, con rotación |
 
-**Validación local y revocación.** Un ID Token no puede retirarse: solo demuestra un inicio de sesión. Un access token revocado deja de valer en la siguiente introspección. Si la API guarda la respuesta 60 s, ese es el retraso, y la guía de integración debe decirlo.
+**Validación local y revocación.** Un ID Token no puede retirarse: solo demuestra un inicio de sesión. Un access token revocado deja de valer en la siguiente introspección. Si la API guarda la respuesta 60 s, ese es el retraso, como dice la [guía](guias/integrar.md).
 
 **Claims mínimos.** Por defecto `sub`. Correo y nombre solo con su alcance. Los roles van en el claim `roles`, con su alcance, y **solo los de la aplicación que pide el token** en la organización por la que entra; la introspección los da siempre ([roles.py](../applications/roles.py)). Nunca `is_superuser`, otras organizaciones ni la lista completa de permisos.
 

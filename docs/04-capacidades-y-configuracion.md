@@ -1,13 +1,13 @@
 # 04. Capacidades base, opcionales y configuración progresiva
 
-Todo este documento está en estado `PROPUESTA`.
+Estado: la base obligatoria y las organizaciones múltiples están [hechas](ESTADO.md#hecho). El resto de las capacidades opcionales y el centro de configuración son `PROPUESTA`.
 
 ## Dos preguntas distintas
 
 - **A. ¿Es estructural?** Si se omite, añadirlo después obliga a rehacer datos o seguridad.
 - **B. ¿Está activo o visible al instalar?**
 
-Una capacidad puede ser estructural y estar oculta: las organizaciones existen en el modelo desde E2, pero la consola no las muestra hasta que hay más de una.
+Una capacidad puede ser estructural y estar oculta: la clave de cifrado de los secretos existe desde E1, aunque el correo o el MFA que la usarán no estén activos.
 
 Ámbito: **I** instancia, **O** organización, **A** aplicación. "Reinicio" se refiere a activar o cambiar la capacidad.
 
@@ -41,12 +41,12 @@ Una API que devuelve un JWT tras recibir usuario y contraseña **no** es un prov
 | UserInfo, revocación e introspección | Comodines en `redirect_uri` |
 | Renovación con rotación y detección de reutilización | |
 | Cierre de sesión iniciado por la aplicación | |
-| `client_credentials` (interfaz en E6) | |
+| `client_credentials`, hoy solo para clientes API y el directorio de miembros; con cuentas de servicio, en E6 | |
 | Consentimiento para aplicaciones de terceros | |
 
 ## Capacidades opcionales
 
-Todas nacen **desactivadas**.
+Todas nacen **desactivadas**. Las organizaciones múltiples son la excepción: ya funcionan y no hay nada que activar, solo crear la segunda.
 
 | Capacidad | Categoría | Ámbito | Dependencias | Al activar | Al desactivar | Reinicio o migración | Riesgo principal | Etapa |
 |---|---|---|---|---|---|---|---|---|

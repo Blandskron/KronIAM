@@ -12,9 +12,9 @@ KronIAM está en desarrollo. Empieza por [docs/ESTADO.md](docs/ESTADO.md); el í
 
 1. Un bloque del [roadmap](docs/13-roadmap.md) por vez, o un paquete de bloques independientes si el propietario lo pide, con sus dependencias hechas y los criterios de cada tarea cumplidos. Tras cada cambio, las pruebas afectadas; las suites completas, al cerrar el paquete y antes de una versión de la imagen.
 2. Las decisiones están en [docs/06-decisiones.md](docs/06-decisiones.md). Para apartarte de una, cámbiala allí con el motivo.
-3. Al terminar, retira la ficha del backlog y anota la evidencia en `docs/ESTADO.md`.
+3. Al terminar, retira la ficha del roadmap y refleja lo nuevo, con su prueba, en `docs/ESTADO.md`. El detalle queda en el commit.
 4. No llames implementado o validado a algo sin código o prueba enlazados.
-5. No publiques imágenes, versiones ni cambios en otros repositorios sin autorización del propietario.
+5. No publiques imágenes, versiones ni cambios en otros repositorios sin autorización del propietario. La tienen las imágenes `.devN`; una estable la pide cada vez.
 
 ## Comandos
 
@@ -31,8 +31,8 @@ uv run ruff format && uv run ruff check && uv run mypy
 uv run python deploy/build_image.py
 KRONIAM_TEST_IMAGE=kroniam:<versión> uv run pytest tests/test_image.py tests/test_guides.py \
   tests/test_production.py tests/test_examples.py   # los ejemplos necesitan Chrome y Node
-# Publicar amd64 y arm64 bajo una etiqueta: lo probado en la CI, tras escribir la etiqueta.
-uv run python deploy/publish_image.py --repository blandskron/kroniam
+# Publicar amd64 y arm64 bajo una etiqueta: lo probado en la CI, tras escribir la etiqueta o darla.
+uv run python deploy/publish_image.py --repository blandskron/kroniam --confirm <etiqueta>
 ```
 
 - La dirección de las dependencias entre módulos está en `tests/architecture.py`. `config/` compone la aplicación y ningún módulo lo importa. Un módulo nuevo se añade allí, en `pyproject.toml`, en `.dockerignore` y en `tests/check_dist.py`; un paquete externo, allí y en `docs/05-arquitectura-y-dominio.md`.

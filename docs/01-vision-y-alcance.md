@@ -2,9 +2,9 @@
 
 ## Qué es KronIAM
 
-KronIAM será un proveedor de identidad y acceso (IAM/CIAM) de código abierto, hecho en Django, autohospedable y distribuido como imagen de contenedor. Una organización lo instala, crea su administrador desde el navegador, registra aplicaciones y activa solo las capacidades que necesita.
+KronIAM es un proveedor de identidad y acceso (IAM/CIAM) de código abierto, hecho en Django, autohospedable y distribuido como imagen de contenedor. Una organización lo instala, crea su administrador desde el navegador, registra aplicaciones y activa solo las capacidades que necesita.
 
-Hoy hay una imagen de desarrollo para probar e integrar, no para producción ([estado](ESTADO.md)). Los siete proyectos de referencia se retiraron el 2026-12-20; siguen en el commit `9443bb1`.
+Hoy hay una imagen de desarrollo para probar e integrar, no para producción ([estado](ESTADO.md)).
 
 ## Recorrido objetivo
 
@@ -54,11 +54,10 @@ Los consumidores pueden usar cualquier lenguaje o framework. **Ninguno necesita 
 
 ### Ideas de otros productos que se aplazan o se excluyen
 
-De la comparación con 50 productos (commit `9443bb1`, solo su documentación) se adoptaron ya un contenedor con volumen, el código de instalación, consola y cuenta separadas, OIDC como contrato, la organización por defecto y la audiencia por recurso. Queda:
+De la comparación con 50 productos (commit `9443bb1`, solo su documentación) se adoptaron ya un contenedor con volumen, el código de instalación, consola y cuenta separadas, OIDC como contrato, la organización por defecto, la audiencia por recurso y un ejemplo ejecutable por framework. Queda:
 
 | Idea | Referencia | Decisión |
 |---|---|---|
-| Quickstart por framework con valores rellenados | Clerk, SuperTokens | T3-08 y T3-09 |
 | Asistente de proveedor con prueba | WorkOS | T4-06 |
 | Agente como tipo de identidad; servidor de autorización MCP | Entra Agent ID, Keycloak | E6 |
 | Enlace temporal para el TI del cliente | WorkOS | Diferida a E5 y E8 |

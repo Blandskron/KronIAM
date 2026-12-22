@@ -9,7 +9,7 @@ Cuatro ejemplos que funcionan, en [examples/](../../examples), cada uno con una 
 | [Frontend](../../examples/frontend/app.js) | Página sin servidor propio | WebCrypto del navegador |
 | [Node](../../examples/node/server.mjs) | Aplicación web con Express | openid-client 6 |
 
-Necesitas KronIAM en marcha ([instalar](instalar.md)) y Python 3.14 o Node 22. Los ejemplos usan `http://localhost`: KronIAM solo admite HTTP en la propia máquina. En producción todo va por HTTPS.
+Necesitas KronIAM en marcha ([instalar](instalar.md)) y Python 3.14 o Node 22. Los ejemplos usan `http://localhost`: KronIAM solo admite HTTP en la propia máquina. En producción todo va por HTTPS. Cada ejemplo fija sus dependencias y no importa nada del producto; guardan la sesión en memoria o en una cookie y usan servidores de desarrollo, así que no los despliegues tal cual.
 
 ## 1. Registrar la aplicación
 

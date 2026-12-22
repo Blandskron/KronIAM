@@ -23,16 +23,16 @@ flowchart LR
 | E0 | Leer y ejecutar este plan | — | hecho |
 | E1 | Instalar, crear el administrador, entrar, reiniciar y restaurar | 0.1 | 1 pendiente de 77 |
 | E2 | Gestionar personas y roles que se aplican en el servidor | 0.2 | hecho |
-| E3 | Usar KronIAM como inicio de sesión de otra aplicación | 0.3 | 5 |
-| E5, primera parte | Separar organizaciones, delegar su administración y consultar sus miembros | 0.4 | 13 |
+| E3 | Usar KronIAM como inicio de sesión de otra aplicación | 0.3 | hecho |
+| E5, primera parte | Separar organizaciones, delegar su administración y consultar sus miembros | 0.4 | hecho |
 | E4 | Activar correo, Google y MFA desde la consola | 0.5 → 1.0 | 71 |
 | E5, segunda parte | Invitar y fijar políticas por organización | 1.1 | 10 |
 | E6 | Dar identidad a servicios y agentes, y proteger un servidor MCP | 1.2 | 43 |
 | E7 | Delegar en un agente con aprobación humana | 1.3 | 34 |
 | E8 | Operar con réplicas, SSO empresarial y SCIM | 1.4+ | 74 |
-| E9, transversal | Ver un solo producto, con su identidad, en todas las pantallas | 0.4 → 1.0 | 28 |
+| E9, transversal | Ver un solo producto, con su identidad, en todas las pantallas | 0.4 → 1.0 | 20 pendientes de 28 |
 
-E9 no va al final: se reparte entre las demás ([bloques 22 a 24](#bloques-hasta-la-versión-10)).
+E9 no va al final: se reparte entre las demás ([bloques 23 y 24](#bloques-hasta-la-versión-10)).
 
 **Regla de salida común:** suite verde en SQLite y PostgreSQL, sin regresiones, documentación y [estado](ESTADO.md) actualizados y recorrido demostrado con la imagen, no solo en desarrollo.
 
@@ -40,7 +40,7 @@ E9 no va al final: se reparte entre las demás ([bloques 22 a 24](#bloques-hasta
 
 Se trabaja por bloques desde el 2026-12-20. Las 19 tareas pendientes (92 puntos) caben en 7 bloques, **en el orden de la tabla** y sin romper dependencias; el número solo identifica al bloque. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
 
-Desde el 2026-12-21, a petición del propietario, varios bloques sin dependencias entre sí pueden ir en un mismo **paquete**: se revisa el código junto y las suites completas se ejecutan una vez, al final del paquete. Los bloques 14 y 16 fueron el primero; el 16 se adelantó al 22, que no depende de él. Los bloques 15 y 17, el segundo; el 15 se cerró con la conformidad publicada.
+Desde el 2026-12-21, a petición del propietario, varios bloques sin dependencias entre sí pueden ir en un mismo **paquete**: se revisa el código junto y las suites completas se ejecutan una vez, al final del paquete.
 
 | Bloque | Etapa | Entrega | Tareas | Puntos | Versión al cerrarlo |
 |---|---|---|---|---|---|
@@ -57,23 +57,21 @@ Desde el 2026-12-21, a petición del propietario, varios bloques sin dependencia
 | Versión | Bloques | Qué puede hacer el consumidor |
 |---|---|---|
 | `0.3.0.dev1`, publicada | 11 a 13 | Empezar a integrar: inicio de sesión, tokens, roles, registro por terminal y red interna |
-| `0.3.0.dev2` | 14, 16 y 17 | Varias organizaciones con la elegida en el token, grupos, directorio de miembros y licencia, en `amd64` y `arm64` |
-| `0.3.0` | 15 | Lo anterior con la conformidad publicada y sus correcciones |
-| `0.4.0` | 22, con 16 y 17 ya hechos; hecho, pendiente de publicar | Varias organizaciones, organización activa en el token, directorio de miembros e identidad visual |
+| `0.4.0.dev1` | 14 a 17 y 22 | Varias organizaciones con la elegida en el token, grupos, directorio de miembros, conformidad publicada con sus correcciones, firma visual y licencia, en `amd64` y `arm64`. Sustituye a `0.3.0.dev2`, que no se publicó |
+| `0.4.0` | Los mismos | Lo anterior como versión estable, cuando el propietario la autorice |
 | `0.5.0` | 23, 18 y 19 | Correo, recuperación, registro opcional, Google e importación de cuentas |
 | `0.6.0` | 20 y 21 | MFA, passkeys, otros proveedores, exportación y paso a PostgreSQL |
 | `1.0.0` | 24 | [Condiciones del roadmap](#e4-capacidades-progresivas-y-versión-10) |
 | `1.2.0` | E6 | Servidores MCP |
 
-- Publicar cada una exige autorización.
-- **Las versiones `dev` son para integrar, no para producción:** hasta `0.3.0` el contrato puede cambiar.
-- **Cambio de orden:** seis tareas de E5 pasan delante de E4. Dependen de E3, no del correo, y añadir la organización al token después cambiaría el contrato a quien ya se hubiera integrado. Coste: MFA y passkeys llegan más tarde.
+- Publicar una estable exige autorización; las `dev` la tienen.
+- **Las versiones `dev` son para integrar, no para producción:** hasta `0.4.0` el contrato puede cambiar.
 
 El resto de E5 y E6 a E8 se agruparán al llegar: dependen de lo que se aprenda antes, y E8 se elige por demanda.
 
-## E1. Arranque
+## E1. Lo que falta
 
-Hecha salvo T1-16, que organiza el propietario y no es código. Lo demás de E1 y toda E2 están en [ESTADO](ESTADO.md#hecho).
+E1 está hecha salvo T1-16. E2, E3 y la primera parte de E5 también lo están; la evidencia, en [ESTADO](ESTADO.md#hecho).
 
 ### T1-16 · Prueba con personas (1 punto)
 - **Problema:** las promesas de tiempo y de sencillez necesitan personas, no solo pruebas automáticas.
@@ -83,16 +81,6 @@ Hecha salvo T1-16, que organiza el propietario y no es código. Lo demás de E1 
   - M4 con al menos 3 personas que no participaron en el desarrollo, anotado en el informe.
   - Una de ellas completa la guía sin ayuda.
   - Si no se cumple el objetivo, se publica el dato y se revisan la guía o el objetivo.
-
-## E3. Proveedor OIDC y primera integración
-
-- **Objetivo observable:** una aplicación Django ajena inicia sesión con KronIAM usando una biblioteca estándar, recibe sus roles y pierde el acceso al suspender al usuario.
-- **Excluye:** registro dinámico, access token JWT, proveedores externos.
-- **Depende de:** E2.
-- **Riesgo resuelto:** Authlib rechaza el descubrimiento leído por la dirección interna salvo que se le dé el issuer; con él, funciona ([ADR-16](06-decisiones.md#adr-16)).
-- **Documentación:** protocolo, producción y cuatro quickstarts.
-
-Hecha. La evidencia está en [ESTADO](ESTADO.md#hecho) y el resultado de conformidad, en [conformidad](conformidad/README.md).
 
 ## E4. Capacidades progresivas y versión 1.0
 
@@ -125,11 +113,11 @@ Hecha. La evidencia está en [ESTADO](ESTADO.md#hecho) y el resultado de conform
 ## E5. Organizaciones y administración delegada
 
 - **Objetivo observable:** dos organizaciones con administradores propios que no ven nada la una de la otra.
-- **Depende de:** E3. Las invitaciones (T5-02) y las políticas (T5-05) esperan a E4 y salen en 1.1.
+- **Depende de:** E4. Sale en 1.1.
 - **Riesgo:** cruce de datos. La batería de T5-06 ([test_crossing.py](../tests/test_crossing.py)) recorre cada ruta desde otra organización; una ruta nueva entra sola.
 - **Documentación:** modelo multiorganización y guía SaaS.
 
-T5-01, T5-03, T5-04, T5-06, T5-07 y T5-08 están hechas; la evidencia, en [ESTADO](ESTADO.md#hecho).
+Solo quedan las invitaciones y las políticas:
 
 | ID | Tarea y resultado | Depende | Criterios de aceptación | Est. |
 |---|---|---|---|---|
@@ -193,10 +181,10 @@ T5-01, T5-03, T5-04, T5-06, T5-07 y T5-08 están hechas; la evidencia, en [ESTAD
 
 - **Objetivo observable:** el asistente, el acceso, la cuenta, la consola y las herramientas técnicas muestran KronIAM by BLANDSKRON con las mismas piezas; el tema elegido en una vale en todas.
 - **Excluye:** SPA, marca por organización, tema guardado en la cuenta, rediseño de herramientas de terceros.
-- **Depende de:** nada pendiente: T3-07, la página de Aplicaciones, ya está hecha.
-- **Ya hecho, no se repite:** tokens y tipografías de KDS, detección del tema del sistema, elección manual con cookie y axe en ambos temas ([punto de partida](19-evolucion-visual.md#de-dónde-se-parte)). Con el bloque 22, la firma con el logotipo, las piezas y la orden que rehace la copia de KDS.
+- **Depende de:** nada pendiente.
+- **Ya hecho, no se repite:** la firma, las [piezas](12-interfaces-y-documentacion.md#piezas) y lo que dice [identidad visual](12-interfaces-y-documentacion.md#identidad-visual).
 - **Riesgos:** KDS es alfa; falta el logotipo vectorial para el icono de pestaña (P-04).
-- **Documentación:** [19](19-evolucion-visual.md) y [ADR-18](06-decisiones.md#adr-18).
+- **Documentación:** [12](12-interfaces-y-documentacion.md#identidad-visual) y [ADR-18](06-decisiones.md#adr-18).
 
 Criterio común: ninguna prueba de recorrido, permiso o CSP se relaja, y todo formulario sigue funcionando sin JavaScript.
 

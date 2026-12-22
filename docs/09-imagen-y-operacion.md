@@ -1,6 +1,6 @@
 # 09. Imagen, persistencia y operación
 
-Estado: funcionan la imagen local ([Dockerfile](../Dockerfile)), la configuración, los registros, la salud, las claves y la copia. También el mantenimiento y el [Compose de producción con TLS](guias/produccion.md), probado sobre la imagen ([test_production.py](../tests/test_production.py)). Publicada para probar: `blandskron/kroniam:0.3.0.dev1` en Docker Hub, solo `linux/amd64`, el 2026-12-21, con digest `sha256:8498c8994ca7f792c44ca73eaa65248674e04ceab943c0178e51e7b129e7cfa6`. La anterior, `0.1.0.dev1`, sigue disponible. No lleva firma ni procedencia.
+Estado: funciona todo lo descrito, salvo lo que se marca pendiente. Las imágenes publicadas son de desarrollo: sirven para probar e integrar, no para producción.
 
 ## Seis conceptos distintos
 
@@ -79,9 +79,9 @@ docker exec kroniam kroniam setup-code
 | Servidor | Gunicorn 27 en Python 3.14: 2 procesos de 8 hilos. Las contraseñas se calculan de dos en dos por proceso: hasta unos 400 MiB, además de la aplicación |
 | Parada | SIGTERM termina las peticiones en curso, con 25 s de margen |
 | Registros | JSON por salida estándar, sin secretos ni cuerpos. Una línea por petición, con el patrón de la ruta y no la ruta real. El registro de accesos de Gunicorn está apagado |
-| Etiquetas | `0.1.0` inmutable; `0.1` y `latest` móviles, al publicar. La construcción falla si la etiqueta y el paquete no coinciden |
+| Etiquetas | Cada versión es inmutable. La publicación no toca `latest`. La construcción falla si la etiqueta y el paquete no coinciden |
 | Metadatos | Etiquetas OCI de título, descripción, origen, versión, commit y fecha del commit. `-dirty` en el commit si el árbol tenía cambios. Licencia `Apache-2.0` |
-| Arquitecturas | `linux/amd64` y `linux/arm64`, cada una construida y probada en su propio equipo de la CI, con su SBOM adjunto. Las publicadas hasta ahora, solo `amd64` |
+| Arquitecturas | `linux/amd64` y `linux/arm64`, cada una construida y probada en su propio equipo de la CI, con su SBOM adjunto |
 
 Lo demuestra [test_image.py](../tests/test_image.py), con contenedores reales. Una publicación expuesta a Internet necesita un proxy delante: limita clientes lentos y termina TLS.
 
@@ -98,15 +98,25 @@ El mismo control genera el SBOM CycloneDX con Trivy, lo compara con los paquetes
 [publish_image.py](../deploy/publish_image.py) publica las dos arquitecturas bajo una etiqueta, sin construir nada:
 
 ```bash
-uv run python deploy/publish_image.py --repository blandskron/kroniam
+uv run python deploy/publish_image.py --repository blandskron/kroniam [--confirm <etiqueta>]
 ```
 
 1. Busca la ejecución de la CI del commit actual, que debe haber pasado entera, con los dos trabajos de la imagen.
 2. Descarga sus artefactos: la imagen probada de cada arquitectura y su SBOM CycloneDX. Comprueba arquitectura, versión y commit en las etiquetas OCI.
-3. Enseña el plan y **solo sigue si se escribe la etiqueta completa**. Sin terminal, o con el árbol cambiado, no publica.
+3. Enseña el plan y **solo sigue si se escribe la etiqueta completa**, o si ya se dio con `--confirm <etiqueta>`. Sin terminal ni `--confirm`, o con el árbol cambiado, no publica.
 4. Sube `<versión>-amd64` y `<versión>-arm64`, con el SBOM de BuildKit adjunto, y crea el índice `<versión>`. No toca `latest`.
 
-Necesita `gh`, haber entrado con `docker login` y el almacén de imágenes de containerd, que conserva el SBOM adjunto; Docker Desktop lo usa por defecto. Lo prueba [test_publish.py](../tests/test_publish.py) con las órdenes simuladas: todavía no se ha publicado ningún índice. Firma y procedencia, pendientes. Publicar exige autorización del propietario.
+Necesita `gh`, haber entrado con `docker login` y el almacén de imágenes de containerd, que conserva el SBOM adjunto; Docker Desktop lo usa por defecto. Lo prueba [test_publish.py](../tests/test_publish.py) con las órdenes simuladas. Firma y procedencia, pendientes. Publicar exige autorización del propietario; desde el 2026-12-22 la tiene para las versiones de desarrollo, que el agente confirma con `--confirm`. Las estables siguen pidiéndola cada vez.
+
+### Versiones publicadas
+
+En [Docker Hub](https://hub.docker.com/r/blandskron/kroniam/tags), todas de desarrollo y sin firma ni procedencia.
+
+| Etiqueta | Arquitecturas | Commit |
+|---|---|---|
+| `0.3.0.dev1` | `amd64` | `82409c6` |
+| `0.1.0.dev1` | `amd64` | `df85c31` |
+| `0.1.0.dev0` | `amd64` | — |
 
 ## Persistencia
 

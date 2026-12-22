@@ -1,6 +1,6 @@
 # 06. Decisiones de arquitectura
 
-Todas están **aceptadas para planificar** y son reversibles hasta implementarse. "Revisar si" indica qué hecho obligaría a reabrirlas.
+Las que afectan a etapas pendientes son reversibles hasta implementarse. "Revisar si" indica qué hecho obligaría a reabrirlas.
 
 ## ADR-01
 
@@ -60,7 +60,7 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 - **Coste:** cada API consulta a KronIAM o guarda el resultado poco tiempo. El retraso de revocación es ese tiempo de caché.
 - **Descartado para v1:** access token JWT (RFC 9068). Se valida sin conexión, pero sigue valiendo tras revocarlo hasta caducar.
 - **Medida** en T3-06: unos 15 ms por introspección en el servidor ([contrato](12-interfaces-y-documentacion.md#contrato-de-introspección)).
-- **Revisar si** un consumidor real no puede usar introspección o la latencia de extremo a extremo (T3-08) es un problema.
+- **Revisar si** un consumidor real no puede usar introspección o la latencia de extremo a extremo, aún sin medir, es un problema.
 
 ## ADR-06
 
@@ -154,12 +154,12 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 
 ## ADR-18
 
-**KronDesignSystem es la base visual, como copia local detrás de una capa propia.** La identidad es KronIAM by BLANDSKRON. La desarrolla la etapa E9 ([19](19-evolucion-visual.md)).
+**KronDesignSystem es la base visual, como copia local detrás de una capa propia.** La identidad es KronIAM by BLANDSKRON. La desarrolla la etapa E9 ([12](12-interfaces-y-documentacion.md#identidad-visual)).
 
 - **Porque** el ecosistema ya tiene tokens, componentes y una marca `kroniam` registrada; repetirlos aquí los haría divergir.
 - **Independencia:** versión exacta con hash, sin CDN, Node ni npm en la imagen. Ningún módulo de dominio lo conoce, y las aplicaciones conectadas no tienen que usarlo.
 - **Coste:** es alfa. Cambiar de versión lo hace [update_kds.py](../deploy/update_kds.py), pero exige revisar la capa y las capturas.
-- **La capa** son las [piezas](19-evolucion-visual.md#piezas): una prueba impide clases de KDS fuera de ellas.
+- **La capa** son las [piezas](12-interfaces-y-documentacion.md#piezas): una prueba impide clases de KDS fuera de ellas.
 - **Descartado:** depender del paquete npm al construir, que añade Node a la cadena de suministro; un sistema propio; editar la copia.
 - **Revisar si** KDS se abandona o rompe la compatibilidad sin alternativa: la copia seguiría funcionando y se mantendría desde la capa propia.
 
@@ -223,5 +223,5 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 |---|---|---|---|
 | P-02 | Registro y nombre de la imagen | Docker Hub, `blandskron/kroniam`: el propietario publicó ahí la primera imagen el 2026-12-21. Falta decidir si también GHCR | Nada |
 | P-03 | ¿Se usó alguna vez la clave de Identity Bridge? | Tratarla como comprometida | Nada del producto |
-| P-04 | Original vectorial del logotipo de BLANDSKRON. Las [dos variantes en WebP](19-evolucion-visual.md#logotipo-recibido) del 2026-12-21 ya forman la firma | Entregar el original en SVG y confirmar que el símbolo del círculo sirve de icono. La marca queda fuera de la licencia del código | El icono de pestaña; nada más |
+| P-04 | Original vectorial del logotipo de BLANDSKRON. Las [dos variantes en WebP](12-interfaces-y-documentacion.md#logotipo-recibido) del 2026-12-21 ya forman la firma | Entregar el original en SVG y confirmar que el símbolo del círculo sirve de icono. La marca queda fuera de la licencia del código | El icono de pestaña; nada más |
 | P-05 | PKCE opcional para clientes con secreto. Hoy se exige a todos; el plan básico de la [suite de conformidad](conformidad/README.md) solo lo envía en una prueba y 27 de 35 fallan por eso | Mantenerlo obligatorio por defecto (RFC 9700 lo recomienda) y, si se quiere el plan entero, un ajuste por cliente confidencial, apagado de serie, con `nonce` obligatorio | Que el plan básico pase entero |

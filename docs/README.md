@@ -20,19 +20,16 @@
 | [09 Imagen y operación](09-imagen-y-operacion.md) | ¿Cómo se despliega, copia y actualiza? |
 | [10 Contrato con Agnara](10-contrato-agnara.md) | ¿Cómo se relacionan ambos proyectos? |
 | [11 Agentes, MCP y A2A](11-agentes-mcp-a2a.md) | ¿Cómo se da identidad y límites a un agente? |
-| [12 Interfaces y documentación](12-interfaces-y-documentacion.md) | ¿Qué ve cada persona y qué recibe una aplicación? |
+| [12 Interfaces, identidad visual y documentación](12-interfaces-y-documentacion.md) | ¿Qué ve cada persona, con qué piezas y qué recibe una aplicación? |
 | [13 Roadmap](13-roadmap.md) | ¿En qué orden y en qué versión? |
 | [15 Pruebas y compatibilidad](15-pruebas-y-compatibilidad.md) | ¿Qué evidencia hace falta? |
-| [19 Evolución visual](19-evolucion-visual.md) | ¿Cómo se adopta el KronDesignSystem y la identidad? |
+| [Conformidad OIDC](conformidad/README.md) | ¿Qué resultado da la suite oficial? |
 
 ## Etiquetas
 
 | Etiqueta | Significa |
 |---|---|
-| `EXISTENTE EN REFERENCIA` | Estaba en alguno de los siete proyectos, hoy en el historial; no en KronIAM |
 | `PROPUESTA` | Diseñada, sin código |
 | `EXPERIMENTAL` | Depende de un borrador o de una API provisional |
-| `IMPLEMENTADA EN KRONIAM` | Hay código integrado, con enlace |
-| `VALIDADA` | Además, hay una prueba enlazada en la imagen real |
 
-Lo implementado y su evidencia están en [ESTADO](ESTADO.md#hecho). Los datos externos son del 2026-12-20.
+Lo que no lleva etiqueta está hecho. Lo implementado y su evidencia están en [ESTADO](ESTADO.md#hecho). Los datos externos son del 2026-12-20.

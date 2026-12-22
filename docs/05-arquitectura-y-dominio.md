@@ -1,6 +1,6 @@
 # 05. Arquitectura y modelo de dominio
 
-Estado: implementados los módulos y el modelo de E1 a E3; lo de E4 en adelante es `PROPUESTA`. Las decisiones y sus alternativas están en [06](06-decisiones.md).
+Estado: implementados los módulos y el modelo de E1 a E3 y las organizaciones y grupos de E5; lo demás de E4 en adelante es `PROPUESTA`. Las decisiones y sus alternativas están en [06](06-decisiones.md).
 
 ## Forma general
 
@@ -34,13 +34,13 @@ Cada módulo es una carpeta en la raíz del repositorio. `config/` los compone: 
 |---|---|---|
 | `core` | Configuración, reloj, cifrado, claves de firma, límites de intentos, errores, plantilla base y estáticos | — |
 | `audit` | Eventos | core |
-| `accounts` | Usuario, correo, identidad externa, sesiones | core, audit |
-| `organizations` | Organización, membresía, invitación | core, accounts, audit |
+| `accounts` | Usuario, correo y sesiones; identidad externa en E4 | core, audit |
+| `organizations` | Organización y membresía; invitación en E5 | core, accounts, audit |
 | `authorization` | Permisos, roles, asignaciones, decisión | core, accounts, organizations, audit |
 | `installation` | Estado de instalación, código de arranque, recuperación | todos los anteriores |
 | `applications` | Aplicación, cliente OAuth y qué organizaciones la usan | core, accounts, organizations, authorization, audit |
 | `oidc` | Integración con DOT: autorización, tokens, claims, descubrimiento, consentimiento | core, accounts, organizations, applications, authorization, installation, audit |
-| `capabilities` | Centro de configuración | core, audit |
+| `capabilities` (E4) | Centro de configuración | core, audit |
 | `machine` (E6) | Cuentas de servicio, agentes, claves de API | applications, authorization |
 | `delegation` (E7) | Delegación y aprobaciones | machine, authorization |
 | `console`, `account_portal`, `api` | Presentación | servicios de los anteriores |
