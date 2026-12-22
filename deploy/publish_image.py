@@ -1,16 +1,18 @@
 """Publica bajo una etiqueta las imágenes ``amd64`` y ``arm64`` que probó la CI.
 
-Uso: ``python deploy/publish_image.py --repository blandskron/kroniam [--run <id>]``
+Uso: ``python deploy/publish_image.py --repository blandskron/kroniam [--latest] [--run <id>]``
 
 No construye nada. Descarga con ``gh`` los artefactos de la ejecución de CI del commit actual,
 que debe haber pasado entera, y comprueba que cada imagen sea de su arquitectura, de esta
 versión y de este commit. Después enseña lo que hará y **solo publica si se escribe la
 etiqueta completa**, o si se da con ``--confirm``, que el propietario autorizó el 2026-12-22
-para publicar las versiones de desarrollo sin estar delante. No hay forma de saltarse la
-etiqueta.
+para publicar ``latest`` sin estar delante. No hay forma de saltarse la etiqueta.
 
-Sube cada imagen con su SBOM adjunto (``<versión>-amd64`` y ``<versión>-arm64``) y crea el
-índice ``<versión>`` que apunta a las dos. Necesita el almacén de containerd en Docker, que
+``--latest`` mueve la etiqueta ``latest`` a lo último de ``main``. Sin ella se publica la versión
+del paquete, que es estable e inmutable: si ya está en el registro, se rechaza.
+
+Sube cada imagen con su SBOM adjunto (``<etiqueta>-amd64`` y ``<etiqueta>-arm64``) y crea
+el índice ``<etiqueta>`` que apunta a las dos. Necesita el almacén de containerd en Docker, que
 conserva el SBOM al cargar la imagen, y haber entrado en el registro con ``docker login``.
 """
 
@@ -51,16 +53,18 @@ class Plan:
     commit: str
     run_id: str
     images: dict[str, str]  # arquitectura -> imagen local cargada
+    latest: bool = False
 
     @property
     def tag(self) -> str:
-        return f"{self.repository}:{self.version}"
+        return f"{self.repository}:{'latest' if self.latest else self.version}"
 
     def describe(self) -> str:
         lines = [
             f"Índice {self.tag}, del commit {self.commit} (CI {self.run_id}):",
             *(f"  {arch}: {self.tag}-{arch} con su SBOM" for arch in self.images),
-            "Sin etiqueta latest. Licencia Apache-2.0.",
+            "Sustituye a la anterior." if self.latest else "Versión estable: no se podrá cambiar.",
+            "Licencia Apache-2.0.",
         ]
         return "\n".join(lines)
 
@@ -110,6 +114,24 @@ def load(run_id: str, version: str, commit: str, folder: Path, call: Runner) -> 
     return images
 
 
+def on_main(commit: str, call: Runner) -> None:
+    """``latest`` es lo último de ``main`` en GitHub, no otro commit que pasara la CI."""
+    head = call(["git", "ls-remote", "origin", "refs/heads/main"]).split()
+    if not head or head[0] != commit:
+        raise Refused(f"El commit {commit} no es el último de main en GitHub.")
+
+
+def not_published(tag: str, call: Runner) -> None:
+    """Una versión no se sobrescribe. Si el registro no contesta, tampoco se publica."""
+    try:
+        call(["docker", "buildx", "imagetools", "inspect", tag])
+    except Refused as reason:
+        if str(reason).rstrip().endswith("not found"):
+            return
+        raise
+    raise Refused(f"{tag} ya está publicada y no se cambia. Sube la versión o usa --latest.")
+
+
 def publish(plan: Plan, call: Runner) -> str:
     sources = []
     for arch, image in plan.images.items():
@@ -138,6 +160,9 @@ def main(
 ) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--repository", required=True, help="Por ejemplo blandskron/kroniam.")
+    parser.add_argument(
+        "--latest", action="store_true", help="Mueve latest a este commit, el último de main."
+    )
     parser.add_argument("--run", help="Ejecución de CI. Por defecto, la del commit actual.")
     parser.add_argument(
         "--confirm",
@@ -154,10 +179,14 @@ def main(
         if not build_image.containerd_store():
             raise Refused("Docker no usa el almacén de containerd: se perdería el SBOM.")
         version = build_image.reference().partition(":")[2]
+        if args.latest:
+            on_main(commit, call)
+        else:
+            not_published(f"{args.repository}:{version}", call)
         run_id = ci_run(commit, args.run, call)
         with tempfile.TemporaryDirectory() as folder:
             images = load(run_id, version, commit, Path(folder), call)
-        plan = Plan(args.repository, version, commit, run_id, images)
+        plan = Plan(args.repository, version, commit, run_id, images, args.latest)
         print(plan.describe())
         answer = args.confirm
         if answer is None:

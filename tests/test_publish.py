@@ -16,6 +16,7 @@ class Fake:
 
     def __init__(self, conclusion: str = "success", arm64: str = "success", **labels: str) -> None:
         self.commands: list[list[str]] = []
+        self.main, self.registry = COMMIT, "not found"
         self.conclusion, self.arm64 = conclusion, arm64
         self.labels = {
             "org.opencontainers.image.version": VERSION,
@@ -41,10 +42,15 @@ class Fake:
             case ["docker", "image", "inspect"]:
                 arch = command[3].rpartition("-")[2]
                 return json.dumps([{"Architecture": arch, "Config": {"Labels": self.labels}}])
+            case ["git", "ls-remote", "origin"]:
+                return f"{self.main}\trefs/heads/main\n"
+        asked = command[:4] == ["docker", "buildx", "imagetools", "inspect"] and not self.pushed()
+        if asked and self.registry:
+            raise publish_image.Refused(f"Falló «docker»: ERROR: {self.registry}")
         return ""
 
     def pushed(self) -> list[list[str]]:
-        return [c for c in self.commands if c[:2] in (["docker", "push"], ["docker", "buildx"])]
+        return [c for c in self.commands if c[:2] == ["docker", "push"] or c[3:4] == ["create"]]
 
 
 @pytest.fixture(autouse=True)
@@ -74,6 +80,50 @@ def test_publishes_the_index_of_both_after_typing_the_tag() -> None:
     assert create[create.index("--tag") + 1] == tag
     assert create[-2:] == [f"{tag}-amd64", f"{tag}-arm64"]
     assert not any("latest" in part for c in fake.commands for part in c)
+
+
+def latest(fake: Fake, confirm: str = "blandskron/kroniam:latest") -> int:
+    return publish_image.main(
+        ["--repository", "blandskron/kroniam", "--latest", "--confirm", confirm], call=fake
+    )
+
+
+def test_latest_moves_without_touching_the_version() -> None:
+    fake = Fake()
+    fake.registry = ""  # La versión estable ya está publicada.
+
+    assert latest(fake) == 0
+
+    tag = "blandskron/kroniam:latest"
+    pushed = [c[2] for c in fake.commands if c[:2] == ["docker", "push"]]
+    assert pushed == [f"{tag}-amd64", f"{tag}-arm64"]
+    create = next(c for c in fake.pushed() if c[3:4] == ["create"])
+    assert create[create.index("--tag") + 1] == tag
+    assert not any(f"blandskron/kroniam:{VERSION}" in part for c in fake.commands for part in c)
+
+
+def test_latest_is_only_the_last_commit_of_main() -> None:
+    fake = Fake()
+    fake.main = "b" * 40
+
+    assert latest(fake) == 1
+    assert fake.pushed() == []
+
+
+def test_latest_needs_its_own_tag() -> None:
+    fake = Fake()
+
+    assert latest(fake, f"blandskron/kroniam:{VERSION}") == 1
+    assert fake.pushed() == []
+
+
+@pytest.mark.parametrize("registry", ["", "unauthorized"], ids=["published", "no-answer"])
+def test_a_published_version_is_never_replaced(registry: str) -> None:
+    fake = Fake()
+    fake.registry = registry
+
+    assert publish(fake) == 1
+    assert fake.pushed() == []
 
 
 @pytest.mark.parametrize("answer", ["", "s", "sí", "blandskron/kroniam:latest"])

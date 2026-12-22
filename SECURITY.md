@@ -12,9 +12,9 @@ KronIAM lo mantiene una sola persona: no hay un plazo de respuesta garantizado. 
 
 | Versión | Correcciones de seguridad |
 |---|---|
-| La última publicada | Sí |
+| La última estable | Sí |
 | Las anteriores | No: hay que actualizar |
-| Las `.devN` | Solo la última. Son para integrar, no para producción |
+| `latest` | Lleva lo último de `main`. Es para probar e integrar, no para producción |
 
 ## Pruebas con personas
 

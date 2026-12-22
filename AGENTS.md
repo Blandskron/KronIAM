@@ -16,7 +16,7 @@ La versión estable es la 1.0.0. Empieza por [docs/ESTADO.md](docs/ESTADO.md); e
 2. Las decisiones están en [docs/06-decisiones.md](docs/06-decisiones.md). Para apartarte de una, cámbiala allí con el motivo.
 3. Al terminar, retira la ficha del roadmap y refleja lo nuevo, con su prueba, en `docs/ESTADO.md`. El detalle queda en el commit.
 4. No llames implementado o validado a algo sin código o prueba enlazados.
-5. No publiques imágenes, versiones ni cambios en otros repositorios sin autorización del propietario. La tienen las imágenes `.devN`; una estable la pide cada vez.
+5. No publiques imágenes, versiones ni cambios en otros repositorios sin autorización del propietario. La tiene la etiqueta `latest`, que se mueve a lo último de `main` tras cada subida con la CI en verde; no se crean más `.devN`. Una versión estable la pide cada vez, y una publicada no se sobrescribe.
 6. Desde la 1.0 el [contrato](docs/guias/contrato.md) solo se amplía dentro de la misma versión mayor. Todo cambio visible se anota en `CHANGELOG.md`.
 7. `deploy/local` es lo que un agente copia a otros proyectos: si cambias un archivo, revisa [su guía](docs/guias/agente.md) y pasa `tests/test_local_kit.py`. La versión de la imagen se actualiza allí después de publicarla.
 8. Si cambia una pantalla de las que salen en el README o en `index.html`, la página de GitHub Pages, rehaz sus capturas con `uv run python tests/shots.py`.
@@ -42,7 +42,8 @@ KRONIAM_TEST_ENGINE=firefox uv run pytest tests/test_browser.py   # o webkit
 KRONIAM_TEST_SCREENS=1 uv run pytest tests/test_screens.py        # accept guarda las nuevas
 
 # Publicar amd64 y arm64 bajo una etiqueta: lo probado en la CI, tras escribir la etiqueta o darla.
-uv run python deploy/publish_image.py --repository blandskron/kroniam --confirm <etiqueta>
+uv run python deploy/publish_image.py --repository blandskron/kroniam --latest --confirm blandskron/kroniam:latest
+uv run python deploy/publish_image.py --repository blandskron/kroniam   # la versión estable
 ```
 
 - La dirección de las dependencias entre módulos está en `tests/architecture.py`. `config/` compone la aplicación y ningún módulo lo importa. Un módulo nuevo se añade allí, en `pyproject.toml`, en `.dockerignore` y en `tests/check_dist.py`; un paquete externo, allí y en `docs/05-arquitectura-y-dominio.md`.

@@ -14,7 +14,7 @@ Solo lo pendiente. Lo hecho está en [ESTADO](ESTADO.md#hecho); lo publicado, en
 
 E7 depende de E6. E6 y E8 no dependen de nada pendiente. Se trabaja por paquetes: cada tarea conserva sus criterios, y las suites completas se ejecutan una vez, al final.
 
-**Regla de salida común:** suite verde en SQLite y PostgreSQL, documentación y [estado](ESTADO.md) actualizados y recorrido demostrado con la imagen, no solo en desarrollo. Publicar una versión estable exige autorización del propietario; las `.devN` la tienen.
+**Regla de salida común:** suite verde en SQLite y PostgreSQL, documentación y [estado](ESTADO.md) actualizados y recorrido demostrado con la imagen, no solo en desarrollo. Publicar una versión estable exige autorización del propietario; `latest` la tiene.
 
 ## T1-18 · Validación con agentes (1 punto)
 - **Problema:** nadie ajeno al desarrollo ha seguido las guías ni ha integrado la última versión en una aplicación real.

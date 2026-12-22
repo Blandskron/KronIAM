@@ -4,6 +4,8 @@ Versiones `MAYOR.MENOR.PARCHE`. Qué se mantiene entre ellas está en el [contra
 
 ## Sin publicar
 
+Se puede probar con la imagen `blandskron/kroniam:latest`, que sigue a `main`. En producción, fija el número de una versión estable.
+
 - El logotipo de KronIAM en la cabecera y en la firma de todas las pantallas.
 - [Guía para agentes de código](docs/guias/agente.md): un texto que se pega y [los archivos](deploy/local) que instalan KronIAM y registran una aplicación con una orden. Sirven con la imagen 1.0.0. Hay también un [llms.txt](llms.txt).
 - [Referencia](docs/guias/referencia.md) única de variables, órdenes y manifiesto; la introspección está ahora en el [contrato](docs/guias/contrato.md#introspección).
