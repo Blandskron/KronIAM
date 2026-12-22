@@ -73,6 +73,20 @@ class OrganizationForm(KronForm):
     )
 
 
+class PoliciesForm(KronForm):
+    second_factor = forms.BooleanField(label="Exigir segundo factor", required=False)
+    max_login_age = forms.TypedChoiceField(
+        label="Volver a pedir la contraseña",
+        coerce=int,
+        empty_value=None,
+        required=False,
+        choices=[
+            ("", "Lo que diga KronIAM"),
+            *((age.value, f"Pasados {age.label}") for age in Organization.LoginAge),
+        ],
+    )
+
+
 class MemberForm(KronForm):
     email = EmailField(label="Correo", widget=forms.EmailInput(attrs={"autocomplete": "off"}))
     display_name = forms.CharField(
@@ -176,6 +190,7 @@ def detail(request: HttpRequest, organization_id: UUID) -> HttpResponse:
         "can_suspend": is_allowed(actor, Permission.ORGANIZATIONS_MANAGE)
         and not organization.is_default,
         "role_form": _role_form(members, assignable) if can_assign and assignable else None,
+        "can_set_policies": is_allowed(actor, Permission.POLICIES_MANAGE, organization),
         "group_form": GroupForm(),
         "applications": apps.used_by(actor, organization)
         if is_allowed(actor, Permission.APPLICATIONS_READ, organization)
@@ -229,6 +244,25 @@ def set_status(request: HttpRequest, organization_id: UUID) -> HttpResponse:
         lambda: registry.set_status(_actor(request), organization, active),
         done,
     )
+
+
+@permission_required(Permission.POLICIES_MANAGE, within=from_route)
+@recent_password_required
+@form_view
+def policies(request: HttpRequest, organization_id: UUID) -> HttpResponse:
+    organization = _organization(request)
+    initial = {
+        "second_factor": organization.requires_second_factor,
+        "max_login_age": organization.max_login_age,
+    }
+    # Sin marcar nada no llega ningún campo, y también es una respuesta.
+    form = PoliciesForm(request.POST if request.method == "POST" else None, initial=initial)
+    if form.is_valid():
+        registry.set_policies(_actor(request), organization, **form.cleaned_data)
+        messages.success(request, "Políticas guardadas. Ya se aplican.")
+        return redirect("organization", organization.pk)
+    context = {"organization": organization, "form": form}
+    return render(request, "console/organizations/policies.html", context)
 
 
 # Miembros

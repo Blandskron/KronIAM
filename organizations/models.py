@@ -1,15 +1,24 @@
 import uuid
+from datetime import datetime, timedelta
 from typing import Any, ClassVar, Self
 
 from django.conf import settings
 from django.db import models
 from django.db.models.functions import Lower
+from django.utils import timezone
 
 
 class Organization(models.Model):
     class Status(models.TextChoices):
         ACTIVE = "active", "Activa"
         SUSPENDED = "suspended", "Suspendida"
+
+    class LoginAge(models.IntegerChoices):
+        """Horas desde que se entró. Todas por debajo de lo que dura una sesión."""
+
+        WORKDAY = 8, "8 horas"
+        DAY = 24, "1 día"
+        WEEK = 168, "7 días"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField("nombre", max_length=150)
@@ -18,6 +27,11 @@ class Organization(models.Model):
     # La crea ``installation.services``, no una migración.
     is_default = models.BooleanField("por defecto", default=False, editable=False)
     created_at = models.DateTimeField("creada", auto_now_add=True)
+    # Políticas (T5-05). Se suman a las de la instancia: sin ellas rigen solo las suyas.
+    requires_second_factor = models.BooleanField("exige segundo factor", default=False)
+    max_login_age = models.PositiveSmallIntegerField(
+        "horas desde el acceso", choices=LoginAge, null=True, blank=True
+    )
 
     class Meta:
         verbose_name = "organización"
@@ -35,10 +49,27 @@ class Organization(models.Model):
                 condition=models.Q(status__in=["active", "suspended"]),
                 name="organization_status_valid",
             ),
+            models.CheckConstraint(
+                condition=models.Q(max_login_age=None) | models.Q(max_login_age__in=[8, 24, 168]),
+                name="organization_max_login_age_valid",
+            ),
         ]
 
     def __str__(self) -> str:
         return self.name
+
+    def login_expired(self, authenticated_at: datetime | None) -> bool:
+        """Se entró hace más de lo que admite. Sin saber cuándo, también."""
+        if self.max_login_age is None:
+            return False
+        limit = timedelta(hours=self.max_login_age)
+        return authenticated_at is None or timezone.now() - authenticated_at > limit
+
+    def admits(self, *, second_factor: bool, authenticated_at: datetime | None) -> bool:
+        """Si un acceso hecho así cumple sus políticas de ahora."""
+        if self.requires_second_factor and not second_factor:
+            return False
+        return not self.login_expired(authenticated_at)
 
 
 class UnscopedQueryError(RuntimeError):

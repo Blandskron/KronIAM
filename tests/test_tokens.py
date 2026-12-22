@@ -397,6 +397,23 @@ def test_the_application_sends_the_person_to_log_out(app: App) -> None:
     assert (again.status_code, again["Location"]) == (302, f"{GOODBYE}?state=s2")
 
 
+def test_the_application_may_ask_by_post(app: App) -> None:
+    """OpenID Connect obliga a admitirlo. Llega de otro sitio, sin el valor contra CSRF."""
+    browser = Http(enforce_csrf_checks=True)
+    browser.force_login(app.user)
+    params = {"client_id": app.client.client_id, "post_logout_redirect_uri": GOODBYE}
+    moved = browser.post("/oauth/logout", params | {"state": "s2"})
+    assert moved.status_code == 303
+    assert "Has salido de Notas" in browser.get(moved["Location"]).content.decode()
+    # Sin ningún dato también es una petición de salida: pregunta.
+    assert browser.post("/oauth/logout").status_code == 303
+    # Otro sitio no puede responder por la persona, ponga los datos donde los ponga.
+    for query in ({}, params):
+        forged = browser.post("/oauth/logout", {"decision": "logout"}, query_params=query)
+        assert forged.status_code == 403
+    assert "_auth_user_id" in browser.session
+
+
 def test_staying_keeps_the_session(app: App) -> None:
     params = {"client_id": app.client.client_id, "post_logout_redirect_uri": GOODBYE}
     assert logout(app, "stay", **params).context["url"] == GOODBYE

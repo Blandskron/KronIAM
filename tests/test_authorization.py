@@ -70,6 +70,9 @@ def assign(
         ("org.admin", "members:manage", False, True, False),
         ("org.admin", "roles:assign", False, False, False),
         ("org.admin", "audit:read", False, False, False),
+        ("platform.auditor", "policies:manage", False, False, False),
+        ("org.owner", "policies:manage", False, True, False),
+        ("org.admin", "policies:manage", False, False, False),
     ],
 )
 def test_role_and_scope(

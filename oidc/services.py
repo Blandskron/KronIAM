@@ -15,7 +15,7 @@ from audit.services import CLI, Actor, record
 from core import signing
 from core.models import SigningKey
 from installation.services import public_url
-from oidc.models import AuthorizationCode, Consent, organization_of
+from oidc.models import AuthorizationCode, Consent, access_of
 from oidc.settings import SCOPES
 from oidc.validator import api_audience
 from organizations.models import Organization
@@ -119,8 +119,11 @@ def introspect(value: str, caller: Client) -> dict[str, Any]:
     if not (token and token.user and resource in token.resource and token.is_valid()):
         return inactive
     user, application = token.user, token.application.application
-    organization = organization_of(token)
-    if organization is None or not can_use_in(user, application, organization):
+    access = access_of(token)
+    if access is None or not access.admitted:
+        return inactive
+    organization = access.organization
+    if not can_use_in(user, application, organization):
         return inactive
     if not token.application.is_usable(None):
         return inactive

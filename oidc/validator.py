@@ -14,7 +14,7 @@ from applications import roles
 from applications.models import Client
 from applications.services import can_use_in
 from installation.services import public_url
-from oidc.models import AuthorizationCode, TokenOrganization, organization_of
+from oidc.models import AuthorizationCode, TokenOrganization, access_of
 from organizations.models import Organization
 
 # ``acr``: cuántos factores se dieron al entrar.
@@ -69,7 +69,12 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
             auth_time=request.auth_time, amr=" ".join(request.amr)
         )
         # La eligió la persona en ``oidc.views.authorize``, entre las que sirven.
-        TokenOrganization.objects.create(code=grant, organization=request.organization)
+        TokenOrganization.objects.create(
+            code=grant,
+            organization=request.organization,
+            authenticated_at=request.auth_time,
+            second_factor="mfa" in request.amr,
+        )
         return grant
 
     def validate_code(self, client_id: str, code: str, client: Any, request: Any, *a: Any) -> bool:
@@ -80,7 +85,7 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
             RefreshToken.revoke_family(grant.family)
             return False
         valid = super().validate_code(client_id, code, client, request, *a)
-        request.organization = organization_of(grant)
+        _remember(request, grant)
         if not (valid and _may_continue(request)):
             return False
         request.auth_time = grant.auth_time if grant else None
@@ -96,13 +101,13 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
     def validate_refresh_token(self, token: str, client: Any, request: Any, *a: Any) -> bool:
         if not super().validate_refresh_token(token, client, request, *a):
             return False
-        request.organization = organization_of(request.refresh_token_instance)
+        _remember(request, request.refresh_token_instance)
         return _may_continue(request)
 
     def validate_bearer_token(self, token: str, scopes: Any, request: Any) -> bool:
         if not super().validate_bearer_token(token, scopes, request):
             return False
-        request.organization = organization_of(request.access_token)
+        _remember(request, request.access_token)
         return _may_continue(request)
 
     def _check_and_set_request_resource(self, request: Any) -> None:
@@ -139,9 +144,8 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
         if request.grant_type == "authorization_code" and (value := token.get("refresh_token")):
             issued = RefreshToken.objects.filter(token_checksum=_checksum(value))
             request.family = issued.values_list("token_family", flat=True).first()
-        organization = vars(request).get("organization")
-        if isinstance(organization, Organization):
-            _link(token, organization)
+        if access := vars(request).get("access"):
+            _link(token, access)
 
     def get_id_token_dictionary(self, token: Any, token_handler: Any, request: Any) -> Any:
         claims, expires = super().get_id_token_dictionary(token, token_handler, request)
@@ -171,15 +175,31 @@ def roles_of(user: User, client: Client, organization: Organization) -> list[str
     return roles.codes(user, client.application, organization)
 
 
-def _link(token: dict[str, Any], organization: Organization) -> None:
-    """Los tokens recién emitidos heredan la organización del código o de la renovación."""
+def _remember(request: Any, target: Any) -> None:
+    """Deja en la petición el acceso del que sale, y su organización."""
+    request.access = access_of(target)
+    request.organization = request.access.organization if request.access else None
+
+
+def _link(token: dict[str, Any], source: TokenOrganization) -> None:
+    """Los tokens recién emitidos heredan el acceso del código o de la renovación."""
+
+    def inherit(access: Any = None, refresh: Any = None) -> None:
+        TokenOrganization.objects.create(
+            organization=source.organization,
+            authenticated_at=source.authenticated_at,
+            second_factor=source.second_factor,
+            access_token=access,
+            refresh_token=refresh,
+        )
+
     access = AccessToken.objects.filter(token_checksum=_checksum(token["access_token"])).first()
     if access is not None:
-        TokenOrganization.objects.create(access_token=access, organization=organization)
+        inherit(access=access)
     if value := token.get("refresh_token"):
         refresh = RefreshToken.objects.filter(token_checksum=_checksum(value)).first()
         if refresh is not None:
-            TokenOrganization.objects.create(refresh_token=refresh, organization=organization)
+            inherit(refresh=refresh)
 
 
 def userinfo_too(request_uri: str, audience: Iterable[str]) -> bool:
@@ -203,13 +223,15 @@ def _checksum(value: str) -> str:
 
 
 def _may_continue(request: Any) -> bool:
-    """La persona sigue pudiendo usar la aplicación por la organización elegida al entrar.
+    """La persona sigue pudiendo usar la aplicación por la organización elegida al entrar, y
+    su acceso cumple las políticas de ahora.
 
     Lo emitido sin organización elegida, antes de T5-07, deja de valer.
     """
-    user, organization = request.user, vars(request).get("organization")
+    user, access = request.user, vars(request).get("access")
     return (
         isinstance(user, User)
-        and isinstance(organization, Organization)
-        and can_use_in(user, request.client.application, organization)
+        and access is not None
+        and access.admitted
+        and can_use_in(user, request.client.application, access.organization)
     )

@@ -39,6 +39,7 @@ from accounts.sessions import AUTHENTICATED_AT, methods
 from accounts.views import form_view
 from applications.models import Client
 from applications.services import access_organizations
+from authorization import policies
 from core import signing
 from core.access import ask_to_log_in, internal, public, via_internal
 from core.http import leave
@@ -99,7 +100,9 @@ def metadata(request: HttpRequest) -> HttpResponse:
             **{name: servers + reverse(view) for name, view in names.items()},
             "response_types_supported": ["code"],
             "response_modes_supported": ["query"],
-            "grant_types_supported": ["authorization_code", "refresh_token"],
+            "grant_types_supported": [
+                *("authorization_code", "refresh_token", "client_credentials"),
+            ],
             "code_challenge_methods_supported": ["S256"],
             "token_endpoint_auth_methods_supported": [
                 "client_secret_basic",
@@ -162,11 +165,16 @@ def authorize(request: HttpRequest) -> HttpResponse:
     con un 303 y sigue como GET, sin cambiar nada. El formulario de permiso se envía a la
     dirección con la petición, y ese conserva la protección CSRF.
     """
-    if request.method == "POST" and not request.GET:
-        response = HttpResponseRedirect(f"{request.path}?{request.POST.urlencode()}")
-        response.status_code = 303
-        return response
-    return _authorize(request)
+    return _from_application(request) or _authorize(request)
+
+
+def _from_application(request: HttpRequest) -> HttpResponse | None:
+    """Pasa a la dirección lo que una aplicación envía por POST; ``None`` si no es el caso."""
+    if request.method != "POST" or request.GET:
+        return None
+    response = HttpResponseRedirect(f"{request.path}?{request.POST.urlencode()}")
+    response.status_code = 303
+    return response
 
 
 @csrf_protect
@@ -202,11 +210,7 @@ def _authorize(request: HttpRequest) -> HttpResponse:
     if "login" in prompt or (max_age is not None and age > max_age):
         if silent:
             return _refuse(request, LoginRequired(**refuse))
-        if not logged_in(request).has_usable_password():
-            # No hay contraseña que confirmar: entra otra vez con su proveedor.
-            log_out(request)
-            return ask_to_log_in(request, _without_login(request))
-        if response := confirm(request, then=_without_login(request)):
+        if response := _log_in_again(request):
             return response
 
     user = logged_in(request)
@@ -240,6 +244,29 @@ def _authorize(request: HttpRequest) -> HttpResponse:
         "remembered": remembered or choices[0],
     }
     return render(request, "oidc/consent.html", context)
+
+
+def _log_in_again(request: HttpRequest) -> HttpResponse | None:
+    """Pide otra vez la contraseña, o ``None`` si llega bien y se puede continuar."""
+    if not logged_in(request).has_usable_password():
+        # No hay contraseña que confirmar: entra otra vez con su proveedor.
+        log_out(request)
+        return ask_to_log_in(request, _without_login(request))
+    return confirm(request, then=_without_login(request))
+
+
+def _ask_what_is_missing(
+    request: HttpRequest, organization: Organization, asked: Any
+) -> HttpResponse | None:
+    """Lo que la organización exige y esta sesión no cumple, o ``None`` si nada (T5-05)."""
+    no_factor = policies.lacks_second_factor(request, organization)
+    if not no_factor and not policies.login_expired(request, organization):
+        return None
+    if "none" in request.GET.get("prompt", "").split():
+        return _refuse(request, LoginRequired(request=asked))
+    if no_factor:
+        return ask_for_second_factor(request, request.get_full_path())
+    return _log_in_again(request)
 
 
 def _chosen(request: HttpRequest, choices: list[Organization]) -> Organization | None:
@@ -308,6 +335,8 @@ def _accept(
     *,
     consent: bool = False,
 ) -> HttpResponse:
+    if response := _ask_what_is_missing(request, organization, credentials["request"]):
+        return response
     # Lo demás lo vuelve a leer de la dirección.
     kept = {
         "redirect_uri": credentials["redirect_uri"],
@@ -443,9 +472,22 @@ def _answer(headers: dict[str, str], body: str, status: int) -> HttpResponse:
 
 
 @public
+@csrf_exempt
 @form_view
 @issuer_required
 def end_session(request: HttpRequest) -> HttpResponse:
+    """La petición de salida, por GET o por POST como pide OpenID Connect.
+
+    La de la aplicación por POST pasa a la dirección, igual que en ``authorize``. La respuesta
+    de la persona lleva ``decision`` y conserva la protección CSRF.
+    """
+    if "decision" not in request.POST and (moved := _from_application(request)):
+        return moved
+    return _end_session(request)
+
+
+@csrf_protect
+def _end_session(request: HttpRequest) -> HttpResponse:
     """OpenID Connect RP-Initiated Logout. Pregunta siempre antes de cerrar la sesión.
 
     Sin preguntar, cualquier página podría sacar a la persona con un enlace. Solo se vuelve

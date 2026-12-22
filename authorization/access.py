@@ -5,6 +5,8 @@ from typing import Any
 from django.http import Http404, HttpRequest, HttpResponseBase
 
 from accounts.confirmation import confirm, console_is_idle
+from accounts.middleware import ask_for_second_factor
+from authorization import policies
 from authorization.catalog import Permission
 from authorization.services import is_allowed
 from core.access import View, ask_to_log_in, declare
@@ -20,7 +22,8 @@ def permission_required(
     """Exige el permiso en toda la plataforma o, con ``within``, en esa organización.
 
     Pide entrar a quien no lo ha hecho. A quien no lo tiene, 404: no revela que existe.
-    Tras un rato sin usar la consola, pide otra vez la contraseña. La organización la deja en
+    Tras un rato sin usar la consola, pide otra vez la contraseña. Dentro de una organización
+    aplica además sus políticas. La organización la deja en
     ``request.organization`` para la vista.
     """
 
@@ -33,7 +36,11 @@ def permission_required(
             if not is_allowed(request.user, permission, organization):
                 raise Http404
             request.organization = organization  # type: ignore[attr-defined]
-            if console_is_idle(request) and (response := confirm(request)):
+            if organization and policies.lacks_second_factor(request, organization):
+                safe = request.method in {"GET", "HEAD"}
+                return ask_for_second_factor(request, request.get_full_path() if safe else "/")
+            old = organization is not None and policies.login_expired(request, organization)
+            if (console_is_idle(request) or old) and (response := confirm(request)):
                 return response
             return view(request, *args, **kwargs)
 

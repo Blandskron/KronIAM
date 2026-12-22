@@ -8,6 +8,7 @@ plataforma ni otra organización. Una organización que tiene propietario no se 
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime
+from typing import Any
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -103,6 +104,26 @@ def set_status(actor: User, organization: Organization, active: bool) -> None:
         _record("organization.reactivated", actor, current)
     else:
         _record("organization.suspended", actor, current)
+
+
+@transaction.atomic
+def set_policies(
+    actor: User, organization: Organization, second_factor: bool, max_login_age: int | None
+) -> None:
+    """Lo que exige de más a quien la administra o entra por ella en una aplicación (T5-05).
+
+    Se comprueba al usarlo, así que alcanza en el acto a las sesiones y los tokens abiertos.
+    """
+    require(actor, Permission.POLICIES_MANAGE, organization)
+    current = Organization.objects.select_for_update().get(pk=organization.pk)
+    if (current.requires_second_factor, current.max_login_age) == (second_factor, max_login_age):
+        return
+    current.requires_second_factor = second_factor
+    current.max_login_age = max_login_age
+    current.full_clean()
+    current.save(update_fields=["requires_second_factor", "max_login_age"])
+    metadata = {"second_factor": second_factor, "max_login_age": max_login_age}
+    _record("organization.policies_changed", actor, current, metadata=metadata)
 
 
 # Miembros
@@ -201,7 +222,11 @@ def _members_changing(
 
 
 def _record(
-    action: str, actor: User, organization: Organization, subject: User | None = None
+    action: str,
+    actor: User,
+    organization: Organization,
+    subject: User | None = None,
+    metadata: dict[str, Any] | None = None,
 ) -> None:
     record(
         action,
@@ -209,4 +234,5 @@ def _record(
         subject_id=subject.pk if subject else None,
         target=("organization", organization.pk),
         organization_id=organization.pk,
+        metadata=metadata or {},
     )

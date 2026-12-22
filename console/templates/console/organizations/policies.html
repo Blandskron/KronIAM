@@ -1,0 +1,12 @@
+{% extends "console/base.html" %}
+{% block title %}Políticas de acceso{% endblock %}
+{% block content %}
+<div class="app-narrow app-stack">
+  {% ui "header" title="Políticas de "|add:organization.name lead="Solo añaden exigencias a las de KronIAM. Alcanzan en el acto a quien ya está dentro, también a ti." %}{% endui %}
+  {% ui "post" layout="card" %}
+    {{ form }}
+    {% ui "button" label="Guardar" %}
+  {% endui %}
+  <p><a href="{% url 'organization' organization.pk %}">Volver a {{ organization.name }}</a></p>
+</div>
+{% endblock %}

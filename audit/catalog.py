@@ -23,6 +23,7 @@ ACTIONS = {
     "organization.created": "Organización creada",
     "organization.suspended": "Organización suspendida",
     "organization.reactivated": "Organización reactivada",
+    "organization.policies_changed": "Políticas de la organización cambiadas",
     "application.created": "Aplicación registrada",
     "application.disabled": "Aplicación desactivada",
     "application.enabled": "Aplicación activada",

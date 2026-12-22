@@ -106,6 +106,10 @@ class TokenOrganization(models.Model):
         related_name="kroniam_access",
     )
 
+    # Cómo se entró, para comprobar en cada uso las políticas de la organización (T5-05).
+    authenticated_at = models.DateTimeField(null=True)
+    second_factor = models.BooleanField(default=False)
+
     objects: ClassVar[OrganizationManager[Self]] = OrganizationManager()
 
     class Meta:
@@ -125,8 +129,14 @@ class TokenOrganization(models.Model):
     def __str__(self) -> str:
         return f"{self.organization_id}"
 
+    @property
+    def admitted(self) -> bool:
+        """Si la organización aún admite un acceso hecho como este."""
+        return self.organization.admits(
+            second_factor=self.second_factor, authenticated_at=self.authenticated_at
+        )
 
-def organization_of(target: Any) -> Organization | None:
-    """La organización elegida para un código o un token, si la tiene."""
-    link = getattr(target, "kroniam_access", None) if target is not None else None
-    return link.organization if link is not None else None
+
+def access_of(target: Any) -> TokenOrganization | None:
+    """Por qué organización, y cómo, se obtuvo un código o un token, si se sabe."""
+    return getattr(target, "kroniam_access", None) if target is not None else None

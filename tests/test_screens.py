@@ -67,7 +67,7 @@ PRIVATE = (
     *("/console/applications/*/clients/#/", "/console/applications/*/clients/new/"),
     *("/console/organizations/", "/console/organizations/*/", "/console/organizations/new/"),
     *("/console/organizations/*/groups/*/", "/console/organizations/*/members/new/"),
-    "/console/organizations/*/invitations/new/",
+    *("/console/organizations/*/invitations/new/", "/console/organizations/*/policies/"),
     *("/console/audit/", "/console/audit/*/", "/console/system/", "/console/capabilities/"),
     *("/console/capabilities/google/", "/console/capabilities/google/configure/"),
     *("/console/capabilities/passkeys/",),

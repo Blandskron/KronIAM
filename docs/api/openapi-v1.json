@@ -835,13 +835,14 @@
           "kroniam:members:read",
           "kroniam:members:manage",
           "kroniam:roles:assign",
+          "kroniam:policies:manage",
           "kroniam:applications:read",
           "kroniam:applications:manage",
           "kroniam:organizations:read",
           "kroniam:organizations:manage"
         ],
         "type": "string",
-        "description": "* `kroniam:system:read` - kroniam:system:read\n* `kroniam:system:manage` - kroniam:system:manage\n* `kroniam:audit:read` - kroniam:audit:read\n* `kroniam:users:read` - kroniam:users:read\n* `kroniam:users:manage` - kroniam:users:manage\n* `kroniam:members:read` - kroniam:members:read\n* `kroniam:members:manage` - kroniam:members:manage\n* `kroniam:roles:assign` - kroniam:roles:assign\n* `kroniam:applications:read` - kroniam:applications:read\n* `kroniam:applications:manage` - kroniam:applications:manage\n* `kroniam:organizations:read` - kroniam:organizations:read\n* `kroniam:organizations:manage` - kroniam:organizations:manage"
+        "description": "* `kroniam:system:read` - kroniam:system:read\n* `kroniam:system:manage` - kroniam:system:manage\n* `kroniam:audit:read` - kroniam:audit:read\n* `kroniam:users:read` - kroniam:users:read\n* `kroniam:users:manage` - kroniam:users:manage\n* `kroniam:members:read` - kroniam:members:read\n* `kroniam:members:manage` - kroniam:members:manage\n* `kroniam:roles:assign` - kroniam:roles:assign\n* `kroniam:policies:manage` - kroniam:policies:manage\n* `kroniam:applications:read` - kroniam:applications:read\n* `kroniam:applications:manage` - kroniam:applications:manage\n* `kroniam:organizations:read` - kroniam:organizations:read\n* `kroniam:organizations:manage` - kroniam:organizations:manage"
       },
       "Person": {
         "type": "object",

@@ -21,6 +21,7 @@ class Permission(StrEnum):
     MEMBERS_READ = "kroniam:members:read"
     MEMBERS_MANAGE = "kroniam:members:manage"
     ROLES_ASSIGN = "kroniam:roles:assign"
+    POLICIES_MANAGE = "kroniam:policies:manage"
     APPLICATIONS_READ = "kroniam:applications:read"
     APPLICATIONS_MANAGE = "kroniam:applications:manage"
     ORGANIZATIONS_READ = "kroniam:organizations:read"
@@ -61,7 +62,7 @@ SYSTEM_ROLES = {
             "org.owner",
             "Propietario de la organización",
             Scope.ORGANIZATION,
-            frozenset(_ADMIN | {Permission.ROLES_ASSIGN}),
+            frozenset(_ADMIN | {Permission.ROLES_ASSIGN, Permission.POLICIES_MANAGE}),
         ),
         SystemRole(
             "org.admin",

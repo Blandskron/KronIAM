@@ -93,7 +93,9 @@ def test_discovery_publishes_only_what_works() -> None:
     for address in addresses:
         assert address.startswith(f"{ISSUER}/oauth/")
         assert Http().get(address.removeprefix(ISSUER)).status_code != 404
-    assert data["grant_types_supported"] == ["authorization_code", "refresh_token"]
+    assert data["grant_types_supported"] == [
+        *("authorization_code", "refresh_token", "client_credentials"),
+    ]
     assert data["response_types_supported"] == ["code"]
     assert data["code_challenge_methods_supported"] == ["S256"]
     assert data["id_token_signing_alg_values_supported"] == ["RS256"]

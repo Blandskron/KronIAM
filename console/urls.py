@@ -6,6 +6,7 @@ from console import applications, audit, capabilities, organizations, people, vi
 organization_routes = [
     path("", organizations.detail, name="organization"),
     path("status/", organizations.set_status, name="organization-status"),
+    path("policies/", organizations.policies, name="organization-policies"),
     path("members/new/", organizations.add_member, name="organization-member-new"),
     path(
         "members/<uuid:person_id>/status/",

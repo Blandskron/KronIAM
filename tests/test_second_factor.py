@@ -28,6 +28,7 @@ from authorization import people
 from capabilities import services as capabilities
 from capabilities.catalog import CATALOG
 from capabilities.catalog import SECOND_FACTOR as REQUIRED
+from core import limits
 from organizations.models import Membership, Organization
 
 pytestmark = pytest.mark.django_db
@@ -422,3 +423,5 @@ def test_a_code_used_at_once_works_in_one_process(person: User) -> None:
     for value in (code(secret, 1), codes[0].replace(" ", "")):
         outputs = run_together("", GIVE.format(value=value), 4)
         assert sorted(output.split()[-1] for output in outputs) == ["NO", "NO", "NO", "OK"]
+        # Los fallos que llegan después del acierto cuentan para la vuelta siguiente.
+        limits.reset(second_factor.LIMIT, str(person.pk))

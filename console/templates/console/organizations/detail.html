@@ -78,6 +78,15 @@
 {% endui %}
 {% endif %}
 
+{% ui "card" title="Políticas de acceso" id="policies-title" %}
+  <p class="app-muted">Se suman a las de KronIAM para administrar esta organización y para entrar por ella en una aplicación.</p>
+  <ul>
+    <li>{% if organization.requires_second_factor %}Exige segundo factor{% else %}No exige segundo factor{% endif %}</li>
+    <li>{% if organization.max_login_age %}Vuelve a pedir la contraseña pasados {{ organization.get_max_login_age_display }}{% else %}No limita cuánto dura el acceso{% endif %}</li>
+  </ul>
+  {% if can_set_policies %}{% url 'organization-policies' organization.pk as policies %}<div>{% ui "button" label="Cambiar políticas" href=policies variant="secondary" %}</div>{% endif %}
+{% endui %}
+
 {% if can_suspend %}
 {% url 'organization-status' organization.pk as set_status %}
 {% ui "card" title="Estado" id="status-title" %}
