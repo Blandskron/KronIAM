@@ -1,12 +1,15 @@
-Logotipo de BLANDSKRON
+Logotipos de BLANDSKRON y de KronIAM, un producto de BLANDSKRON
 
 Estos archivos son la marca de BLANDSKRON. No se incluyen en la licencia
 Apache 2.0 de KronIAM: no se modifican, no se tiñen ni se deforman, y no se usan
 para dar a entender que BLANDSKRON respalda un producto ajeno.
 
-Un derivado de KronIAM sustituye esta carpeta y la plantilla
-core/templates/brand/signature.html, o las retira.
+Un derivado de KronIAM sustituye esta carpeta y las plantillas de
+core/templates/brand, o las retira.
 
 on-light.webp: variante oscura, para el tema claro. 2000 x 414.
 on-dark.webp: variante blanca, para el tema oscuro. 2000 x 414.
 Entregadas por el propietario el 2026-12-21, sin original vectorial.
+
+kroniam-on-light.webp y kroniam-on-dark.webp: lo mismo, de KronIAM. 2000 x 500.
+Entregadas por el propietario el 2026-12-22, sin original vectorial.

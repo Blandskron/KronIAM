@@ -32,12 +32,12 @@ Plantillas Django con piezas reutilizables y poco JavaScript, servido localmente
 
 La interfaz es **KronIAM by BLANDSKRON** sobre el [KronDesignSystem](https://github.com/Blandskron/KronDesignSystem) (KDS). El porqué está en [ADR-18](06-decisiones.md#adr-18).
 
-- **Nombre:** `KronIAM`, protagonista. **Firma:** `by` y el logotipo de BLANDSKRON, en el pie de toda pantalla que lo tiene, también el acceso y el asistente; en la cabecera, solo el nombre. En el permiso destaca la aplicación que lo pide. No se inventa un logotipo de KronIAM.
-- **Color:** el acento de KDS para `kroniam`, `#0891B2`, provisional allí. El logotipo es de un solo color y no se tiñe con él.
+- **Cabecera:** el logotipo de KronIAM, protagonista. **Firma:** los logotipos de KronIAM y BLANDSKRON unidos por `by`, en el pie de toda pantalla que lo tiene, también el acceso y el asistente. En el permiso destaca la aplicación que lo pide. Django Admin, Swagger UI y ReDoc muestran solo el nombre.
+- **Color:** el acento de KDS para `kroniam`, `#0891B2`, el que le asigna su [registro de marcas](https://github.com/Blandskron/KronDesignSystem/blob/main/tokens/brands/registry.json), provisional allí. Los logotipos son de un solo color y no se tiñen con él.
 
 ### KronDesignSystem
 
-Consultado el 2026-12-21: `HEAD` `980c122`, licencia MIT. `@blandskron/design-system` **0.1.0-alpha.1** es su única versión útil en npm: `EXPERIMENTAL`.
+Consultado el 2026-12-22: `HEAD` `980c122`, licencia MIT. `@blandskron/design-system` **0.1.0-alpha.1** es su única versión útil en npm: `EXPERIMENTAL`.
 
 - La copia de [core/static/kds](../core/static/kds/origin.json) lleva la integridad de npm y el hash de cada archivo, que una prueba compara. Incluye los avisos de sus tipografías (OFL) e iconos (ISC/MIT). No se edita: [update_kds.py](../deploy/update_kds.py) la rehace desde una versión exacta, sin Node.
 - Se activa en la plantilla base con `.kron`, `data-brand="kroniam"`, `data-theme` y `data-density`.
@@ -52,14 +52,14 @@ KronIAM no depende de KDS para funcionar, construirse ni evolucionar:
 5. La CSP no se relaja.
 6. Las aplicaciones conectadas no tienen que usar KDS ni mostrar la marca.
 
-### Logotipo recibido
+### Logotipos recibidos
 
-El propietario entregó dos archivos el 2026-12-21. Están, tal cual y con su hash, en [core/static/brand](../core/static/brand/NOTICE), junto al aviso de marca; la única plantilla que los usa es [signature.html](../core/templates/brand/signature.html), así que un derivado puede sustituirlos sin tocar pantallas.
+El propietario entregó los dos de BLANDSKRON el 2026-12-21 y los dos de KronIAM el 2026-12-22. Están, tal cual y con su hash, en [core/static/brand](../core/static/brand/NOTICE), junto al aviso de marca; las únicas plantillas que los usan son [logo.html y signature.html](../core/templates/brand), así que un derivado puede sustituirlos sin tocar pantallas.
 
 | Variante | Para | Formato |
 |---|---|---|
-| Oscura: círculo relleno con el símbolo calado y el nombre | Tema claro | WebP con transparencia, 2000 × 414 |
-| Blanca, pensada para fondo oscuro | Tema oscuro | WebP con transparencia, 2000 × 414 |
+| Oscura: círculo relleno con el símbolo calado y el nombre | Tema claro | WebP con transparencia: 2000 × 414 el de BLANDSKRON, 2000 × 500 el de KronIAM |
+| Blanca, pensada para fondo oscuro | Tema oscuro | Igual |
 
 **Falta el original vectorial (SVG)**, sin el que no hay icono de pestaña nítido. No se redibuja ni se vectoriza por cuenta propia ([P-04](06-decisiones.md#pendientes-del-propietario)). La marca queda fuera de la licencia del código ([NOTICE](../NOTICE)).
 

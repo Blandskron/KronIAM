@@ -138,6 +138,8 @@ def test_the_logo_is_the_one_the_owner_delivered() -> None:
     # Los de la entrega, sin recomprimir ni recortar.
     assert files["on-light.webp"].startswith("b109604e7cdcd893")
     assert files["on-dark.webp"].startswith("94b00457bec6ed51")
+    assert files["kroniam-on-light.webp"].startswith("6a72bec8653e938a")
+    assert files["kroniam-on-dark.webp"].startswith("6d45e4bf2adcef95")
     assert "no se incluyen en la licencia" in (BRAND / "NOTICE").read_text("utf-8").lower()
 
 
@@ -146,9 +148,12 @@ def test_the_signature_is_said_once_and_keeps_its_shape(client: Client, owner: U
     assert html.count('aria-label="KronIAM by BLANDSKRON"') == 1
     assert html.count("BLANDSKRON") == 1
     logos = re.findall(r"<img [^>]*>", html)
-    assert len(logos) == 2
-    for logo in logos:
-        assert 'width="2000" height="414" alt=""' in logo
+    product = [logo for logo in logos if "kroniam-on-" in logo]
+    owner_logos = [logo for logo in logos if logo not in product]
+    # KronIAM en la cabecera y en la firma; BLANDSKRON, solo en la firma. Dos variantes de cada uno.
+    assert (len(product), len(owner_logos)) == (4, 2)
+    assert all('width="2000" height="500" alt="KronIAM"' in logo for logo in product)
+    assert all('width="2000" height="414" alt=""' in logo for logo in owner_logos)
     # Sin original vectorial no hay icono de pestaña (P-04).
     assert '<link rel="icon" href="data:,">' in html
 
@@ -158,6 +163,6 @@ def test_each_theme_shows_only_its_variant() -> None:
     assert '[data-theme="dark"] .app-logo[data-on="light"]' in css
     assert 'html:not([data-theme="dark"]) .app-logo[data-on="dark"]' in css
     # Ni se tiñe ni se deforma: solo se fija la altura.
-    rule = re.search(r"\.app-logo \{([^}]*)\}", css)
+    rule = re.search(r"^\.app-logo \{([^}]*)\}", css, re.MULTILINE)
     assert rule is not None
-    assert rule.group(1).strip() == "block-size: 1.25rem; inline-size: auto;"
+    assert rule.group(1).strip() == "block-size: 1.5rem; inline-size: auto;"

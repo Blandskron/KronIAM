@@ -1,7 +1,7 @@
 {% extends "ui/shell.html" %}
 {% block nav_label %}Consola{% endblock %}
 {% block header %}
-<a class="app-brand" href="{% url 'root' %}">KronIAM</a>
+<a class="app-brand" href="{% url 'root' %}">{% include "brand/logo.html" %}</a>
 {% if console_organizations %}
 {% url 'organization-select' as select_url %}
 {% ui "post" action=select_url %}{% ui "row" %}

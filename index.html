@@ -39,8 +39,8 @@
 
     .top { position: sticky; inset-block-start: 0; z-index: 1; background: var(--kron-bg); border-block-end: 1px solid var(--kron-divider); }
     .top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--kron-space-2) var(--kron-space-6); padding-block: var(--kron-space-3); }
-    .brand { font-weight: var(--kron-bold); font-size: 1.125rem; }
-    .kron .brand { text-decoration: none; }
+    .brand { display: inline-flex; }
+    .brand img { block-size: 2rem; inline-size: auto; }
     .links { display: flex; flex-wrap: wrap; gap: var(--kron-space-1) var(--kron-space-4); margin-inline-start: auto; font-size: var(--kron-small); }
     .kron .links a { color: var(--kron-secondary); text-decoration: none; padding-block: var(--kron-space-2); }
     .kron .links a:hover { color: var(--kron-text); text-decoration: underline; }
@@ -74,7 +74,7 @@
     footer { border-block-start: 1px solid var(--kron-divider); padding-block: var(--kron-space-8); font-size: var(--kron-small); }
     footer .wrap { display: flex; flex-wrap: wrap; gap: var(--kron-space-4) var(--kron-space-8); align-items: center; justify-content: space-between; }
     .signature { display: flex; align-items: center; gap: var(--kron-space-2); }
-    .signature img { block-size: 1.25rem; inline-size: auto; }
+    .signature img { block-size: 1.5rem; inline-size: auto; }
     .more { display: flex; flex-wrap: wrap; gap: var(--kron-space-4); }
     @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   </style>
@@ -83,7 +83,10 @@
   <a class="skip" href="#contenido">Ir al contenido</a>
   <header class="top">
     <div class="wrap">
-      <a class="brand" href="#">KronIAM</a>
+      <a class="brand" href="#">
+        <img data-on="light" src="core/static/brand/kroniam-on-light.webp" width="2000" height="500" alt="KronIAM">
+        <img data-on="dark" src="core/static/brand/kroniam-on-dark.webp" width="2000" height="500" alt="KronIAM">
+      </a>
       <nav class="links" aria-label="Secciones">
         <a href="#que-hace">Qué hace</a>
         <a href="#pantallas">Pantallas</a>
@@ -211,7 +214,9 @@ Déjalo funcionando en mi equipo y dime qué tengo que abrir.</code></pre>
   <footer>
     <div class="wrap">
       <p class="signature" role="img" aria-label="KronIAM by BLANDSKRON">
-        <strong>KronIAM</strong> <span>by</span>
+        <img data-on="light" src="core/static/brand/kroniam-on-light.webp" width="2000" height="500" alt="KronIAM">
+        <img data-on="dark" src="core/static/brand/kroniam-on-dark.webp" width="2000" height="500" alt="KronIAM">
+        <span>by</span>
         <img data-on="light" src="core/static/brand/on-light.webp" width="2000" height="414" alt="">
         <img data-on="dark" src="core/static/brand/on-dark.webp" width="2000" height="414" alt="">
       </p>

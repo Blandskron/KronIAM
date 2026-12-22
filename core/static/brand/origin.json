@@ -1,8 +1,13 @@
 {
   "owner": "BLANDSKRON",
-  "received": "2026-12-21",
+  "received": {
+    "on-*.webp": "2026-12-21",
+    "kroniam-on-*.webp": "2026-12-22"
+  },
   "sha256": {
-    "NOTICE": "030855919f3ce3989ae27637b822926e88b52f74477250fa0daaeaa88b64f921",
+    "kroniam-on-dark.webp": "6d45e4bf2adcef9589fe753c8197375737366c74b9f649b0004a1d4ad1badcd5",
+    "kroniam-on-light.webp": "6a72bec8653e938a42615b4039d838e552b67a2af70a221e939d17b8d4b0ef17",
+    "NOTICE": "e1b3f8b7dc89236ceb9ed50afae5e98664cfffbadee773e1b6336ed7b7954092",
     "on-dark.webp": "94b00457bec6ed51fa349fe53fbdec05a3945800a04f13642c8d38f1ead5c896",
     "on-light.webp": "b109604e7cdcd893dec070a61a3291b44054c274a3c4c9dd7ced7f62c7216907"
   }

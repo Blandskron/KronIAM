@@ -7,8 +7,8 @@ h2 { font-size: 1.125rem; }
 h3 { margin: 0; font-size: 1rem; }
 fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
 legend { padding: 0; margin-block-end: var(--kron-space-4); font-weight: var(--kron-bold); }
-.app-brand { font-weight: var(--kron-bold); }
-.app-brand:not(:hover) { text-decoration: none; }
+.app-brand { display: inline-flex; flex: none; }
+.app-brand .app-logo { block-size: 2rem; }
 .app-narrow { max-inline-size: 30rem; }
 main > .app-narrow { margin-inline: auto; }
 header > form { min-inline-size: 0; max-inline-size: 100%; }
@@ -22,8 +22,17 @@ header > form { min-inline-size: 0; max-inline-size: 100%; }
 .app-footer { border-block-start: 1px solid var(--kron-divider); padding: var(--kron-space-4); display: flex; flex-wrap: wrap; gap: var(--kron-space-4); justify-content: space-between; align-items: center; }
 /* Firma: el logotipo conserva su proporción y su color; se ve solo la variante del tema. */
 .app-signature { display: flex; align-items: center; gap: var(--kron-space-2); }
-.app-logo { block-size: 1.25rem; inline-size: auto; }
+.app-logo { block-size: 1.5rem; inline-size: auto; }
 [data-theme="dark"] .app-logo[data-on="light"], html:not([data-theme="dark"]) .app-logo[data-on="dark"] { display: none; }
+/* Con contraste forzado, el fondo lo pone el sistema y no el tema elegido. */
+@media (forced-colors: active) and (prefers-color-scheme: dark) {
+  html .app-logo[data-on="light"] { display: none !important; }
+  html .app-logo[data-on="dark"] { display: inline !important; }
+}
+@media (forced-colors: active) and (prefers-color-scheme: light) {
+  html .app-logo[data-on="dark"] { display: none !important; }
+  html .app-logo[data-on="light"] { display: inline !important; }
+}
 /* Tema: tres opciones unidas, más bajas que un botón normal. */
 .app-theme { display: inline-flex; }
 .kron .app-theme .k-button { min-block-size: var(--kron-compact); border-radius: 0; margin-inline-start: -1px; }

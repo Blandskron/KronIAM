@@ -1,5 +1,12 @@
 # KronIAM by BLANDSKRON
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="core/static/brand/kroniam-on-dark.webp">
+  <img src="core/static/brand/kroniam-on-light.webp" alt="KronIAM" width="320">
+</picture>
+
+**Un producto de BLANDSKRON.**
+
 [Página del proyecto](https://blandskron.github.io/KronIAM/) · [Registro de cambios](CHANGELOG.md) · [Imagen en Docker Hub](https://hub.docker.com/r/blandskron/kroniam)
 
 KronIAM es una plataforma open source de identidad y gestión de acceso, desarrollada en Django y autohospedable mediante contenedores. Centraliza usuarios, organizaciones, autenticación y acceso a aplicaciones mediante estándares abiertos, con consola administrativa, APIs documentadas y herramientas de integración.
@@ -62,4 +69,4 @@ Con personas inventadas. [Todas, en claro y en oscuro](https://blandskron.github
 
 ## Licencia
 
-[Apache-2.0](LICENSE). KronIAM se ofrece tal cual, sin garantías: quien lo instala responde de su uso. Las formas de entrar con Google, GitHub u otros proveedores, y el correo, se activan en cada instalación con las credenciales que su operador obtiene del proveedor; KronIAM no trae ninguna. El nombre y el logotipo de BLANDSKRON quedan fuera de la licencia ([NOTICE](NOTICE)).
+[Apache-2.0](LICENSE). KronIAM se ofrece tal cual, sin garantías: quien lo instala responde de su uso. Las formas de entrar con Google, GitHub u otros proveedores, y el correo, se activan en cada instalación con las credenciales que su operador obtiene del proveedor; KronIAM no trae ninguna. Los nombres y los logotipos de BLANDSKRON y de KronIAM quedan fuera de la licencia ([NOTICE](NOTICE)).

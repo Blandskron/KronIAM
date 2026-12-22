@@ -1,6 +1,6 @@
 {% load static %}{# La marca entera está aquí y en static/brand: un derivado sustituye ambas. #}
 <p class="app-signature" role="img" aria-label="KronIAM by BLANDSKRON">
-  <span class="app-brand">KronIAM</span>
+  {% include "brand/logo.html" %}
   <span>by</span>
   <img class="app-logo" data-on="light" src="{% static 'brand/on-light.webp' %}" width="2000" height="414" alt="">
   <img class="app-logo" data-on="dark" src="{% static 'brand/on-dark.webp' %}" width="2000" height="414" alt="">

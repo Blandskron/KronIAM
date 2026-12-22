@@ -13,7 +13,7 @@
 </head>
 <body>
   <a class="app-skip" href="#content">Ir al contenido</a>
-  <header class="k-toolbar">{% block header %}<span class="app-brand">KronIAM</span>{% endblock %}</header>
+  <header class="k-toolbar">{% block header %}<span class="app-brand">{% include "brand/logo.html" %}</span>{% endblock %}</header>
   {% block frame %}<main id="content" class="k-container" tabindex="-1">
     {% block main %}
     <div class="app-narrow app-stack">

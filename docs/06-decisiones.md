@@ -217,7 +217,7 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 **Apache-2.0, sin garantías, y cada instalación con sus propias credenciales.** Decidida por el propietario el 2026-12-21; cierra P-01 ([LICENSE](../LICENSE), [NOTICE](../NOTICE)).
 
 - **Licencia:** Apache-2.0, la de Agnara. Sus cláusulas 7 y 8 dejan el software «tal cual», sin garantía ni responsabilidad del autor: quien lo instala responde de su uso. Concede además las patentes de forma expresa, que MIT no hace.
-- **La marca queda fuera:** el nombre y el logotipo de BLANDSKRON no entran en la licencia (cláusula 6). Lo dice `NOTICE`.
+- **La marca queda fuera:** los nombres y los logotipos de BLANDSKRON y KronIAM no entran en la licencia (cláusula 6). Lo dice `NOTICE`.
 - **Proveedores externos:** Google, GitHub, Microsoft, Facebook, SMTP o cualquier otro se activan en cada instalación, por quien la opera, con las credenciales que esa persona obtiene del proveedor y entrega a su KronIAM. El producto no trae ninguna, ni de prueba, ni un proveedor activado por defecto. Sin ellas, esa forma de entrar no aparece.
 - **Qué no cambia:** de las referencias sin licencia del commit `9443bb1` sigue sin copiarse código: la licencia de KronIAM no las relicencia.
 
@@ -248,5 +248,5 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 |---|---|---|---|
 | P-02 | Registro y nombre de la imagen | Docker Hub, `blandskron/kroniam`: el propietario publicó ahí la primera imagen el 2026-12-21. Falta decidir si también GHCR | Nada |
 | P-03 | ¿Se usó alguna vez la clave de Identity Bridge? | Tratarla como comprometida | Nada del producto |
-| P-04 | Original vectorial del logotipo de BLANDSKRON. Las [dos variantes en WebP](12-interfaces-y-documentacion.md#logotipo-recibido) del 2026-12-21 ya forman la firma | Entregar el original en SVG y confirmar que el símbolo del círculo sirve de icono. La marca queda fuera de la licencia del código | El icono de pestaña; nada más |
+| P-04 | Original vectorial de los logotipos de BLANDSKRON y KronIAM. Las [variantes en WebP](12-interfaces-y-documentacion.md#logotipos-recibidos) ya están en las pantallas | Entregar el original en SVG y confirmar que el símbolo del círculo de KronIAM sirve de icono. La marca queda fuera de la licencia del código | El icono de pestaña; nada más |
 | P-05 | PKCE opcional para clientes con secreto. Hoy se exige a todos; el plan básico de la [suite de conformidad](conformidad/README.md) solo lo envía en una prueba y 27 de 35 fallan por eso | Mantenerlo obligatorio por defecto (RFC 9700 lo recomienda) y, si se quiere el plan entero, un ajuste por cliente confidencial, apagado de serie, con `nonce` obligatorio | Que el plan básico pase entero |
