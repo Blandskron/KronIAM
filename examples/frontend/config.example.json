@@ -1,0 +1,7 @@
+{
+  "issuer": "http://localhost:8000",
+  "client_id": "<client_id del cliente frontend>",
+  "redirect_uri": "http://localhost:8003/",
+  "resource": "http://localhost:8002",
+  "api_url": "http://localhost:8002"
+}

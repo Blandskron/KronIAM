@@ -30,9 +30,18 @@ ENV PATH=/opt/kroniam/bin:/usr/local/bin:/usr/bin:/bin \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 ARG VERSION
+ARG REVISION=unknown
+ARG CREATED=1970-01-01T00:00:00Z
+# Sin org.opencontainers.image.licenses hasta que se decida la licencia (P-01).
 LABEL org.opencontainers.image.title="KronIAM" \
+      org.opencontainers.image.description="Gestión de identidades y accesos autoalojada, con OpenID Connect" \
+      org.opencontainers.image.vendor="BLANDSKRON" \
       org.opencontainers.image.source="https://github.com/Blandskron/KronIAM" \
-      org.opencontainers.image.version="$VERSION"
+      org.opencontainers.image.url="https://github.com/Blandskron/KronIAM" \
+      org.opencontainers.image.documentation="https://github.com/Blandskron/KronIAM/tree/main/docs" \
+      org.opencontainers.image.version="$VERSION" \
+      org.opencontainers.image.revision="$REVISION" \
+      org.opencontainers.image.created="$CREATED"
 USER 10001:10001
 VOLUME /data
 EXPOSE 8000

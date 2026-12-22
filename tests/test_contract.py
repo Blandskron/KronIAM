@@ -13,7 +13,7 @@ from applications.models import Application
 from applications.models import Client as OAuthClient
 from audit.models import AuditEvent
 from authorization.catalog import SYSTEM_ROLES, Permission
-from authorization.models import RoleAssignment, Scope
+from authorization.models import Group, RoleAssignment, Scope
 from authorization.services import system_role
 from console.admin import site
 from core.access import PUBLIC, SESSION
@@ -32,6 +32,10 @@ SAMPLES = {
     "uuid:consent_id": PERSON,
     "uuid:application_id": PERSON,
     "int:client_id": "1",
+    "uuid:organization_id": PERSON,
+    "uuid:group_id": PERSON,
+    "uuid:grant_id": PERSON,
+    "str:code": "org.admin",
 }
 
 
@@ -116,6 +120,8 @@ def test_endpoints_with_each_role(client: Client, person: User, role: str | None
     User.objects.create_user("ficha@x.org", id=PERSON)
     AuditEvent.objects.create(id=PERSON, action="x.y", outcome="success", actor_type="cli")
     home = Organization.objects.get(is_default=True)
+    other = Organization.objects.create(id=PERSON, name="Otra", slug="otra")
+    Group.objects.create(id=PERSON, organization=other, name="Grupo")
     sample = Application.objects.create(id=PERSON, organization=home, code="c", name="C")
     OAuthClient.objects.create(
         id=1,

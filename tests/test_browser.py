@@ -44,9 +44,18 @@ def assert_accessible(page: Page, shots: Path) -> None:
             overflow = page.evaluate(
                 "document.documentElement.scrollWidth - document.documentElement.clientWidth"
             )
-            assert overflow <= 0, f"{page.url} se desborda a {width} px"
+            assert overflow <= 0, f"{page.url} se desborda a {width} px: {wide(page)}"
             name = re.sub(r"\W+", "-", page.title())
             page.screenshot(path=shots / f"{name}-{theme}-{width}.png", full_page=True)
+
+
+def wide(page: Page) -> object:
+    """Los elementos que salen por la derecha, para saber qué desborda."""
+    return page.evaluate(
+        "[...document.querySelectorAll('body *')]"
+        ".filter(e => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1)"
+        ".map(e => `${e.tagName}.${e.className}#${e.id}`).slice(0, 10)"
+    )
 
 
 def focused(page: Page) -> str:
@@ -481,5 +490,60 @@ def test_registering_an_application_with_the_keyboard(chrome: Browser, tmp_path:
         tab_to(page, "Conceder rol")
         page.keyboard.press("Enter")
         expect(page.get_by_text("Rol concedido")).to_be_visible()
+        assert_accessible(page, tmp_path)
+    assert not problems, problems
+
+
+def test_running_organizations_with_the_keyboard(chrome: Browser, tmp_path: Path) -> None:
+    data = {"KRONIAM_DATA_DIR": str(tmp_path)}
+    assert migrate(**data).returncode == 0
+    secret_file = tmp_path / "password"
+    secret_file.write_text(PASSWORD, encoding="utf-8")
+    created = kroniam(
+        *("create-owner", "--email", "ana@x.org", "--password-file", str(secret_file)), **data
+    )
+    assert created.returncode == 0, created.stderr
+
+    with server(tmp_path / "log", **data) as port:
+        origin = f"http://127.0.0.1:{port}"
+        page = chrome.new_page(reduced_motion="reduce")
+        problems = watch(page, origin)
+        page.goto(f"{origin}/console/organizations/")
+        fill(page, email="ana@x.org", password=PASSWORD)
+        page.keyboard.press("Enter")
+        expect(page).to_have_url(f"{origin}/console/organizations/")
+        assert_accessible(page, tmp_path)
+
+        tab_to(page, "Crear organización")
+        page.keyboard.press("Enter")
+        page.wait_for_url("**/new/")
+        fill(page, name="Acme, una organización con un nombre largo", slug="acme")
+        page.keyboard.press("Enter")
+        expect(page.get_by_role("heading", level=1)).to_contain_text("Acme, una")
+        # Ya hay dos: aparece el selector, con la nueva elegida.
+        expect(page.locator("#organization-select")).to_have_value(page.url.split("/")[-2])
+        assert_accessible(page, tmp_path)
+
+        tab_to(page, "Añadir miembro")
+        page.keyboard.press("Enter")
+        page.wait_for_url("**/members/new/")
+        fill(page, email="eva@x.org", display_name="Eva")
+        page.keyboard.press("Enter")
+        expect(page.locator("#link")).to_contain_text("/recover/")
+        assert_accessible(page, tmp_path)
+        # ``focused`` da los primeros 40 caracteres del enlace.
+        tab_to(page, "Volver a Acme, una organización con un nombre largo"[:40])
+        page.keyboard.press("Enter")
+        expect(page.get_by_text("eva@x.org · Activa")).to_be_visible()
+
+        fill(page, name="Soporte")
+        tab_to(page, "Crear grupo")
+        page.keyboard.press("Enter")
+        expect(page.get_by_role("heading", level=1)).to_have_text("Soporte")
+        tab_to(page, "choice")
+        page.keyboard.type("eva")
+        tab_to(page, "Añadir al grupo")
+        page.keyboard.press("Enter")
+        expect(page.get_by_text("Añadida al grupo")).to_be_visible()
         assert_accessible(page, tmp_path)
     assert not problems, problems

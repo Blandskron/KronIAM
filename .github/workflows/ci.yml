@@ -77,27 +77,39 @@ jobs:
       matrix:
         include:
           - { arch: amd64, runner: ubuntu-24.04 }
-          # Informativo hasta que se declare soportada.
+          # Soportada desde T3-14: se publica con amd64 bajo la misma etiqueta.
           - { arch: arm64, runner: ubuntu-24.04-arm }
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 20
-    continue-on-error: ${{ matrix.arch != 'amd64' }}
+    timeout-minutes: 40
     steps:
       - *checkout
       - *uv
+      # El almacén de containerd conserva el SBOM adjunto al cargar y guardar la imagen.
+      - name: Almacén de containerd
+        run: |
+          echo '{"features": {"containerd-snapshotter": true}}' | sudo tee /etc/docker/daemon.json
+          sudo systemctl restart docker
       - name: Construir
         run: |
-          uv run python deploy/build_image.py
+          uv run python deploy/build_image.py --sbom
           echo "KRONIAM_TEST_IMAGE=$(uv run python -c 'import sys; sys.path.append("deploy"); import build_image; print(build_image.reference())')" >> "$GITHUB_ENV"
-      - run: uv run pytest tests/test_image.py -k "not check_passes"
-      # Necesita Google Chrome, que no existe para Linux arm64.
-      - run: uv run pytest tests/test_guides.py
+      - run: uv run pytest tests/test_image.py tests/test_production.py -k "not check_passes"
+      # Necesitan Google Chrome, que no existe para Linux arm64.
+      - run: uv run pytest tests/test_guides.py tests/test_examples.py
         if: matrix.arch == 'amd64'
       - run: uv run python deploy/check_image.py "$KRONIAM_TEST_IMAGE" --sbom sbom.cdx.json
+      # Lo que se probó es lo que publica deploy/publish_image.py, sin construir otra vez.
+      - name: Guardar la imagen probada
+        run: |
+          docker tag "$KRONIAM_TEST_IMAGE" "$KRONIAM_TEST_IMAGE-${{ matrix.arch }}"
+          docker save --output "kroniam-${{ matrix.arch }}.tar" "$KRONIAM_TEST_IMAGE-${{ matrix.arch }}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: sbom-${{ matrix.arch }}
-          path: sbom.cdx.json
+          name: image-${{ matrix.arch }}
+          path: |
+            kroniam-${{ matrix.arch }}.tar
+            sbom.cdx.json
+          retention-days: 30
 
   # ADR-02: avisa de incompatibilidades con la siguiente versión sin bloquear.
   django-next:

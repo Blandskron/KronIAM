@@ -1,0 +1,41 @@
+# Organizaciones, grupos y administración delegada
+
+Una instancia de KronIAM puede servir a varias organizaciones, como un servicio para varios clientes. Cada una tiene sus miembros, sus grupos y sus aplicaciones, y quien la administra no ve las demás ([ADR-21](../06-decisiones.md#adr-21)).
+
+## Crear una organización
+
+Solo el propietario de la plataforma. En la consola, **Organizaciones → Crear organización**, con un nombre y un identificador que no cambia. Nace vacía: no se mueve a nadie de otra.
+
+Después, en su página:
+
+1. **Añadir miembro** con su correo. Si no tenía cuenta, verás un enlace de un uso para que fije su contraseña: envíalo por un canal de confianza. Si ya la tenía, solo entra en la organización.
+2. En **Roles en la organización**, concédele **Propietario de la organización** o **Administrador de la organización**.
+
+| Rol | Puede |
+|---|---|
+| Propietario de la organización | Todo lo de su organización, también conceder roles |
+| Administrador de la organización | Miembros, grupos y aplicaciones de su organización. No concede roles que no tiene |
+
+Ninguno alcanza la plataforma, otra organización ni la auditoría de la instancia. El selector de la cabecera muestra solo las organizaciones que cada persona administra.
+
+## Grupos
+
+Un grupo reúne miembros de una organización y les da roles: los de la organización, desde la página del grupo, y los de una aplicación, desde la página de la aplicación (**Grupos con roles**). Quien sale del grupo pierde esos roles **en la siguiente petición**: la API ya no los recibe al validar su token.
+
+Un grupo nunca da roles de plataforma.
+
+## Suspender
+
+| Qué | Efecto inmediato | Se deshace con |
+|---|---|---|
+| Un miembro | Pierde los roles, los grupos y las aplicaciones de esa organización | Reactivar |
+| Sacar a un miembro | Además, se borran sus roles y grupos en ella. Su cuenta sigue | Añadirlo de nuevo |
+| La organización | Nadie recibe nada de ella: ni roles ni aplicaciones. Los tokens que dependían de ella pasan a inactivos | Reactivar |
+
+La organización por defecto no se suspende. **El último propietario de una organización está protegido**: no se le puede retirar el rol, sacar ni suspender hasta que haya otro, directo o por un grupo.
+
+## Aplicaciones en varias organizaciones
+
+Una aplicación pertenece a una organización y puede habilitarse para otras ([ADR-19](../06-decisiones.md#adr-19)). Los roles de aplicación se conceden por organización: una persona puede ser editora en una y lectora en otra. En la consola, la página **Aplicaciones** muestra las de la organización del selector.
+
+Pendiente en `0.4.0`: la organización elegida en el token (T5-07) y el directorio de miembros para aplicaciones (T5-08).

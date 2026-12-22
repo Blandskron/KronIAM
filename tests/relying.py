@@ -89,7 +89,7 @@ class App:
     def code(self, **changes: str | None) -> str:
         return params_of(self.decide("allow", **changes))["code"]
 
-    def token(self, code: str, **changes: str | None) -> Any:
+    def token(self, code: str, origin: str | None = None, **changes: str | None) -> Any:
         values = {
             "grant_type": "authorization_code",
             "client_id": self.client.client_id,
@@ -98,7 +98,9 @@ class App:
             "redirect_uri": CALLBACK,
             "code_verifier": VERIFIER,
         } | changes
-        return Http().post("/oauth/token", {k: v for k, v in values.items() if v is not None})
+        data = {k: v for k, v in values.items() if v is not None}
+        headers = {"Origin": origin} if origin else {}
+        return Http().post("/oauth/token", data, headers=headers)
 
     def tokens(self, **changes: str | None) -> dict[str, Any]:
         response = self.token(self.code(**changes))

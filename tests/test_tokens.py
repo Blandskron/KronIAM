@@ -441,3 +441,41 @@ def test_a_hint_signed_with_the_previous_key_still_counts(app: App) -> None:
     signing.rotate()
     params = {"id_token_hint": hint, "post_logout_redirect_uri": GOODBYE}
     assert logout(app, "logout", **params).context["url"] == GOODBYE
+
+
+# Canje desde el navegador (CORS)
+
+
+def test_a_frontend_redeems_its_code_from_its_own_origin(owner: User, member: User) -> None:
+    app = App.create(owner, member, kind=ClientKind.FRONTEND)
+    origin = "https://app.example.org"
+
+    answer = app.token(app.code(), origin=origin)
+
+    assert answer.status_code == 200
+    assert answer["Access-Control-Allow-Origin"] == origin
+    assert "Access-Control-Allow-Credentials" not in answer
+    assert "Origin" in answer["Vary"]
+    # El error también se puede leer: si no, la página no sabría por qué falló.
+    failed = app.token("otro", origin=origin)
+    assert failed.status_code == 400
+    assert failed["Access-Control-Allow-Origin"] == origin
+
+
+@pytest.mark.parametrize(
+    "origin",
+    ["https://otra.example.org", "http://app.example.org", "https://app.example.org:8443", "null"],
+)
+def test_other_origins_get_no_cors(owner: User, member: User, origin: str) -> None:
+    app = App.create(owner, member, kind=ClientKind.FRONTEND)
+
+    answer = app.token(app.code(), origin=origin)
+
+    assert "Access-Control-Allow-Origin" not in answer
+
+
+def test_a_server_client_gets_no_cors(app: App) -> None:
+    answer = app.token(app.code(), origin="https://app.example.org")
+
+    assert answer.status_code == 200
+    assert "Access-Control-Allow-Origin" not in answer

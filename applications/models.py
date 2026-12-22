@@ -1,6 +1,7 @@
 import uuid
 from functools import cached_property
-from typing import ClassVar, Self
+from typing import Any, ClassVar, Self
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -10,6 +11,7 @@ from jwcrypto import jwk
 from oauth2_provider.models import AbstractApplication
 
 from applications.uris import only_this_machine, validate_redirects, validate_resource
+from authorization.models import Group
 from core import signing
 from organizations.models import Organization, OrganizationManager
 
@@ -172,6 +174,15 @@ class Client(AbstractApplication):  # type: ignore[misc]
         """Carácter a carácter. DOT admite cualquier puerto en 127.0.0.1."""
         return uri in self.redirect_uris.split()
 
+    def origins(self) -> set[str]:
+        """Desde dónde puede canjear su código un navegador: el origen de cada retorno.
+
+        Solo un frontend: quien guarda un secreto no lo usa desde una página.
+        """
+        if self.kind != self.Kind.FRONTEND:
+            return set()
+        return {origin_of(uri) for uri in self.redirect_uris.split()}
+
     def post_logout_redirect_uri_allowed(self, uri: str) -> bool:
         return uri in self.post_logout_redirect_uris.split()
 
@@ -246,3 +257,46 @@ class ApplicationRoleAssignment(models.Model):
 
     def __str__(self) -> str:
         return f"{self.role_id} para {self.user_id}"
+
+
+class ApplicationRoleGroupAssignment(models.Model):
+    """Rol de aplicación concedido a un grupo: lo tiene cada miembro mientras siga en él."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    role = models.ForeignKey(ApplicationRole, on_delete=models.CASCADE, related_name="group_grants")
+    group = models.ForeignKey(Group, on_delete=models.CASCADE, related_name="application_roles")
+    organization = models.ForeignKey(
+        Organization, on_delete=models.PROTECT, related_name="application_group_roles"
+    )
+    granted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    created_at = models.DateTimeField("creado", auto_now_add=True)
+
+    objects: ClassVar[OrganizationManager[Self]] = OrganizationManager()
+
+    class Meta:
+        verbose_name = "rol de aplicación de un grupo"
+        verbose_name_plural = "roles de aplicación de grupos"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(fields=["role", "group"], name="application_role_group_unique"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.role_id} para {self.group_id}"
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        self.organization_id = self.group.organization_id
+        super().save(*args, **kwargs)
+
+
+def origin_of(uri: str) -> str:
+    """El origen como lo envía un navegador: esquema y servidor en minúsculas, sin puerto por
+    defecto."""
+    parts = urlsplit(uri)
+    scheme, host = parts.scheme.lower(), (parts.hostname or "").lower()
+    if ":" in host:
+        host = f"[{host}]"
+    default = {"http": 80, "https": 443}.get(scheme)
+    port = f":{parts.port}" if parts.port and parts.port != default else ""
+    return f"{scheme}://{host}{port}"

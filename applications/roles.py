@@ -8,8 +8,8 @@ organización donde se conceden, que además debe usar la aplicación.
 from datetime import datetime
 
 from django.core.exceptions import ValidationError
-from django.db import transaction
-from django.db.models import Exists, Q
+from django.db import IntegrityError, transaction
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
 from accounts.models import User
@@ -18,10 +18,12 @@ from applications.models import (
     ApplicationAccess,
     ApplicationRole,
     ApplicationRoleAssignment,
+    ApplicationRoleGroupAssignment,
 )
 from applications.services import managed, record_change
 from audit.services import Actor, record
 from authorization.catalog import Permission
+from authorization.models import Group, GroupMember
 from authorization.people import AlreadyAssignedError, NotAssignedError, NotMemberError, PeopleError
 from authorization.services import require
 from organizations.models import Membership, Organization
@@ -102,12 +104,60 @@ def revoke(actor: User, assignment: ApplicationRoleAssignment) -> None:
     _record("application_role.revoked", actor, assignment)
 
 
+def group_grants(
+    actor: User, application: Application, organization: Organization
+) -> list[ApplicationRoleGroupAssignment]:
+    require(actor, Permission.APPLICATIONS_READ, organization)
+    rows = ApplicationRoleGroupAssignment.objects.in_organization(organization)
+    found = rows.filter(role__application=application).select_related("role", "group")
+    return list(found.order_by("group__name", "role__code"))
+
+
+@transaction.atomic
+def grant_to_group(actor: User, role: ApplicationRole, group: Group) -> None:
+    """Cada miembro del grupo lo tiene mientras siga en él."""
+    organization = group.organization
+    require(actor, Permission.ROLES_ASSIGN, organization)
+    if not ApplicationAccess.objects.in_organization(organization).filter(
+        application=role.application
+    ):
+        raise NotUsedError
+    try:
+        with transaction.atomic():
+            ApplicationRoleGroupAssignment.objects.create(role=role, group=group, granted_by=actor)
+    except IntegrityError:
+        raise AlreadyAssignedError from None
+    record(
+        "application_role.group_granted",
+        actor=Actor.user(actor.pk),
+        target=("group", group.pk),
+        organization_id=organization.pk,
+        metadata={"application": role.application.code, "role": role.code},
+    )
+
+
+@transaction.atomic
+def revoke_from_group(actor: User, role: ApplicationRole, group: Group) -> None:
+    organization = group.organization
+    require(actor, Permission.ROLES_ASSIGN, organization)
+    rows = ApplicationRoleGroupAssignment.objects.in_organization(organization)
+    if not rows.filter(role=role, group=group).delete()[0]:
+        raise NotAssignedError
+    record(
+        "application_role.group_revoked",
+        actor=Actor.user(actor.pk),
+        target=("group", group.pk),
+        organization_id=organization.pk,
+        metadata={"application": role.application.code, "role": role.code},
+    )
+
+
 def codes(user: User, application: Application, organization: Organization) -> list[str]:
     """Los roles vigentes de la persona en la aplicación y la organización, en orden.
 
     Ninguno si la persona, la aplicación o la organización no están activas, si la
-    organización ya no la usa o si la persona ya no es miembro activo. Todo se lee de la base,
-    en una consulta.
+    organización ya no la usa o si la persona ya no es miembro activo. Cuentan los suyos y los
+    de sus grupos. Todo se lee de la base, en una consulta.
     """
     active_member = Membership.objects.in_organization(organization).filter(
         user=user, status=Membership.Status.ACTIVE
@@ -123,7 +173,23 @@ def codes(user: User, application: Application, organization: Organization) -> l
         role__application__status=Application.Status.ACTIVE,
         organization__status=Organization.Status.ACTIVE,
     )
-    return sorted(in_force.values_list("role__code", flat=True))
+    in_group = ApplicationRoleGroupAssignment.objects.in_organization(organization).filter(
+        Exists(
+            GroupMember.objects.in_organization(organization).filter(
+                group=OuterRef("group"), user=user
+            )
+        ),
+        Exists(active_member),
+        Exists(uses),
+        Exists(User.objects.filter(pk=user.pk, status=User.Status.ACTIVE)),
+        role__application=application,
+        role__application__status=Application.Status.ACTIVE,
+        organization__status=Organization.Status.ACTIVE,
+    )
+    found = in_force.values_list("role__code", flat=True).union(
+        in_group.values_list("role__code", flat=True)
+    )
+    return sorted(found)
 
 
 def _record(action: str, actor: User, assignment: ApplicationRoleAssignment) -> None:

@@ -14,6 +14,8 @@ Abre `http://localhost:8080` y escribe el código.
 
 - [Instalar](docs/guias/instalar.md), [copiar y restaurar](docs/guias/copia.md) y [recuperar el acceso](docs/guias/recuperar.md)
 - [Personas y roles](docs/guias/personas.md) y [auditoría, mantenimiento y API](docs/guias/auditoria.md)
+- [Producción con Compose y TLS](docs/guias/produccion.md) y [organizaciones y grupos](docs/guias/organizaciones.md)
+- [Integrar una aplicación](docs/guias/integrar.md), con [ejemplos](examples/) en Django, FastAPI, un frontend y Node
 
 - [Documentación y plan](docs/README.md)
 - [Estado y siguiente tarea](docs/ESTADO.md)

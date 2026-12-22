@@ -8,12 +8,15 @@ from django.test import Client
 from relying import App
 
 from accounts.models import User
+from applications import roles
 from audit.models import AuditEvent
+from authorization import groups
 from authorization.models import RoleAssignment
 from console.admin import site
 from core import signing
 from core.models import SigningKey
 from oidc.models import Consent
+from organizations.models import Organization
 
 ROOT = Path(__file__).parent.parent
 KDS = ROOT / "core" / "static" / "kds"
@@ -62,6 +65,12 @@ def test_django_admin_is_read_only(owner_client: Client, owner: User) -> None:
     application = App.create(owner, owner).client
     Consent.objects.create(user=owner, client=application, scope="openid")
     signing.active()
+    home = Organization.objects.get(is_default=True)
+    team = groups.create(owner, home, "Equipo")
+    groups.add_member(owner, team, owner)
+    groups.grant(owner, team, "org.admin")
+    editor = roles.define(owner, application.application, "editor", "Editor")
+    roles.grant_to_group(owner, editor, team)
     events = AuditEvent.objects.count()
     for model in site._registry:
         base = f"/django-admin/{model._meta.app_label}/{model._meta.model_name}/"

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kroniam"
-version = "0.3.0.dev1"
+version = "0.3.0.dev2"
 description = "Plataforma autohospedable de identidad y gestión de acceso"
 requires-python = ">=3.14,<3.15"
 # Sin licencia hasta que se decida P-01 (docs/06-decisiones.md).
@@ -99,7 +99,7 @@ select = ["B", "DJ", "E", "F", "I", "PT", "RUF", "S", "SIM", "UP", "W"]
 
 [tool.mypy]
 files = ["."]
-exclude = ["^dist/", "^build/"]
+exclude = ["^dist/", "^build/", "^examples/"]
 mypy_path = ["tests", "deploy"]
 plugins = ["mypy_django_plugin.main"]
 strict = true

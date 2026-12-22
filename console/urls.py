@@ -1,6 +1,44 @@
-from django.urls import path
+from django.urls import include, path
 
-from console import applications, audit, people, views
+from console import applications, audit, organizations, people, views
+
+# Dentro de una organización.
+organization_routes = [
+    path("", organizations.detail, name="organization"),
+    path("status/", organizations.set_status, name="organization-status"),
+    path("members/new/", organizations.add_member, name="organization-member-new"),
+    path(
+        "members/<uuid:person_id>/status/",
+        organizations.member_status,
+        name="organization-member-status",
+    ),
+    path(
+        "members/<uuid:person_id>/remove/",
+        organizations.remove_member,
+        name="organization-member-remove",
+    ),
+    path("roles/", organizations.assign, name="organization-roles"),
+    path(
+        "members/<uuid:person_id>/roles/<uuid:assignment_id>/revoke/",
+        organizations.revoke,
+        name="organization-role-revoke",
+    ),
+    path("groups/", organizations.new_group, name="groups-new"),
+    path("groups/<uuid:group_id>/", organizations.group, name="group"),
+    path("groups/<uuid:group_id>/members/", organizations.group_add, name="group-members"),
+    path(
+        "groups/<uuid:group_id>/members/<uuid:person_id>/remove/",
+        organizations.group_remove,
+        name="group-member-remove",
+    ),
+    path("groups/<uuid:group_id>/roles/", organizations.group_grant, name="group-roles"),
+    path(
+        "groups/<uuid:group_id>/roles/<str:code>/revoke/",
+        organizations.group_revoke,
+        name="group-role-revoke",
+    ),
+    path("groups/<uuid:group_id>/delete/", organizations.group_delete, name="group-delete"),
+]
 
 urlpatterns = [
     path("", views.root, name="root"),
@@ -55,6 +93,20 @@ urlpatterns = [
         "console/applications/<uuid:application_id>/grants/<uuid:assignment_id>/revoke/",
         applications.revoke,
         name="application-grant-revoke",
+    ),
+    path("console/organization/", organizations.select, name="organization-select"),
+    path("console/organizations/", organizations.index, name="organizations"),
+    path("console/organizations/new/", organizations.new, name="organizations-new"),
+    path("console/organizations/<uuid:organization_id>/", include(organization_routes)),
+    path(
+        "console/applications/<uuid:application_id>/group-grants/",
+        applications.grant_group,
+        name="application-group-grants",
+    ),
+    path(
+        "console/applications/<uuid:application_id>/group-grants/<uuid:grant_id>/revoke/",
+        applications.revoke_group,
+        name="application-group-revoke",
     ),
     path("console/people/", people.index, name="people"),
     path("console/people/new/", people.new, name="people-new"),

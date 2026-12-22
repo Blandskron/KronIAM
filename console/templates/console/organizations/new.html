@@ -1,0 +1,14 @@
+{% extends "console/base.html" %}
+{% block title %}Crear organización{% endblock %}
+{% block content %}
+<div class="app-narrow app-stack">
+  <h1>Crear organización</h1>
+  <p>Nace sin miembros. Después añade a quien la administra y dale el rol de propietario.</p>
+  <form class="k-card k-stack" method="post" novalidate>
+    {% csrf_token %}
+    {{ form }}
+    <button class="k-button">Crear</button>
+  </form>
+  <p><a href="{% url 'organizations' %}">Volver a Organizaciones</a></p>
+</div>
+{% endblock %}

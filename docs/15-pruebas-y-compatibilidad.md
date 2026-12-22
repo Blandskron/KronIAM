@@ -57,7 +57,7 @@ Todo informe indica tipo, versión, motor y entorno.
 | M1 | Solo tamaño comprimido por arquitectura. No se publica tiempo |
 | M2 y M3 | Guion que lanza el contenedor y consulta `/health/ready` cada 100 ms. 20 repeticiones, p50 y p95, CPU, memoria y disco descritos. M2 con volumen nuevo cada vez |
 | M4 | Persona que no participó en el desarrollo, con la guía. Cronómetro desde que carga `/setup/`. Se anota dónde duda |
-| M5 | Igual, desde la consola hasta ver su nombre en la aplicación de ejemplo |
+| M5 | Igual, desde la consola hasta ver su nombre en la aplicación de ejemplo. La parte mecánica la mide [test_examples.py](../tests/test_examples.py): registrar en la consola, arrancar el ejemplo de Django y entrar. El 2026-12-21, entre 11 y 15 s en un portátil con Windows y Docker Desktop |
 | M6 | Se registran por separado los minutos en KronIAM y en el proveedor |
 
 ### Resultados de E1

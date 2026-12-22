@@ -21,10 +21,12 @@ from accounts.views import form_view
 from applications import roles
 from applications import services as registry
 from applications.models import Application, ApplicationRoleAssignment, Client
+from authorization import groups
 from authorization.access import permission_required
 from authorization.catalog import Permission
 from authorization.people import NotMemberError, PeopleError
 from authorization.services import is_allowed
+from console.organizations import current
 from core.forms import KronForm
 from installation.services import public_url
 from organizations.models import Organization
@@ -100,26 +102,45 @@ class GrantForm(KronForm):
         self.fields["role"].choices = [("", "Elige un rol"), *choices]  # type: ignore[attr-defined]
 
 
+class GroupGrantForm(KronForm):
+    group = forms.ChoiceField(label="Grupo")
+    role = forms.ChoiceField(label="Rol")
+
+    def __init__(
+        self,
+        *args: Any,
+        groups: list[tuple[str, str]],
+        roles: list[tuple[str, str]],
+        **kwargs: Any,
+    ) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["group"].choices = [("", "Elige un grupo"), *groups]  # type: ignore[attr-defined]
+        self.fields["role"].choices = [("", "Elige un rol"), *roles]  # type: ignore[attr-defined]
+        self.auto_id = "group_%s"
+
+
 # Aplicaciones
 
 
-@permission_required(Permission.APPLICATIONS_READ)
+@permission_required(Permission.APPLICATIONS_READ, within=current)
 @require_safe
 def index(request: HttpRequest) -> HttpResponse:
     context = {
-        "applications": registry.applications(_actor(request), _organization()),
+        "applications": registry.applications(_actor(request), _organization(request)),
         "can_manage": _can_manage(request),
     }
     return render(request, "console/applications/index.html", context)
 
 
-@permission_required(Permission.APPLICATIONS_MANAGE)
+@permission_required(Permission.APPLICATIONS_MANAGE, within=current)
 @form_view
 def new(request: HttpRequest) -> HttpResponse:
     form = ApplicationForm(request.POST or None)
     if form.is_valid():
         try:
-            application = registry.register(_actor(request), _organization(), **form.cleaned_data)
+            application = registry.register(
+                _actor(request), _organization(request), **form.cleaned_data
+            )
         except ValidationError as error:
             _add_errors(form, error)
         else:
@@ -128,11 +149,11 @@ def new(request: HttpRequest) -> HttpResponse:
     return render(request, "console/applications/new.html", {"form": form})
 
 
-@permission_required(Permission.APPLICATIONS_READ)
+@permission_required(Permission.APPLICATIONS_READ, within=current)
 @require_safe
 def detail(request: HttpRequest, application_id: UUID) -> HttpResponse:
     actor, application = _actor(request), _application(request, application_id)
-    organization = _organization()
+    organization = _organization(request)
     defined = roles.listing(actor, application)
     can_assign = is_allowed(actor, Permission.ROLES_ASSIGN, organization)
     choices = [(role.code, role.name) for role in defined]
@@ -153,11 +174,18 @@ def detail(request: HttpRequest, application_id: UUID) -> HttpResponse:
         "client_form": ClientForm(),
         "role_form": RoleForm(),
         "grant_form": GrantForm(choices=choices) if can_assign and choices else None,
+        "group_grants": roles.group_grants(actor, application, organization),
+        "group_form": GroupGrantForm(
+            groups=[(str(g.pk), g.name) for g in groups.listing(actor, organization)],
+            roles=choices,
+        )
+        if can_assign and choices and groups.listing(actor, organization).exists()
+        else None,
     }
     return render(request, "console/applications/detail.html", context)
 
 
-@permission_required(Permission.APPLICATIONS_MANAGE)
+@permission_required(Permission.APPLICATIONS_MANAGE, within=current)
 @require_POST
 def set_active(request: HttpRequest, application_id: UUID) -> HttpResponse:
     application = _application(request, application_id)
@@ -173,7 +201,7 @@ def set_active(request: HttpRequest, application_id: UUID) -> HttpResponse:
 # Clientes
 
 
-@permission_required(Permission.APPLICATIONS_MANAGE)
+@permission_required(Permission.APPLICATIONS_MANAGE, within=current)
 @recent_password_required
 @form_view
 def add_client(request: HttpRequest, application_id: UUID) -> HttpResponse:
@@ -198,7 +226,7 @@ def add_client(request: HttpRequest, application_id: UUID) -> HttpResponse:
     return render(request, "console/applications/new_client.html", context)
 
 
-@permission_required(Permission.APPLICATIONS_READ)
+@permission_required(Permission.APPLICATIONS_READ, within=current)
 @require_safe
 def client(request: HttpRequest, application_id: UUID, client_id: int) -> HttpResponse:
     application = _application(request, application_id)
@@ -210,7 +238,7 @@ def client(request: HttpRequest, application_id: UUID, client_id: int) -> HttpRe
     return _client_page(request, application, current, RedirectsForm(initial=initial))
 
 
-@permission_required(Permission.APPLICATIONS_MANAGE)
+@permission_required(Permission.APPLICATIONS_MANAGE, within=current)
 @recent_password_required
 @require_POST
 def redirects(request: HttpRequest, application_id: UUID, client_id: int) -> HttpResponse:
@@ -244,7 +272,7 @@ def _client_page(
     return render(request, "console/applications/client.html", context)
 
 
-@permission_required(Permission.APPLICATIONS_MANAGE)
+@permission_required(Permission.APPLICATIONS_MANAGE, within=current)
 @recent_password_required
 @require_POST
 def renew_secret(request: HttpRequest, application_id: UUID, client_id: int) -> HttpResponse:
@@ -258,7 +286,7 @@ def renew_secret(request: HttpRequest, application_id: UUID, client_id: int) -> 
     return _show_secret(request, current, secret)
 
 
-@permission_required(Permission.APPLICATIONS_MANAGE)
+@permission_required(Permission.APPLICATIONS_MANAGE, within=current)
 @require_POST
 def set_client_enabled(request: HttpRequest, application_id: UUID, client_id: int) -> HttpResponse:
     application = _application(request, application_id)
@@ -272,7 +300,7 @@ def set_client_enabled(request: HttpRequest, application_id: UUID, client_id: in
 # Roles
 
 
-@permission_required(Permission.APPLICATIONS_MANAGE)
+@permission_required(Permission.APPLICATIONS_MANAGE, within=current)
 @require_POST
 def define_role(request: HttpRequest, application_id: UUID) -> HttpResponse:
     application = _application(request, application_id)
@@ -289,7 +317,7 @@ def define_role(request: HttpRequest, application_id: UUID) -> HttpResponse:
     return redirect("application", application.pk)
 
 
-@permission_required(Permission.ROLES_ASSIGN)
+@permission_required(Permission.ROLES_ASSIGN, within=current)
 @recent_password_required
 @require_POST
 def grant(request: HttpRequest, application_id: UUID) -> HttpResponse:
@@ -307,21 +335,64 @@ def grant(request: HttpRequest, application_id: UUID) -> HttpResponse:
     def change() -> None:
         if person is None:
             raise NotMemberError
-        roles.grant(actor, defined[data["role"]], person, _organization(), expires_at)
+        roles.grant(actor, defined[data["role"]], person, _organization(request), expires_at)
 
     return _apply(request, application, change, "Rol concedido.")
 
 
-@permission_required(Permission.ROLES_ASSIGN)
+@permission_required(Permission.ROLES_ASSIGN, within=current)
 @recent_password_required
 @require_POST
 def revoke(request: HttpRequest, application_id: UUID, assignment_id: UUID) -> HttpResponse:
     actor, application = _actor(request), _application(request, application_id)
-    rows = ApplicationRoleAssignment.objects.in_organization(_organization())
+    rows = ApplicationRoleAssignment.objects.in_organization(_organization(request))
     assignment = rows.filter(pk=assignment_id, role__application=application).first()
     if assignment is None:
         raise Http404
     return _apply(request, application, lambda: roles.revoke(actor, assignment), "Rol retirado.")
+
+
+@permission_required(Permission.ROLES_ASSIGN, within=current)
+@recent_password_required
+@require_POST
+def grant_group(request: HttpRequest, application_id: UUID) -> HttpResponse:
+    actor, application = _actor(request), _application(request, application_id)
+    organization = _organization(request)
+    defined = {role.code: role for role in roles.listing(actor, application)}
+    role = defined.get(request.POST.get("role", ""))
+    group = groups.find(actor, organization, _uuid(request.POST.get("group", "")))
+    if role is None or group is None:
+        messages.error(request, "Elige un grupo y un rol.")
+        return redirect("application", application.pk)
+    return _apply(
+        request,
+        application,
+        lambda: roles.grant_to_group(actor, role, group),
+        "Rol concedido al grupo.",
+    )
+
+
+@permission_required(Permission.ROLES_ASSIGN, within=current)
+@recent_password_required
+@require_POST
+def revoke_group(request: HttpRequest, application_id: UUID, grant_id: UUID) -> HttpResponse:
+    actor, application = _actor(request), _application(request, application_id)
+    found = next(
+        (
+            g
+            for g in roles.group_grants(actor, application, _organization(request))
+            if g.pk == grant_id
+        ),
+        None,
+    )
+    if found is None:
+        raise Http404
+    return _apply(
+        request,
+        application,
+        lambda: roles.revoke_from_group(actor, found.role, found.group),
+        "Rol retirado al grupo.",
+    )
 
 
 # Comunes
@@ -333,17 +404,18 @@ def _actor(request: HttpRequest) -> User:
     return request.user
 
 
-def _organization() -> Organization:
-    """La única que muestra la consola hasta que se puedan crear más (E5)."""
-    return Organization.objects.get(is_default=True)
+def _organization(request: HttpRequest) -> Organization:
+    """La del selector, que ``permission_required`` ya comprobó."""
+    organization: Organization = request.organization  # type: ignore[attr-defined]
+    return organization
 
 
 def _can_manage(request: HttpRequest) -> bool:
-    return is_allowed(request.user, Permission.APPLICATIONS_MANAGE, _organization())
+    return is_allowed(request.user, Permission.APPLICATIONS_MANAGE, _organization(request))
 
 
 def _application(request: HttpRequest, application_id: UUID) -> Application:
-    found = registry.application(_actor(request), _organization(), application_id)
+    found = registry.application(_actor(request), _organization(request), application_id)
     if found is None:
         raise Http404
     return found
@@ -354,6 +426,13 @@ def _client(request: HttpRequest, application: Application, client_id: int) -> C
     if found is None:
         raise Http404
     return found
+
+
+def _uuid(value: str) -> UUID:
+    try:
+        return UUID(value)
+    except ValueError:
+        raise Http404 from None
 
 
 def _lines(value: str) -> list[str]:

@@ -22,6 +22,8 @@ class Permission(StrEnum):
     ROLES_ASSIGN = "kroniam:roles:assign"
     APPLICATIONS_READ = "kroniam:applications:read"
     APPLICATIONS_MANAGE = "kroniam:applications:manage"
+    ORGANIZATIONS_READ = "kroniam:organizations:read"
+    ORGANIZATIONS_MANAGE = "kroniam:organizations:manage"
 
 
 @dataclass(frozen=True)
@@ -40,6 +42,7 @@ _READ = {
     Permission.USERS_READ,
     Permission.MEMBERS_READ,
     Permission.APPLICATIONS_READ,
+    Permission.ORGANIZATIONS_READ,
 }
 _ADMIN = {
     Permission.MEMBERS_READ,

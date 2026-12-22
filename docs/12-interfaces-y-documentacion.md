@@ -1,6 +1,6 @@
 # 12. Interfaces y documentación
 
-Estado: funcionan el inicio de la consola, Aplicaciones, Personas, Sistema, la cuenta personal, Django Admin y la base visual ([core/templates](../core/templates/core/base.html)). Lo demás es `PROPUESTA`.
+Estado: funcionan el inicio de la consola, Organizaciones, Aplicaciones, Personas, Sistema, la cuenta personal, Django Admin y la base visual ([core/templates](../core/templates/core/base.html)). Lo demás es `PROPUESTA`.
 
 ## Tres superficies
 
@@ -17,11 +17,11 @@ Un usuario normal que abre `/console/` recibe 404. Cada vista declara su acceso 
 ### Mapa inicial de la consola
 
 - **Inicio:** estado real de la instancia y siguiente paso recomendado.
-- **Aplicaciones** (E3, [hecho](../console/applications.py)): registrar de tipo web, frontend o API; issuer y descubrimiento con botón de copia; el secreto se ve una vez y pide la contraseña reciente; retornos, activar y desactivar; roles y a quién se conceden, con caducidad. Falta la guía con valores ya rellenados (T3-08).
+- **Aplicaciones** (E3, [hecho](../console/applications.py)): las de la organización del selector. Registrar de tipo web, frontend o API; issuer y descubrimiento con botón de copia; el secreto se ve una vez y pide la contraseña reciente; retornos, activar y desactivar; roles y a quién se conceden, a personas con caducidad o a grupos. La guía es [integrar](guias/integrar.md).
 - **Personas** (E2): alta, suspensión, baja, roles y cierre de sesiones.
 - **Capacidades** (E4): activas arriba; el resto tras "Añadir capacidad".
 - **Auditoría** (E2) y **Sistema** (E1): versión, base, URL pública, copia y mantenimiento.
-- **Organizaciones** (E5): aparece solo si hay más de una o se activa.
+- **Organizaciones** (E5, [hecho](../console/organizations.py)): la plataforma las crea y suspende; quien administra una ve solo las suyas, con sus miembros, roles y grupos. El selector de la cabecera aparece si la persona administra más de una. La navegación muestra solo los apartados permitidos ([context.py](../console/context.py)).
 
 ## Tecnología
 
@@ -95,17 +95,15 @@ Nunca incluye correo, roles de otra aplicación ni roles de plataforma.
 | [Recuperar el acceso de administrador](guias/recuperar.md) | Operadores | E1, hecha |
 | [Personas y roles](guias/personas.md) | Propietarios | E2 |
 | [Auditoría, mantenimiento y API](guias/auditoria.md) | Propietarios y operadores | E2, hecha |
-| Instalar en producción | Operadores | E3 |
+| [Producción con Compose y TLS](guias/produccion.md) | Operadores | E3, hecha |
+| [Integrar una aplicación](guias/integrar.md): Django, FastAPI, frontend con PKCE y Node | Integradores | E3, hecha |
+| [Organizaciones, grupos y administración delegada](guias/organizaciones.md) | Propietarios | E5, hecha |
 | Conceptos OIDC de KronIAM: endpoints, claims, revocación | Integradores | E3 |
-| Quickstart Django | Integradores | E3 |
-| Quickstart FastAPI (API que valida tokens) | Integradores | E3 |
-| Quickstart frontend con PKCE | Integradores | E3 |
-| Otras tecnologías: valores genéricos y un ejemplo que no sea Python | Integradores | E3 |
 | Guías de proveedores | Administradores | E4 |
 | Proteger un servidor MCP | Integradores | E6 |
 | Limitaciones y matriz de capacidades | Todos | Cada etapa |
 
-[test_guides.py](../tests/test_guides.py) ejecuta las órdenes de las guías de E1 tal como están escritas. Cada quickstart es un proyecto ejecutable que la CI prueba contra la imagen. Una guía cuya prueba falla no se publica.
+[test_guides.py](../tests/test_guides.py) ejecuta las órdenes de las guías de E1 tal como están escritas. Cada quickstart es un proyecto ejecutable de [examples/](../examples) que la CI prueba contra la imagen en Chrome ([test_examples.py](../tests/test_examples.py)); el Compose de producción, con TLS ([test_production.py](../tests/test_production.py)). Una guía cuya prueba falla no se publica.
 
 ## Documentación para agentes de código
 

@@ -311,7 +311,7 @@ def token(request: HttpRequest) -> HttpResponse:
         # Dos canjes a la vez del mismo código: el segundo espera y ya no lo encuentra.
         AuthorizationCode.objects.select_for_update().filter(code=code).first()
         _, headers, body, status = core().create_token_response(request)
-    return _answer(headers, body, status)
+    return _shared_with_browser(request, _answer(headers, body, status))
 
 
 @internal
@@ -335,7 +335,7 @@ def userinfo(request: HttpRequest) -> HttpResponse:
 def revoke(request: HttpRequest) -> HttpResponse:
     """RFC 7009. Un token ajeno o desconocido también responde 200."""
     _, headers, body, status = core().create_revocation_response(request)
-    return _answer(headers, body, status)
+    return _shared_with_browser(request, _answer(headers, body, status))
 
 
 @internal
@@ -360,6 +360,23 @@ def _caller(request: HttpRequest) -> Client | None:
         return None
     client: Client = asked.client
     return client if client.client_type == Client.CLIENT_CONFIDENTIAL else None
+
+
+def _shared_with_browser(request: HttpRequest, response: HttpResponse) -> HttpResponse:
+    """CORS para un frontend, solo desde el origen de uno de sus retornos.
+
+    Sin credenciales: la página no manda la cookie de KronIAM, solo el código y su verificador.
+    Las peticiones son de formulario, así que el navegador no pregunta antes (OPTIONS).
+    """
+    response["Vary"] = "Origin"
+    origin = request.headers.get("Origin")
+    client_id = request.POST.get("client_id", "")
+    if not origin or not client_id:
+        return response
+    client = Client.objects.filter(client_id=client_id, kind=Client.Kind.FRONTEND).first()
+    if client is not None and origin in client.origins():
+        response["Access-Control-Allow-Origin"] = origin
+    return response
 
 
 def _answer(headers: dict[str, str], body: str, status: int) -> HttpResponse:

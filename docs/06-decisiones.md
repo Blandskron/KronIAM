@@ -141,7 +141,7 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 - **Qué no cambia:** el issuer y `authorization_endpoint` son siempre los públicos (ADR-12). El descubrimiento pedido por la dirección interna muestra los demás extremos con ella, tomada de la configuración y no de `Host`.
 - **Coste:** en HTTP, los tokens viajan sin cifrar por esa red. Se documenta que debe ser privada y no publicarse.
 - **Descartado:** aceptar cualquier `Host`; dos issuers; compartir la red del contenedor o editar `hosts`, que funciona en un equipo pero no se puede pedir a todos.
-- **Por confirmar en T3-08:** que una biblioteca OIDC de terceros acepte un descubrimiento leído de una dirección distinta del issuer. OpenID Connect Discovery pide que el issuer coincida con la URL de la que se leyó, así que una biblioteca estricta puede rechazarlo. **Suposición:** se acepta, o la biblioteca permite fijar los extremos a mano. **Si no:** la guía de T3-08 configura los extremos internos uno a uno, y el issuer sigue siendo el público. T3-13 no incluye una biblioteca de terceros: su guía de ejemplo es T3-08.
+- **Confirmado en T3-08** ([test_examples.py](../tests/test_examples.py)): las bibliotecas estrictas comparan el issuer con la URL de la que leen el descubrimiento. Authlib 1.10 lo rechaza salvo que se le pase `issuer` con el público, y entonces lo sigue comprobando: así lo hace el [ejemplo de Django](../examples/django/app.py), que en un contenedor entra solo por la dirección interna. openid-client 6 no admite otro origen: lee el descubrimiento del issuer o se configura a mano. La guía [integrar](guias/integrar.md) lo explica.
 
 ## ADR-17
 
@@ -175,6 +175,26 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 | Identificador importado | KronIAM asigna el `sub` y devuelve la correspondencia. Repetir con la misma pareja de origen e identificador devuelve el mismo `sub` | El consumidor guarda la correspondencia |
 
 - **Porque** fijan el contrato del token antes de que alguien se integre: cambiarlo después rompería a ese consumidor.
+
+## ADR-20
+
+**CORS en `/oauth/token` y `/oauth/revoke` solo para frontends, desde el origen de un retorno suyo.** Implementada en T3-09 ([oidc/views.py](../oidc/views.py), [test_tokens.py](../tests/test_tokens.py), [en Chrome](../tests/test_examples.py)).
+
+- **Porque** una página sin servidor canjea su código desde su propio origen, y sin CORS el navegador no le deja leer la respuesta. El origen ya está registrado en sus retornos: no hace falta otra lista que mantener ni que pueda desviarse.
+- **Cómo:** `Access-Control-Allow-Origin` con el origen exacto, también en los errores, para que la página sepa por qué falló; `Vary: Origin`; sin `Access-Control-Allow-Credentials`, porque no viaja la cookie de KronIAM. El cuerpo es de formulario: el navegador no pregunta antes con `OPTIONS`.
+- **Qué no cambia:** un cliente web o API no recibe CORS; su secreto no debe estar en una página. Descubrimiento y JWKS ya respondían con `*`: son públicos y no llevan cookies.
+- **Descartado:** el CORS de oauthlib, que solo admite HTTPS (se pierden las pruebas en `localhost`) y no cubre los errores; el campo `allowed_origins` de DOT, que sería una segunda lista; `*`.
+
+## ADR-21
+
+**Grupos con roles de organización, y administración delegada sin camino a la plataforma.** Implementada en T5-01, T5-03 y T5-04 ([authorization/groups.py](../authorization/groups.py), [authorization/organizations.py](../authorization/organizations.py), [test_organizations.py](../tests/test_organizations.py)).
+
+- **Un grupo** pertenece a una organización y solo recibe roles de esa organización y roles de aplicación concedidos en ella. Nunca roles de plataforma: un grupo no puede convertir a nadie en administrador de la instancia.
+- **Al momento:** `is_allowed` y los roles de aplicación leen de la base en cada petición, también lo que llega por un grupo. Salir del grupo retira sus roles en la siguiente petición, también en la introspección. Suspender la membresía o la organización deja además inactivos los tokens que dependían de ella.
+- **Propietario de una organización:** `org.owner`, directo o por un grupo. No se puede retirar, sacar ni suspender al último; la comprobación bloquea la fila de la organización para que dos cambios simultáneos no lo dejen sin nadie.
+- **Quién crea y suspende organizaciones:** solo la plataforma (`kroniam:organizations:manage`). La organización por defecto no se suspende. Crear una no mueve filas: nace vacía.
+- **Selector:** la consola guarda en la sesión la organización en uso, entre las que la persona puede administrar. Las rutas de una organización llevan su identificador y el permiso se comprueba en ella, no en la del selector.
+- **Descartado:** grupos anidados; grupos de toda la instancia; heredar roles entre organizaciones.
 
 ## Pendientes del propietario
 

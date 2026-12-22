@@ -5,9 +5,10 @@
 ## Dónde estamos
 
 - E0 (inventario y diseño): **hecha**, pendiente de que el propietario la revise.
-- Producto: se instala desde el navegador o la terminal, se entra con contraseña y se ve el estado de la instancia en la consola. El acceso de administrador se recupera con `kroniam recover`. Hay una imagen de desarrollo en Docker Hub, `blandskron/kroniam:0.3.0.dev1`. Se copia y se restaura cifrada en SQLite, y con una guía en PostgreSQL. Los permisos y el aislamiento entre organizaciones se deciden en el servidor. El propietario da de alta, suspende y da de baja a personas y reparte roles desde la consola. Cada persona gestiona su nombre, su contraseña y sus sesiones. La auditoría se consulta en la consola y por una API de solo lectura. **E2 está completa.** Una aplicación registrada puede usar KronIAM como inicio de sesión con OpenID Connect, código y PKCE, y la persona da y retira su permiso. La aplicación recibe sus roles, renueva y revoca tokens, valida los de su API por introspección y cierra la sesión de KronIAM al salir. Se registra desde la consola, con sus clientes web, frontend o API y sus roles, o desde la terminal con un manifiesto repetible. Otros contenedores la alcanzan por una dirección interna sin cambiar el issuer.
+- Producto: se instala desde el navegador o la terminal, se entra con contraseña y se ve el estado de la instancia en la consola. El acceso de administrador se recupera con `kroniam recover`. Hay una imagen de desarrollo en Docker Hub, `blandskron/kroniam:0.3.0.dev1`. Se copia y se restaura cifrada en SQLite, y con una guía en PostgreSQL. Los permisos y el aislamiento entre organizaciones se deciden en el servidor. El propietario da de alta, suspende y da de baja a personas y reparte roles desde la consola. Cada persona gestiona su nombre, su contraseña y sus sesiones. La auditoría se consulta en la consola y por una API de solo lectura. **E2 está completa.** Una aplicación registrada puede usar KronIAM como inicio de sesión con OpenID Connect, código y PKCE, y la persona da y retira su permiso. La aplicación recibe sus roles, renueva y revoca tokens, valida los de su API por introspección y cierra la sesión de KronIAM al salir. Se registra desde la consola, con sus clientes web, frontend o API y sus roles, o desde la terminal con un manifiesto repetible. Otros contenedores la alcanzan por una dirección interna sin cambiar el issuer. Hay cuatro ejemplos de integración probados sobre la imagen (Django, FastAPI, frontend y Node) y un Compose de producción con TLS. La plataforma crea y suspende organizaciones, y cada una tiene administradores y grupos propios que no ven las demás.
 - Referencias: retiradas del árbol; siguen en el commit `9443bb1`.
-- Siguiente: **bloque 14** (T3-08, T3-09 y T3-14, ejemplos y dos arquitecturas). Está en el [roadmap](13-roadmap.md#bloques-hasta-la-versión-10). Del primer hito solo falta la [prueba con personas](13-roadmap.md#t1-16--prueba-con-personas-1-punto).
+- Siguiente: **bloque 15** (T3-11, la suite de conformidad OIDC). Descargarla y construirla necesita la autorización del propietario. Está en el [roadmap](13-roadmap.md#bloques-hasta-la-versión-10). Del primer hito solo falta la [prueba con personas](13-roadmap.md#t1-16--prueba-con-personas-1-punto).
+- Hechos en un paquete: los bloques 14 y 16, y el Compose con TLS de T3-11. Versión del paquete: `0.3.0.dev2`, construida en local y sin publicar.
 - Planificada, sin código: la [evolución visual](19-evolucion-visual.md) (E9), en los bloques 22 a 24. El primero va tras `0.3.0`.
 - `0.3.0.dev1`, publicada el 2026-12-21 desde el commit `82409c6`, cierra los bloques 11 a 13 ([versiones](13-roadmap.md#versiones-de-la-imagen)). Frente a `0.1.0.dev1` (commit `df85c31`), añade Personas, la cuenta personal, la auditoría, la API y el inicio de sesión OIDC para otras aplicaciones, con su registro desde la consola y la terminal y la dirección interna.
 
@@ -20,7 +21,7 @@
 ## Cómo retomar
 
 1. Leer [AGENTS.md](../AGENTS.md) y este archivo.
-2. Tomar el primer bloque pendiente del [roadmap](13-roadmap.md). **Uno solo.**
+2. Tomar el primer bloque pendiente del [roadmap](13-roadmap.md). **Uno solo**, salvo que el propietario pida un paquete de bloques independientes.
 3. Leer sus fichas y los documentos que enlaza.
 4. Confirmar versiones de dependencias: los datos de este plan son del 2026-12-20.
 5. Implementar con pruebas, en ambos motores cuando afecte a datos.
@@ -33,7 +34,7 @@
 |---|---|
 | **Hechos** | Lo que figura en [Hecho](#hecho), con su prueba |
 | **Hipótesis** | Objetivo de tiempo M4; TOTP cifrado en allauth; compatibilidad real con Agnara |
-| **Decisiones** | [ADR-01 a ADR-19](06-decisiones.md) |
+| **Decisiones** | [ADR-01 a ADR-21](06-decisiones.md) |
 
 ## No verificado
 
@@ -41,8 +42,11 @@
 - La interfaz con un lector de pantalla y en Firefox o Safari.
 - Productos comparados: solo documentación, sin instalarlos.
 - Uso real de la clave de Identity Bridge.
-- El proveedor con una biblioteca OIDC de terceros (T3-08) y con la suite de conformidad (T3-11).
-- La salida desde la aplicación en un navegador real: se prueba con el cliente de Django, no en Chrome. Y pedida con `POST`: hoy solo se admite `GET`; la suite de conformidad (T3-11) dirá si hace falta.
+- El proveedor con la suite de conformidad (T3-11).
+- Los cambios de la CI de este paquete: el almacén de containerd en los equipos de GitHub, el trabajo `arm64` ya obligatorio y los artefactos de imagen. No se han ejecutado todavía.
+- `publish_image.py` contra un registro real: solo se ha probado con las órdenes simuladas.
+- M5 con una persona que siga la guía de integración. El recorrido automático tarda entre 11 y 15 s.
+- La salida pedida con `POST`: hoy solo se admite `GET`; la suite de conformidad (T3-11) dirá si hace falta. La salida desde la aplicación ya se prueba en Chrome, con el ejemplo de Django.
 
 ## Decisiones del propietario
 
@@ -74,3 +78,7 @@ Las pruebas se ejecutan en Windows con SQLite y PostgreSQL 18.3. La CI añade Li
 | T3-02, T3-03, T3-04 | Aplicaciones con retornos exactos y secreto con hash; código con PKCE y consentimiento, en Chrome solo con teclado y sin infringir la CSP; de cuatro canjes simultáneos vale uno; la clave de firma rota con el servidor en marcha y los ID Token vigentes siguen valiendo ([test_oidc.py](../tests/test_oidc.py), [test_applications.py](../tests/test_applications.py)) | `b024c41` | Pendiente |
 | T3-05, T3-06, T3-10 | Roles de aplicación por organización, con caducidad y sin dar poder en KronIAM; audiencia limitada a la propia aplicación; renovación con rotación, en la que reutilizar revoca la familia y de cuatro simultáneas vale una; repetir un código revoca lo emitido; revocación e introspección según el contrato, a unos 15 ms; suspender revoca y reactivar no devuelve; salida que siempre pregunta y solo vuelve a un retorno registrado ([test_tokens.py](../tests/test_tokens.py)) | `23b3967` | Pendiente |
 | T3-07, T3-12, T3-13 | Aplicaciones en la consola: registro de clientes web, frontend o API, issuer, descubrimiento y retornos con copia, secreto visible una vez tras la contraseña reciente, roles y concesiones con caducidad ([test_console_applications.py](../tests/test_console_applications.py), recorrido con teclado en [test_browser.py](../tests/test_browser.py)). `register-application` aplica un manifiesto TOML sin secretos, repetible, que dice qué cambió y solo retira con `--prune`; secreto leído de archivo o escrito una vez con permisos 600; auditado con `actor=cli` ([test_manifest.py](../tests/test_manifest.py)). `create-owner` sale con 3 si ya está inicializada, o 0 con `--exists-ok`. `KRONIAM_INTERNAL_URL`: por ella solo responden los extremos entre servidores, con el mismo issuer, y lo demás da 400 ([test_internal.py](../tests/test_internal.py)). Probado en SQLite, PostgreSQL 18 y sobre la imagen `0.3.0.dev1` local, con redes Docker separadas para navegadores y servidores ([test_image.py](../tests/test_image.py)) | Este | Pendiente |
+| T3-08, T3-09 | Cuatro ejemplos en [examples/](../examples), seguidos en Chrome contra la imagen ([test_examples.py](../tests/test_examples.py)): Django con Authlib dentro y fuera de un contenedor, este solo por la dirección interna; FastAPI por introspección, donde el token de una aplicación es inactivo en la API de otra; un frontend que canjea su código desde otro origen; Node con openid-client. CORS en `token` y `revoke` solo para el origen de un retorno de un frontend, también en los errores ([ADR-20](06-decisiones.md#adr-20), [test_tokens.py](../tests/test_tokens.py)). M5 automático, de la consola al nombre: entre 11 y 15 s. [Guía](guias/integrar.md) | Este | Pendiente |
+| T3-14 | [publish_image.py](../deploy/publish_image.py) publica el índice `amd64` y `arm64` con lo que probó la CI del commit, cada imagen con su SBOM adjunto, y solo tras escribir la etiqueta; sin terminal o con el árbol cambiado, no publica ([test_publish.py](../tests/test_publish.py), con las órdenes simuladas). Metadatos OCI de versión, commit y fecha; sin licencia hasta P-01. La CI guarda la imagen probada de cada arquitectura y `arm64` pasa a ser obligatoria | Este | Pendiente |
+| T3-11, en parte | [Compose de producción](../deploy/production/compose.yaml) con PostgreSQL, KronIAM de solo lectura y sin puertos, y Caddy con TLS: certificado válido para el dominio, HTTP a HTTPS, cookies `Secure` y perfil de producción ([test_production.py](../tests/test_production.py)). [Guía](guias/produccion.md). Falta la suite de conformidad | Este | Pendiente |
+| T5-01, T5-03, T5-04 | Organizaciones: crearlas no mueve filas; suspenderlas corta en el acto roles, aplicaciones y tokens. Grupos con roles de organización y de aplicación: salir del grupo los retira en la petición siguiente. Administrador de organización sin acceso a la plataforma ni a otra organización; el último propietario, directo o por un grupo, está protegido. Consola con selector y solo los apartados permitidos ([test_organizations.py](../tests/test_organizations.py), [ADR-21](06-decisiones.md#adr-21), [guía](guias/organizaciones.md)) | Este | Pendiente |

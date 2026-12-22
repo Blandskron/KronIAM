@@ -114,7 +114,8 @@ erDiagram
 | **Consent** | Único por (usuario, cliente): alcances y fecha. Retirarlo borra la fila y lo emitido; la auditoría lo conserva | E3 |
 | **ExternalIdentity** | Única por (emisor, `sub` externo). El correo es informativo, nunca clave | E4 |
 | **CapabilityConfig** | Capacidad, ámbito, revisión, datos y secretos cifrados | E4 |
-| **Group** | Pertenece a una organización. No concede nada por sí mismo: recibe roles | E5 |
+| **Group**, **GroupMember**, **GroupRole** | Pertenece a una organización, con nombre único en ella. No concede nada por sí mismo: sus miembros, que deben serlo de la organización, reciben sus roles de organización. Nunca de plataforma ([ADR-21](06-decisiones.md#adr-21), [groups.py](../authorization/groups.py)) | E5 |
+| **ApplicationRoleGroupAssignment** | Rol de aplicación concedido a un grupo: lo tienen sus miembros mientras sigan en él | E5 |
 | **ServiceAccount** | Identidad no humana con organización y responsable | E6 |
 | **AgentIdentity** | Como la anterior, más responsable humano obligatorio, propósito, caducidad y suspensión inmediata | E6 |
 | **Credential** | Secreto de cliente, clave de API o clave pública. Solo hash o parte pública | E6 |
@@ -145,7 +146,8 @@ Es una equivalencia **conceptual**. No se fusionan tablas ni bases, y no hay mig
 - Los cambios de personas y roles van de uno en uno, y se deshace el que deje la instancia sin propietario activo.
 - `platform.owner` **no** obtiene acceso automático a los datos de las aplicaciones.
 - La consola usa roles, no `is_superuser`. Ese indicador solo abre Django Admin y se da al propietario inicial.
-- Denegación por defecto. La única decisión es `is_allowed` ([services.py](../authorization/services.py)): exige persona activa y asignación sin caducar. Un rol de organización exige además membresía activa y organización activa.
+- Denegación por defecto. La única decisión es `is_allowed` ([services.py](../authorization/services.py)): exige persona activa y asignación sin caducar. Un rol de organización exige además membresía activa y organización activa, y vale igual si llega por un grupo.
+- Una organización no se queda sin propietario: no se retira, saca ni suspende al último `org.owner`, directo o por un grupo ([people.py](../authorization/people.py)).
 
 ### Roles del sistema
 
@@ -160,6 +162,8 @@ Es una equivalencia **conceptual**. No se fusionan tablas ni bases, y no hay mig
 | `kroniam:roles:assign` | Sí | — | Sí | — |
 | `kroniam:applications:read` | Sí | Sí | Sí | Sí |
 | `kroniam:applications:manage` | Sí | — | Sí | Sí |
+| `kroniam:organizations:read` | Sí | Sí | — | — |
+| `kroniam:organizations:manage` | Sí | — | — | — |
 
 - *Users* son las cuentas de la instancia; *members*, la pertenencia a una organización. Suspender una cuenta afecta a todas sus organizaciones, así que no lo puede hacer quien administra una.
 - Una aplicación la administra quien tiene el permiso en su organización dueña. Darla a otra lo exige en las dos.
@@ -169,13 +173,13 @@ Es una equivalencia **conceptual**. No se fusionan tablas ni bases, y no hay mig
 
 ### Multitenencia sin migración destructiva
 
-Toda entidad propia de una organización lleva su clave **no nula** desde que se crea y apunta a la organización por defecto. Activar varias organizaciones en 0.4 solo muestra la interfaz y permite crear más: no reescribe filas.
+Toda entidad propia de una organización lleva su clave **no nula** desde que se crea y apunta a la organización por defecto. Crear más organizaciones no reescribe filas: la nueva nace vacía (T5-01, comprobado contando las sentencias `UPDATE`).
 
 El aislamiento se aplica en tres sitios:
 
 1. **Consultas.** Todo modelo con organización usa `OrganizationManager` ([models.py](../organizations/models.py)): `in_organization(…)` es la forma normal, y consultar sin decir el alcance falla siempre, también en producción. Los archivos que cruzan organizaciones se declaran, con su motivo, en [test_isolation.py](../tests/test_isolation.py).
 2. **Servicio.** `is_allowed` recibe la organización.
-3. **Pruebas.** Cada endpoint que reciba una organización se prueba con otra; el primero llega con E5.
+3. **Pruebas.** Cada endpoint que recibe una organización se prueba con otra ([test_organizations.py](../tests/test_organizations.py)); la batería completa es T5-06.
 
 **Límite:** una consulta que parte de otro modelo, como `User.objects.filter(memberships__…)`, no pasa por ese gestor y depende de la revisión.
 

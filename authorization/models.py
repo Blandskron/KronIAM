@@ -93,3 +93,87 @@ class RoleAssignment(models.Model):
     def save(self, *args: Any, **kwargs: Any) -> None:
         self.scope = self.role.scope
         super().save(*args, **kwargs)
+
+
+class Group(models.Model):
+    """Personas de una organización que reciben los mismos roles.
+
+    Salir del grupo retira lo que daba en ese momento: nada se copia a la persona.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(Organization, on_delete=models.PROTECT, related_name="groups")
+    name = models.CharField("nombre", max_length=150)
+    created_at = models.DateTimeField("creado", auto_now_add=True)
+
+    objects: ClassVar[OrganizationManager[Self]] = OrganizationManager()
+
+    class Meta:
+        verbose_name = "grupo"
+        verbose_name_plural = "grupos"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(fields=["organization", "name"], name="group_unique_name"),
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class GroupMember(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    group = models.ForeignKey(Group, on_delete=models.CASCADE, related_name="members")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="group_memberships"
+    )
+    # Copia de la del grupo, para consultar con ``in_organization``.
+    organization = models.ForeignKey(
+        Organization, on_delete=models.PROTECT, related_name="group_members", editable=False
+    )
+    created_at = models.DateTimeField("creado", auto_now_add=True)
+
+    objects: ClassVar[OrganizationManager[Self]] = OrganizationManager()
+
+    class Meta:
+        verbose_name = "miembro de grupo"
+        verbose_name_plural = "miembros de grupo"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(fields=["group", "user"], name="group_member_unique"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user_id} en {self.group_id}"
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        self.organization_id = self.group.organization_id
+        super().save(*args, **kwargs)
+
+
+class GroupRole(models.Model):
+    """Rol de organización concedido a todo el grupo."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    group = models.ForeignKey(Group, on_delete=models.CASCADE, related_name="roles")
+    role = models.ForeignKey(Role, on_delete=models.PROTECT, related_name="group_grants")
+    organization = models.ForeignKey(
+        Organization, on_delete=models.PROTECT, related_name="group_roles", editable=False
+    )
+    granted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="granted_group_roles"
+    )
+    created_at = models.DateTimeField("creado", auto_now_add=True)
+
+    objects: ClassVar[OrganizationManager[Self]] = OrganizationManager()
+
+    class Meta:
+        verbose_name = "rol de grupo"
+        verbose_name_plural = "roles de grupo"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(fields=["group", "role"], name="group_role_unique"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.role_id} para {self.group_id}"
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        self.organization_id = self.group.organization_id
+        super().save(*args, **kwargs)

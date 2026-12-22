@@ -1,0 +1,73 @@
+{% extends "console/base.html" %}
+{% block title %}{{ organization.name }}{% endblock %}
+{% block content %}
+<h1 class="app-wrap">{{ organization.name }}</h1>
+<table class="k-table app-wrap" aria-label="Datos de la organización">
+  <tbody>
+    <tr><th scope="row">Identificador</th><td>{{ organization.slug }}</td></tr>
+    <tr><th scope="row">Estado</th><td>{{ organization.get_status_display }}{% if organization.status == "suspended" %}: sus miembros no reciben nada de ella{% endif %}</td></tr>
+  </tbody>
+</table>
+
+<section class="k-card k-stack" aria-labelledby="members-title">
+  <h2 id="members-title">Miembros</h2>
+  {% for membership in members %}
+  <div class="k-row">
+    <span class="app-wrap">{{ membership.user.email }} · {{ membership.get_status_display }}</span>
+    {% if can_manage %}
+    <form method="post" action="{% url 'organization-member-status' organization.pk membership.user_id %}">{% csrf_token %}
+      {% if membership.status == "active" %}<button class="k-button" data-variant="secondary" name="active" value="0" aria-label="Suspender a {{ membership.user.email }}">Suspender</button>{% elif membership.status == "suspended" %}<button class="k-button" data-variant="secondary" name="active" value="1" aria-label="Reactivar a {{ membership.user.email }}">Reactivar</button>{% endif %}
+    </form>
+    <form method="post" action="{% url 'organization-member-remove' organization.pk membership.user_id %}">{% csrf_token %}<button class="k-button" data-variant="secondary" aria-label="Sacar a {{ membership.user.email }}">Sacar</button></form>
+    {% endif %}
+  </div>
+  {% empty %}<p>Nadie todavía.</p>{% endfor %}
+  {% if can_manage %}<p><a class="k-button" href="{% url 'organization-member-new' organization.pk %}">Añadir miembro</a></p>{% endif %}
+</section>
+
+<section class="k-card k-stack" aria-labelledby="roles-title">
+  <h2 id="roles-title">Roles en la organización</h2>
+  {% for assignment in roles %}
+  <form class="k-row" method="post" action="{% url 'organization-role-revoke' organization.pk assignment.user_id assignment.pk %}">
+    {% csrf_token %}
+    <span class="app-wrap">{{ assignment.user.email }} · {{ assignment.role.name }}</span>
+    {% if can_assign %}<button class="k-button" data-variant="secondary" aria-label="Retirar {{ assignment.role.name }} a {{ assignment.user.email }}">Retirar</button>{% endif %}
+  </form>
+  {% empty %}<p>Ninguno.</p>{% endfor %}
+  {% if role_form %}
+  <form class="k-stack" method="post" action="{% url 'organization-roles' organization.pk %}" novalidate>
+    {% csrf_token %}
+    {{ role_form }}
+    <button class="k-button" data-variant="secondary">Conceder rol</button>
+  </form>
+  {% endif %}
+</section>
+
+<section class="k-card k-stack" aria-labelledby="groups-title">
+  <h2 id="groups-title">Grupos</h2>
+  <p class="app-muted">Quien está en un grupo tiene sus roles mientras siga en él.</p>
+  {% if groups %}<ul>{% for group in groups %}<li><a href="{% url 'group' organization.pk group.pk %}">{{ group.name }}</a></li>{% endfor %}</ul>{% else %}<p>Ninguno.</p>{% endif %}
+  {% if can_manage %}
+  <form class="k-stack" method="post" action="{% url 'groups-new' organization.pk %}" novalidate>
+    {% csrf_token %}
+    {{ group_form }}
+    <button class="k-button" data-variant="secondary">Crear grupo</button>
+  </form>
+  {% endif %}
+</section>
+
+{% if can_suspend %}
+<section class="k-card k-stack" aria-labelledby="status-title">
+  <h2 id="status-title">Estado</h2>
+  <form method="post" action="{% url 'organization-status' organization.pk %}">
+    {% csrf_token %}
+    {% if organization.status == "active" %}
+    <p>Al suspenderla, sus miembros pierden en el acto los roles y las aplicaciones que les da. Se conserva todo lo demás.</p>
+    <button class="k-button" data-variant="secondary" name="active" value="0">Suspender organización</button>
+    {% else %}
+    <button class="k-button" data-variant="secondary" name="active" value="1">Reactivar organización</button>
+    {% endif %}
+  </form>
+</section>
+{% endif %}
+{% endblock %}

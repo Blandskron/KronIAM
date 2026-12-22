@@ -28,6 +28,7 @@ CROSSING = {
     "applications/manifest.py": "el código de una aplicación es único en toda la instancia",
     "authorization/services.py": "la decisión mira a la vez la plataforma y la organización",
     "authorization/people.py": "solo quien administra la plataforma ve o cambia todos los roles",
+    "authorization/organizations.py": "las organizaciones de una persona son de varias a la vez",
     "console/admin.py": "Django Admin diagnostica toda la instancia, solo para propietarios",
     "organizations/models.py": "lo define",
 }

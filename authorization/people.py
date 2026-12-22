@@ -19,10 +19,11 @@ from accounts.services import issue_password_link
 from accounts.sessions import close_sessions
 from audit.services import Actor, record
 from authorization.catalog import PLATFORM_OWNER, SYSTEM_ROLES, Permission, SystemRole
-from authorization.models import Role, RoleAssignment, Scope
+from authorization.models import GroupMember, GroupRole, Role, RoleAssignment, Scope
 from authorization.services import has_active_owner, is_allowed, require, system_role
 from organizations.models import Membership, Organization
 
+ORGANIZATION_OWNER = "org.owner"
 # Lo entrega una persona a otra, así que dura más que el de «kroniam recover».
 LINK_LIFETIME = timedelta(hours=48)
 
@@ -58,6 +59,10 @@ class NotAssignedError(PeopleError):
     message = "Ya no tiene ese rol."
 
 
+class LastOrganizationOwnerError(PeopleError):
+    message = "Es el último propietario activo de la organización. Nombra antes a otro."
+
+
 class NotMemberError(PeopleError):
     message = "No es miembro activo de la organización."
 
@@ -90,7 +95,7 @@ def assignable_roles(actor: User, organization: Organization) -> list[SystemRole
     return [
         role
         for role in SYSTEM_ROLES.values()
-        if _can_delegate(actor, role, organization if role.scope == Scope.ORGANIZATION else None)
+        if can_delegate(actor, role, organization if role.scope == Scope.ORGANIZATION else None)
     ]
 
 
@@ -179,7 +184,7 @@ def assign_role(
     if (role.scope == Scope.ORGANIZATION) != (organization is not None):
         raise ValueError("Solo los roles de organización llevan organización.")
     with _changing(actor, Permission.ROLES_ASSIGN, organization):
-        if not _can_delegate(actor, role, organization):
+        if not can_delegate(actor, role, organization):
             raise PermissionDenied
         user = _current(person, Status.INVITED, Status.ACTIVE, Status.SUSPENDED)
         if organization and not (
@@ -212,14 +217,49 @@ def revoke_role(actor: User, person: User, assignment_id: UUID) -> None:
     if assignment is None:
         raise NotAssignedError
     code, organization = assignment.role.code, assignment.organization
-    with _changing(actor, Permission.ROLES_ASSIGN, organization):
+    with _changing(actor, Permission.ROLES_ASSIGN, organization), keeping_owner(organization):
         role = SYSTEM_ROLES.get(code)
-        if role and not _can_delegate(actor, role, organization):
+        if role and not can_delegate(actor, role, organization):
             raise PermissionDenied
         deleted, _ = RoleAssignment.objects.across_organizations().filter(pk=assignment.pk).delete()
         if not deleted:
             raise NotAssignedError
         _record_role("role.revoked", actor, person.pk, code, organization)
+
+
+# Propietario de una organización
+
+
+@contextmanager
+def keeping_owner(organization: Organization | None) -> Iterator[None]:
+    """Dentro de una transacción: una organización con propietario no se queda sin él."""
+    if organization is None:
+        yield
+        return
+    Organization.objects.select_for_update().get(pk=organization.pk)
+    had = has_owner(organization)
+    yield
+    if had and not has_owner(organization):
+        raise LastOrganizationOwnerError
+
+
+def has_owner(organization: Organization) -> bool:
+    """Si alguien activo es propietario de la organización, directamente o por un grupo."""
+    active = Membership.objects.in_organization(organization).filter(
+        status=Membership.Status.ACTIVE, user__status=User.Status.ACTIVE
+    )
+    direct = RoleAssignment.objects.in_organization(organization).filter(
+        Q(expires_at=None) | Q(expires_at__gt=timezone.now()),
+        role__code=ORGANIZATION_OWNER,
+        user__in=active.values("user"),
+    )
+    by_group = GroupMember.objects.in_organization(organization).filter(
+        user__in=active.values("user"),
+        group__in=GroupRole.objects.in_organization(organization)
+        .filter(role__code=ORGANIZATION_OWNER)
+        .values("group"),
+    )
+    return direct.exists() or by_group.exists()
 
 
 # Reglas comunes
@@ -242,7 +282,7 @@ def _changing(
             raise LastOwnerError
 
 
-def _can_delegate(actor: User, role: SystemRole, organization: Organization | None) -> bool:
+def can_delegate(actor: User, role: SystemRole, organization: Organization | None) -> bool:
     needed = role.permissions | {Permission.ROLES_ASSIGN}
     return all(is_allowed(actor, permission, organization) for permission in needed)
 

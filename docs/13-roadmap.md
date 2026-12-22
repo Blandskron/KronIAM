@@ -23,8 +23,8 @@ flowchart LR
 | E0 | Leer y ejecutar este plan | — | hecho |
 | E1 | Instalar, crear el administrador, entrar, reiniciar y restaurar | 0.1 | 1 pendiente de 77 |
 | E2 | Gestionar personas y roles que se aplican en el servidor | 0.2 | hecho |
-| E3 | Usar KronIAM como inicio de sesión de otra aplicación | 0.3 | 21 |
-| E5, primera parte | Separar organizaciones, delegar su administración y consultar sus miembros | 0.4 | 26 |
+| E3 | Usar KronIAM como inicio de sesión de otra aplicación | 0.3 | 5 |
+| E5, primera parte | Separar organizaciones, delegar su administración y consultar sus miembros | 0.4 | 13 |
 | E4 | Activar correo, Google y MFA desde la consola | 0.5 → 1.0 | 71 |
 | E5, segunda parte | Invitar y fijar políticas por organización | 1.1 | 10 |
 | E6 | Dar identidad a servicios y agentes, y proteger un servidor MCP | 1.2 | 43 |
@@ -38,15 +38,15 @@ E9 no va al final: se reparte entre las demás ([bloques 22 a 24](#bloques-hasta
 
 ## Bloques hasta la versión 1.0
 
-Se trabaja por bloques desde el 2026-12-20. Las 31 tareas pendientes (147 puntos) caben en 12 bloques, **en el orden de la tabla** y sin romper dependencias; el número solo identifica al bloque. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
+Se trabaja por bloques desde el 2026-12-20. Las 25 tareas pendientes (118 puntos) caben en 10 bloques, **en el orden de la tabla** y sin romper dependencias; el número solo identifica al bloque. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
+
+Desde el 2026-12-21, a petición del propietario, varios bloques sin dependencias entre sí pueden ir en un mismo **paquete**: se revisa el código junto y las suites completas se ejecutan una vez, al final del paquete. Los bloques 14 y 16 fueron el primero; el 16 se adelantó al 22, que no depende de él.
 
 | Bloque | Etapa | Entrega | Tareas | Puntos | Versión al cerrarlo |
 |---|---|---|---|---|---|
 | 5 | E1 | Prueba con personas; la organiza el propietario y no bloquea lo demás | T1-16 | 1 | — |
-| 14 | E3 | Ejemplos y dos arquitecturas | T3-08, T3-09, T3-14 | 13 | — |
-| 15 | E3 | Conformidad OIDC | T3-11 | 8 | `0.3.0` |
+| 15 | E3 | Conformidad OIDC | T3-11 | 5 | `0.3.0` |
 | 22 | E9 | Identidad y piezas de interfaz | T9-01, T9-02 | 8 | — |
-| 16 | E5 | Varias organizaciones | T5-01, T5-03, T5-04 | 13 | — |
 | 17 | E5 | Organización en el token, directorio y aislamiento | T5-06, T5-07, T5-08 | 13 | `0.4.0` |
 | 23 | E9 | Tema único y pantallas | T9-03, T9-04, T9-05 | 15 | — |
 | 18 | E4 | Capacidades, correo y registro | T4-02, T4-03, T4-04, T4-13 | 21 | — |
@@ -60,7 +60,7 @@ Se trabaja por bloques desde el 2026-12-20. Las 31 tareas pendientes (147 puntos
 | Versión | Bloques | Qué puede hacer el consumidor |
 |---|---|---|
 | `0.3.0.dev1`, publicada | 11 a 13 | Empezar a integrar: inicio de sesión, tokens, roles, registro por terminal y red interna |
-| `0.3.0` | 14 y 15 | Integrar con ejemplos y conformidad publicada, en `amd64` y `arm64` |
+| `0.3.0` | 14 y 15 | Integrar con ejemplos y conformidad publicada, en `amd64` y `arm64`. Con 16 ya hecho, también varias organizaciones y grupos |
 | `0.4.0` | 22, 16 y 17 | Varias organizaciones, organización activa en el token y directorio de miembros |
 | `0.5.0` | 23, 18 y 19 | Correo, recuperación, registro opcional, Google e importación de cuentas |
 | `0.6.0` | 20 y 21 | MFA, passkeys, otros proveedores, exportación y paso a PostgreSQL |
@@ -91,17 +91,14 @@ Hecha salvo T1-16, que organiza el propietario y no es código. Lo demás de E1 
 - **Objetivo observable:** una aplicación Django ajena inicia sesión con KronIAM usando una biblioteca estándar, recibe sus roles y pierde el acceso al suspender al usuario.
 - **Excluye:** registro dinámico, access token JWT, proveedores externos.
 - **Depende de:** E2.
-- **Riesgos:** que una biblioteca OIDC de terceros rechace el descubrimiento leído por la dirección interna (T3-08, [ADR-16](06-decisiones.md#adr-16)).
+- **Riesgo resuelto:** Authlib rechaza el descubrimiento leído por la dirección interna salvo que se le dé el issuer; con él, funciona ([ADR-16](06-decisiones.md#adr-16)).
 - **Documentación:** protocolo, producción y cuatro quickstarts.
 
-T3-01 a T3-07, T3-10, T3-12 y T3-13 están hechas; la evidencia, en [ESTADO](ESTADO.md#hecho).
+Solo queda T3-11; las demás están hechas y su evidencia está en [ESTADO](ESTADO.md#hecho).
 
 | ID | Tarea y resultado | Depende | Componentes | Criterios de aceptación | Est. |
 |---|---|---|---|---|---|
-| T3-08 | Quickstart Django, red local y medición M5 | — | ejemplos | Funciona con la aplicación en contenedor y fuera de él; biblioteca OIDC de terceros; tiempo registrado. Dos APIs con su `resource`: el token de una es inactivo en la otra, comprobado sobre la imagen | 5 |
-| T3-09 | Quickstarts FastAPI, frontend y uno que no sea Python | T3-08 | ejemplos | Cada uno corre en CI contra la imagen; el del navegador canjea su código en `/oauth/token` desde otro origen (CORS), que hoy no se permite | 5 |
-| T3-11 | Suite de conformidad OIDC y guía de producción | T3-09, T3-14 | oidc, operación | Resultado publicado íntegro, con fallos si los hay; Compose con TLS probado. **Pasarla no es estar certificado** | 8 |
-| T3-14 | Publicar `amd64` y `arm64` bajo una etiqueta | — | operación | Un índice con las dos imágenes que probó la CI, cada una con su SBOM; metadatos OCI; la etiqueta de licencia espera a P-01. El script no publica sin confirmación | 3 |
+| T3-11 | Suite de conformidad OIDC | — | oidc | Resultado publicado íntegro, con fallos si los hay. **Pasarla no es estar certificado.** La guía de producción y el Compose con TLS ya están hechos | 5 |
 
 ## E4. Capacidades progresivas y versión 1.0
 
@@ -126,7 +123,7 @@ T3-01 a T3-07, T3-10, T3-12 y T3-13 están hechas; la evidencia, en [ESTADO](EST
 | T4-11 | Prevención de bloqueo y `restore-local` | T4-05, T4-06 | capabilities | Se rechaza todo cambio que deje sin acceso al último propietario | 3 |
 | T4-12 | Código por correo | T4-04 | accounts | Límite de envíos; no se presenta como segundo factor si el correo permite recuperar la contraseña | 3 |
 | T4-13 | Registro abierto opcional | T4-04 | accounts, capabilities | Apagado por defecto; exige correo verificado; respuesta idéntica exista o no la cuenta; límite de altas; nunca concede roles de plataforma ni de administración | 5 |
-| T4-14 | Importar identidades desde la terminal | T4-01, T4-04, T4-06, T5-01 | accounts, organizations, installation | `kroniam import-users` con un JSONL neutro: personas, organizaciones, membresías y vínculos (emisor, `sub`). Ensayo sin escribir; todo o nada; repetible; informa de cada conflicto y el resultado de cada registro; devuelve la correspondencia de identificadores. Rechaza contraseñas y secretos. Las personas entran pendientes o suspendidas y se activan con un enlace; un correo ya existente es un conflicto, nunca una vinculación; no da de baja a quien falte salvo que se pida | 8 |
+| T4-14 | Importar identidades desde la terminal | T4-01, T4-04, T4-06 | accounts, organizations, installation | `kroniam import-users` con un JSONL neutro: personas, organizaciones, membresías y vínculos (emisor, `sub`). Ensayo sin escribir; todo o nada; repetible; informa de cada conflicto y el resultado de cada registro; devuelve la correspondencia de identificadores. Rechaza contraseñas y secretos. Las personas entran pendientes o suspendidas y se activan con un enlace; un correo ya existente es un conflicto, nunca una vinculación; no da de baja a quien falte salvo que se pida | 8 |
 
 **Para llamar 1.0:** E1-E4, E9 y la primera parte de E5 cerradas, conformidad OIDC publicada, actualización 0.3 → 1.0 probada con datos, licencia y `SECURITY.md`, y estado de la revisión externa declarado.
 
@@ -134,19 +131,18 @@ T3-01 a T3-07, T3-10, T3-12 y T3-13 están hechas; la evidencia, en [ESTADO](EST
 
 - **Objetivo observable:** dos organizaciones con administradores propios que no ven nada la una de la otra.
 - **Depende de:** E3. Las invitaciones (T5-02) y las políticas (T5-05) esperan a E4 y salen en 1.1; el resto va antes, en 0.4.
-- **Riesgo:** cruce de datos; toda la suite se ejecuta con dos organizaciones.
+- **Riesgo:** cruce de datos; toda la suite se ejecuta con dos organizaciones (T5-06).
 - **Documentación:** modelo multiorganización y guía SaaS.
+
+T5-01, T5-03 y T5-04 están hechas; la evidencia, en [ESTADO](ESTADO.md#hecho).
 
 | ID | Tarea y resultado | Depende | Criterios de aceptación | Est. |
 |---|---|---|---|---|
-| T5-01 | Crear y suspender organizaciones; selector | — | Activarlo no migra filas; suspender corta el acceso | 5 |
-| T5-02 | Invitaciones | T5-01, T4-03 | Hash, caducidad, un uso, correo coincidente; pasa la batería de T5-06 | 5 |
-| T5-03 | Grupos con roles | T5-01 | Salir del grupo retira el permiso al momento | 3 |
-| T5-04 | Administrador de organización | T5-01 | No alcanza plataforma ni otra organización; último propietario protegido | 5 |
-| T5-05 | Políticas por organización | T5-04, T4-05 | Solo restringen; nunca relajan la instancia | 5 |
-| T5-06 | Batería completa de aislamiento | T5-03, T5-04, T5-07, T5-08 | Cada endpoint, vista y token probado entre dos organizaciones | 5 |
-| T5-07 | Organización en tokens | T5-01 | Solo la elegida en ese acceso, entre las que tienen habilitada la aplicación; suspenderla o salir de ella inactiva el token | 3 |
-| T5-08 | Directorio de miembros para aplicaciones | T5-01 | `GET /api/v1/organizations/{id}/members/` con `client_credentials` y audiencia de KronIAM; exige `kroniam:members:read` concedido a la aplicación y que la organización la tenga habilitada; otra organización, 404; devuelve `sub`, nombre, correo y estado, paginado | 5 |
+| T5-02 | Invitaciones | T4-03 | Hash, caducidad, un uso, correo coincidente; pasa la batería de T5-06 | 5 |
+| T5-05 | Políticas por organización | T4-05 | Solo restringen; nunca relajan la instancia | 5 |
+| T5-06 | Batería completa de aislamiento | T5-07, T5-08 | Cada endpoint, vista y token probado entre dos organizaciones | 5 |
+| T5-07 | Organización en tokens | — | Solo la elegida en ese acceso, entre las que tienen habilitada la aplicación; suspenderla o salir de ella inactiva el token | 3 |
+| T5-08 | Directorio de miembros para aplicaciones | — | `GET /api/v1/organizations/{id}/members/` con `client_credentials` y audiencia de KronIAM; exige `kroniam:members:read` concedido a la aplicación y que la organización la tenga habilitada; otra organización, 404; devuelve `sub`, nombre, correo y estado, paginado | 5 |
 
 ## E6. Servicios, agentes y MCP
 
@@ -192,11 +188,11 @@ T3-01 a T3-07, T3-10, T3-12 y T3-13 están hechas; la evidencia, en [ESTADO](EST
 | T8-01 | Prueba de carga y límites publicados | T3-11 | Método y equipo descritos; decide sobre ADR-11 | 5 |
 | T8-02 | Varias réplicas | T8-01 | Sesiones, límites y claves coherentes; actualización sin corte | 8 |
 | T8-04 | SSO OIDC por organización con dominio verificado | T5-05, T4-07 | Un proveedor no puede afirmar correos de otro dominio | 8 |
-| T8-05 | SCIM | T5-04 | Alta y baja con dos proveedores; freno ante bajas masivas | 8 |
+| T8-05 | SCIM | — | Alta y baja con dos proveedores; freno ante bajas masivas | 8 |
 | T8-06 | SAML como cliente | T8-04 | Primero, evaluación de biblioteca mantenida y tamaño de imagen | 8 |
-| T8-07 | Webhooks firmados | T5-04 | Reintentos, firma, protección SSRF y de repetición | 8 |
+| T8-07 | Webhooks firmados | — | Reintentos, firma, protección SSRF y de repetición | 8 |
 | T8-08 | Métricas y trazas | T8-01 | Sin datos personales; acceso protegido | 3 |
-| T8-09 | Decisión por relación con motor externo | T5-03 | Interfaz probada con OpenFGA o Cerbos; si falla, deniega | 8 |
+| T8-09 | Decisión por relación con motor externo | — | Interfaz probada con OpenFGA o Cerbos; si falla, deniega | 8 |
 | T8-10 | Preparar revisión externa de seguridad | T3-11 | Alcance, modelo de amenazas e informe público de resultados | 5 |
 | T8-11 | Facebook, enlace mágico y API de correo | T4-12, T4-07 | Una guía y una prueba por capacidad | 5 |
 | T8-12 | Pasar a Django 6.2 LTS | T3-11 | Suite completa y actualización con datos; **antes de abril de 2028**, aunque el resto de E8 espere | 8 |

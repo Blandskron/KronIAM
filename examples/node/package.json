@@ -1,0 +1,16 @@
+{
+  "name": "kroniam-ejemplo-node",
+  "private": true,
+  "type": "module",
+  "description": "Aplicación Express que entra con KronIAM por OpenID Connect, con openid-client.",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "express": "5.3.0",
+    "openid-client": "6.9.1"
+  }
+}

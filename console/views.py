@@ -2,6 +2,8 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_safe
 
+from accounts.models import User
+from authorization import organizations
 from authorization.access import permission_required
 from authorization.catalog import Permission
 from authorization.services import is_allowed
@@ -15,6 +17,9 @@ from core.access import session_required
 def root(request: HttpRequest) -> HttpResponse:
     if is_allowed(request.user, Permission.SYSTEM_READ):
         return redirect("console")
+    # Quien solo administra organizaciones empieza por ellas.
+    if isinstance(request.user, User) and organizations.visible(request.user).exists():
+        return redirect("organizations")
     return redirect("account")
 
 

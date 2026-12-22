@@ -84,6 +84,25 @@
   {% elif can_assign %}<p>Crea antes un rol.</p>{% endif %}
 </section>
 
+<section class="k-card k-stack" aria-labelledby="group-grants-title">
+  <h2 id="group-grants-title">Grupos con roles</h2>
+  <p class="app-muted">Cada miembro del grupo tiene el rol mientras siga en él.</p>
+  {% for grant in group_grants %}
+  <form class="k-row" method="post" action="{% url 'application-group-revoke' application.pk grant.pk %}">
+    {% csrf_token %}
+    <span>{{ grant.group.name }} · {{ grant.role.name }}</span>
+    {% if can_assign %}<button class="k-button" data-variant="secondary" aria-label="Retirar {{ grant.role.name }} al grupo {{ grant.group.name }}">Retirar</button>{% endif %}
+  </form>
+  {% empty %}<p>Ninguno.</p>{% endfor %}
+  {% if group_form %}
+  <form class="k-stack" method="post" action="{% url 'application-group-grants' application.pk %}" novalidate>
+    {% csrf_token %}
+    {{ group_form }}
+    <button class="k-button" data-variant="secondary">Conceder al grupo</button>
+  </form>
+  {% endif %}
+</section>
+
 {% if can_manage %}
 <section class="k-card k-stack" aria-labelledby="status-title">
   <h2 id="status-title">Estado</h2>

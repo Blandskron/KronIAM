@@ -1,6 +1,6 @@
 # 09. Imagen, persistencia y operación
 
-Estado: funcionan la imagen local ([Dockerfile](../Dockerfile)), la configuración, los registros, la salud, las claves y la copia. También el mantenimiento. El Compose de producción sigue siendo `PROPUESTA`. Publicada para probar: `blandskron/kroniam:0.3.0.dev1` en Docker Hub, solo `linux/amd64`, el 2026-12-21, con digest `sha256:8498c8994ca7f792c44ca73eaa65248674e04ceab943c0178e51e7b129e7cfa6`. La anterior, `0.1.0.dev1`, sigue disponible. No lleva firma ni procedencia.
+Estado: funcionan la imagen local ([Dockerfile](../Dockerfile)), la configuración, los registros, la salud, las claves y la copia. También el mantenimiento y el [Compose de producción con TLS](guias/produccion.md), probado sobre la imagen ([test_production.py](../tests/test_production.py)). Publicada para probar: `blandskron/kroniam:0.3.0.dev1` en Docker Hub, solo `linux/amd64`, el 2026-12-21, con digest `sha256:8498c8994ca7f792c44ca73eaa65248674e04ceab943c0178e51e7b129e7cfa6`. La anterior, `0.1.0.dev1`, sigue disponible. No lleva firma ni procedencia.
 
 ## Seis conceptos distintos
 
@@ -59,7 +59,7 @@ El arranque informa de todos los problemas juntos y no repite los valores.
 
 - Hosts admitidos: el de la URL pública. Mientras esta sea local, también `localhost`, `127.0.0.1` y `[::1]`.
 - Antes de inicializar, acceder por otro nombre o IP exige `KRONIAM_PUBLIC_URL`. Un host no permitido recibe 400. Las sondas `/health/*` responden con cualquier host, porque los orquestadores llaman por IP.
-- Nunca `*` en hosts, CORS ni orígenes de confianza.
+- Nunca `*` en hosts ni orígenes de confianza. CORS: `*` solo en descubrimiento y JWKS, que son públicos; en `token` y `revoke`, el origen exacto de un retorno de un frontend ([ADR-20](06-decisiones.md#adr-20)).
 - `X-Forwarded-*` se descarta salvo que la conexión venga de `KRONIAM_TRUSTED_PROXIES`. `X-Forwarded-Host` se descarta siempre. De `X-Forwarded-For` vale la primera dirección no fiable desde la derecha. Tres referencias confían siempre en `X-Forwarded-Proto`.
 - HTTP solo se admite con URL pública local. Cualquier otra exige `https://`, o el arranque falla con explicación.
 
@@ -80,7 +80,8 @@ docker exec kroniam kroniam setup-code
 | Parada | SIGTERM termina las peticiones en curso, con 25 s de margen |
 | Registros | JSON por salida estándar, sin secretos ni cuerpos. Una línea por petición, con el patrón de la ruta y no la ruta real. El registro de accesos de Gunicorn está apagado |
 | Etiquetas | `0.1.0` inmutable; `0.1` y `latest` móviles, al publicar. La construcción falla si la etiqueta y el paquete no coinciden |
-| Arquitecturas | `linux/amd64` y `linux/arm64`, probadas en la CI. Solo está publicada `amd64`; las dos, con T3-14 |
+| Metadatos | Etiquetas OCI de título, descripción, origen, versión, commit y fecha del commit. `-dirty` en el commit si el árbol tenía cambios. Sin la de licencia hasta P-01 |
+| Arquitecturas | `linux/amd64` y `linux/arm64`, cada una construida y probada en su propio equipo de la CI, con su SBOM adjunto. Las publicadas hasta ahora, solo `amd64` |
 
 Lo demuestra [test_image.py](../tests/test_image.py), con contenedores reales. Una publicación expuesta a Internet necesita un proxy delante: limita clientes lentos y termina TLS.
 
@@ -92,7 +93,20 @@ Lo demuestra [test_image.py](../tests/test_image.py), con contenedores reales. U
 
 El mismo control genera el SBOM CycloneDX con Trivy, lo compara con los paquetes de Python y Debian instalados y falla ante una vulnerabilidad crítica. Una excepción se escribe en [vulnerability-exceptions.yaml](../deploy/vulnerability-exceptions.yaml), con `id`, `statement` y `expired_at` a 90 días como mucho. **Límite:** Trivy no ve el propio intérprete de Python, que la imagen oficial compila; se actualiza cambiando su digest.
 
- Procedencia y firma al publicar. Publicar exige autorización del propietario.
+### Publicar
+
+[publish_image.py](../deploy/publish_image.py) publica las dos arquitecturas bajo una etiqueta, sin construir nada:
+
+```bash
+uv run python deploy/publish_image.py --repository blandskron/kroniam
+```
+
+1. Busca la ejecución de la CI del commit actual, que debe haber pasado entera, con los dos trabajos de la imagen.
+2. Descarga sus artefactos: la imagen probada de cada arquitectura y su SBOM CycloneDX. Comprueba arquitectura, versión y commit en las etiquetas OCI.
+3. Enseña el plan y **solo sigue si se escribe la etiqueta completa**. Sin terminal, o con el árbol cambiado, no publica.
+4. Sube `<versión>-amd64` y `<versión>-arm64`, con el SBOM de BuildKit adjunto, y crea el índice `<versión>`. No toca `latest`.
+
+Necesita `gh`, haber entrado con `docker login` y el almacén de imágenes de containerd, que conserva el SBOM adjunto; Docker Desktop lo usa por defecto. Lo prueba [test_publish.py](../tests/test_publish.py) con las órdenes simuladas: todavía no se ha publicado ningún índice. Firma y procedencia, pendientes. Publicar exige autorización del propietario.
 
 ## Persistencia
 
@@ -128,8 +142,8 @@ La consola indica siempre el perfil activo. Con `KRONIAM_PROFILE=production`, el
 
 1. Dominio que apunta al servidor.
 2. Crear los archivos de secretos.
-3. Descargar el Compose versionado y fijar `KRONIAM_PUBLIC_URL` y `KRONIAM_TRUSTED_PROXIES`.
-4. Levantar base, KronIAM y proxy con TLS.
+3. Copiar [deploy/production](../deploy/production) y fijar el dominio, el correo para el certificado y la versión.
+4. Levantar base, KronIAM y Caddy con TLS ([guía](guias/produccion.md)).
 5. `setup-code`, asistente y consola.
 6. Programar la copia y **probar una restauración** antes de integrar la primera aplicación.
 

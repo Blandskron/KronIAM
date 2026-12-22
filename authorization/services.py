@@ -4,7 +4,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from authorization.catalog import PLATFORM_OWNER, SYSTEM_ROLES, Permission, roles_with
-from authorization.models import Role, RoleAssignment, Scope
+from authorization.models import GroupMember, GroupRole, Role, RoleAssignment, Scope
 from organizations.models import Membership, Organization
 
 
@@ -14,26 +14,42 @@ def is_allowed(
     """Única decisión de acceso: sin una asignación vigente que lo conceda, es no.
 
     Sin ``organization`` pregunta por toda la plataforma, y solo cuentan sus roles. Con ella
-    cuentan además los de esa organización, si está activa y la persona es miembro activo.
-    Todo se lee de la base: un objeto antiguo en memoria no conserva el acceso.
+    cuentan además los de esa organización, propios o de sus grupos, si está activa y la
+    persona es miembro activo. Todo se lee de la base: un objeto antiguo en memoria no
+    conserva el acceso, y salir de un grupo retira lo que daba en ese momento.
     """
     if not isinstance(user, User):
         return False
-    granted = Q(scope=Scope.PLATFORM, role__code__in=roles_with(permission, Scope.PLATFORM))
-    if organization is not None:
-        active_member = Membership.objects.across_organizations().filter(
-            user=OuterRef("user"),
-            organization=OuterRef("organization"),
-            status=Membership.Status.ACTIVE,
+    platform = Q(scope=Scope.PLATFORM, role__code__in=roles_with(permission, Scope.PLATFORM))
+    if organization is None:
+        return _in_force().filter(platform, user_id=user.pk).exists()
+    active_member = Exists(
+        Membership.objects.in_organization(organization).filter(
+            user=user, status=Membership.Status.ACTIVE
         )
-        granted |= Q(
-            Exists(active_member),
-            scope=Scope.ORGANIZATION,
-            role__code__in=roles_with(permission, Scope.ORGANIZATION),
-            organization=organization,
-            organization__status=Organization.Status.ACTIVE,
-        )
-    return _in_force().filter(granted, user_id=user.pk).exists()
+    )
+    codes = roles_with(permission, Scope.ORGANIZATION)
+    in_organization = Q(
+        active_member,
+        scope=Scope.ORGANIZATION,
+        role__code__in=codes,
+        organization=organization,
+        organization__status=Organization.Status.ACTIVE,
+    )
+    if _in_force().filter(platform | in_organization, user_id=user.pk).exists():
+        return True
+    in_group = GroupRole.objects.in_organization(organization).filter(
+        Exists(
+            GroupMember.objects.in_organization(organization).filter(
+                group=OuterRef("group"), user=user
+            )
+        ),
+        role__code__in=codes,
+        organization__status=Organization.Status.ACTIVE,
+    )
+    return User.objects.filter(
+        active_member, Exists(in_group), pk=user.pk, status=User.Status.ACTIVE
+    ).exists()
 
 
 def require(actor: User, permission: Permission, organization: Organization | None = None) -> None:

@@ -10,9 +10,14 @@ from django.http import Http404, HttpRequest, HttpResponse
 from accounts.confirmation import confirm, console_is_idle
 from accounts.models import User
 from accounts.views import logout
-from applications.models import Application, ApplicationAccess, Client
+from applications.models import (
+    Application,
+    ApplicationAccess,
+    ApplicationRoleGroupAssignment,
+    Client,
+)
 from audit.models import AuditEvent
-from authorization.models import Role, RoleAssignment
+from authorization.models import Group, GroupMember, GroupRole, Role, RoleAssignment
 from authorization.services import is_platform_owner
 from core.access import public
 from core.http import local_path
@@ -97,8 +102,12 @@ show(Organization, "name", "slug", "status", "is_default", "created_at")
 show(Membership, "user", "organization", "status", "created_at")
 show(Role, "code", "name", "scope", "is_system", "created_at")
 show(RoleAssignment, "role", "user", "scope", "organization", "granted_by", "expires_at")
+show(Group, "name", "organization", "created_at")
+show(GroupMember, "group", "user", "organization", "created_at")
+show(GroupRole, "group", "role", "organization", "granted_by", "created_at")
 show(Application, "code", "name", "organization", "resource", "status", "created_at")
 show(ApplicationAccess, "application", "organization", "created_at")
+show(ApplicationRoleGroupAssignment, "role", "group", "organization", "granted_by", "created_at")
 show(
     Client,
     *("client_id", "name", "application", "client_type", "redirect_uris", "enabled", "created"),

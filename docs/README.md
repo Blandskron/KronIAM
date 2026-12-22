@@ -2,7 +2,9 @@
 
 Índice único. KronIAM está **en desarrollo**: hay una imagen para probar.
 
-**Para usarlo:** [instalar](guias/instalar.md) · [copiar, restaurar y actualizar](guias/copia.md) · [recuperar el acceso](guias/recuperar.md) · [personas y roles](guias/personas.md) y [auditoría, mantenimiento y API](guias/auditoria.md).
+**Para usarlo:** [instalar](guias/instalar.md) · [producción con TLS](guias/produccion.md) · [copiar, restaurar y actualizar](guias/copia.md) · [recuperar el acceso](guias/recuperar.md) · [personas y roles](guias/personas.md) · [organizaciones y grupos](guias/organizaciones.md) · [auditoría, mantenimiento y API](guias/auditoria.md).
+
+**Para integrar una aplicación:** [guía y cuatro ejemplos](guias/integrar.md).
 
 **Para continuar el trabajo:** [ESTADO](ESTADO.md) → [roadmap](13-roadmap.md#bloques-hasta-la-versión-10).
 

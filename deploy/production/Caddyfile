@@ -1,0 +1,13 @@
+# Termina TLS y pasa todo a KronIAM. Caddy añade X-Forwarded-For y X-Forwarded-Proto.
+{$KRONIAM_DOMAIN} {
+	tls {$KRONIAM_TLS}
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy kroniam:8000 {
+		# Un cliente lento no ocupa a KronIAM: Caddy recibe la petición entera antes.
+		request_buffers 64KiB
+	}
+}

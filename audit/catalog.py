@@ -1,6 +1,21 @@
 """Nombre de cada acción para las personas. Una prueba exige que estén todas."""
 
 ACTIONS = {
+    "application_role.group_granted": "Rol de aplicación concedido a un grupo",
+    "application_role.group_revoked": "Rol de aplicación retirado a un grupo",
+    "group.created": "Grupo creado",
+    "group.deleted": "Grupo eliminado",
+    "group.member_added": "Persona añadida a un grupo",
+    "group.member_removed": "Persona sacada de un grupo",
+    "group.role_granted": "Rol concedido a un grupo",
+    "group.role_revoked": "Rol retirado a un grupo",
+    "membership.added": "Persona añadida a una organización",
+    "membership.removed": "Persona sacada de una organización",
+    "membership.suspended": "Membresía suspendida",
+    "membership.reactivated": "Membresía reactivada",
+    "organization.created": "Organización creada",
+    "organization.suspended": "Organización suspendida",
+    "organization.reactivated": "Organización reactivada",
     "application.created": "Aplicación registrada",
     "application.disabled": "Aplicación desactivada",
     "application.enabled": "Aplicación activada",
