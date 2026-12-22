@@ -20,7 +20,7 @@ from authorization.catalog import Permission
 from authorization.models import GroupMember, Role, RoleAssignment
 from authorization.people import LINK_LIFETIME, OwnAccountError, PeopleError, keeping_owner
 from authorization.services import is_allowed, require
-from organizations.models import Membership, Organization
+from organizations.models import Invitation, Membership, Organization
 
 Status = Organization.Status
 
@@ -134,6 +134,7 @@ def add_member(
             Membership.objects.create(
                 user=user, organization=organization, status=Membership.Status.ACTIVE
             )
+        _forget_invitation(organization, user)
         _record("membership.added", actor, organization, user)
         if not created:
             return user, None, None
@@ -165,10 +166,16 @@ def remove_member(actor: User, organization: Organization, person: User) -> None
         membership.save(update_fields=["status"])
         RoleAssignment.objects.in_organization(organization).filter(user=person).delete()
         GroupMember.objects.in_organization(organization).filter(user=person).delete()
+        # Una invitación olvidada le dejaría volver.
+        _forget_invitation(organization, person)
         _record("membership.removed", actor, organization, person)
 
 
 # Comunes
+
+
+def _forget_invitation(organization: Organization, person: User) -> None:
+    Invitation.objects.in_organization(organization).filter(email=person.email).delete()
 
 
 @contextmanager

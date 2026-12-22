@@ -19,6 +19,7 @@ from django.views.decorators.http import require_POST, require_safe
 from accounts.confirmation import recent_password_required
 from accounts.forms import EmailField
 from accounts.models import User
+from accounts.services import TooManyLoginsError
 from accounts.views import form_view
 from applications import services as apps
 from authorization import groups, people
@@ -28,9 +29,13 @@ from authorization.catalog import SYSTEM_ROLES, Permission
 from authorization.models import Group, Scope
 from authorization.people import PeopleError
 from authorization.services import is_allowed
+from capabilities.catalog import INVITATIONS
+from capabilities.email import EMAIL
+from capabilities.services import in_use
 from console.confirm import ask
 from core.forms import KronForm
 from installation.services import public_url
+from invitations import services as invitations
 from organizations.models import Organization
 
 SESSION_KEY = "console_organization"
@@ -77,6 +82,10 @@ class MemberForm(KronForm):
         help_text="Solo si aún no tiene cuenta en KronIAM.",
         widget=forms.TextInput(attrs={"autocomplete": "off"}),
     )
+
+
+class InvitationForm(KronForm):
+    email = EmailField(label="Correo", widget=forms.EmailInput(attrs={"autocomplete": "off"}))
 
 
 class ChoiceForm(KronForm):
@@ -153,12 +162,16 @@ def detail(request: HttpRequest, organization_id: UUID) -> HttpResponse:
     can_assign = is_allowed(actor, Permission.ROLES_ASSIGN, organization)
     members = list(registry.members(actor, organization))
     assignable = [r for r in people.assignable_roles(actor, organization) if _local(r.code)]
+    can_manage = is_allowed(actor, Permission.MEMBERS_MANAGE, organization)
+    can_invite = can_manage and in_use(INVITATIONS)
     context = {
         "organization": organization,
+        "can_invite": can_invite,
+        "invitations": invitations.pending(actor, organization) if can_invite else [],
         "members": members,
         "roles": list(registry.roles(actor, organization)),
         "groups": groups.listing(actor, organization),
-        "can_manage": is_allowed(actor, Permission.MEMBERS_MANAGE, organization),
+        "can_manage": can_manage,
         "can_assign": can_assign,
         "can_suspend": is_allowed(actor, Permission.ORGANIZATIONS_MANAGE)
         and not organization.is_default,
@@ -249,6 +262,54 @@ def add_member(request: HttpRequest, organization_id: UUID) -> HttpResponse:
             return render(request, "console/organizations/link.html", context)
     context = {"organization": organization, "form": form}
     return render(request, "console/organizations/new_member.html", context)
+
+
+@permission_required(Permission.MEMBERS_MANAGE, within=from_route)
+@form_view
+def invite(request: HttpRequest, organization_id: UUID) -> HttpResponse:
+    if not in_use(INVITATIONS):
+        raise Http404
+    organization = _organization(request)
+    form = InvitationForm(request.POST or None)
+    status = 200
+    if form.is_valid():
+        email = form.cleaned_data["email"]
+        try:
+            sent = invitations.invite(_actor(request), organization, email)
+        except PeopleError as error:
+            form.add_error(None, str(error))
+        except ValidationError as error:
+            form.add_error(None, error)
+        except TooManyLoginsError:
+            form.add_error(None, "Demasiadas invitaciones. Prueba dentro de una hora.")
+            status = 429
+        else:
+            if not sent.token:
+                messages.success(request, f"Invitación enviada a {email}.")
+                return redirect("organization", organization.pk)
+            context = {
+                "organization": organization,
+                "email": email,
+                "link": f"{public_url()}{reverse('invitation', args=[sent.token])}",
+                "expires_at": sent.expires_at,
+            }
+            return render(request, "console/organizations/invited.html", context)
+    context = {"organization": organization, "form": form, "by_email": in_use(EMAIL.code)}
+    return render(request, "console/organizations/invite.html", context, status=status)
+
+
+@permission_required(Permission.MEMBERS_MANAGE, within=from_route)
+@require_POST
+def cancel_invitation(
+    request: HttpRequest, organization_id: UUID, invitation_id: UUID
+) -> HttpResponse:
+    if not in_use(INVITATIONS):
+        raise Http404
+    organization = _organization(request)
+    if not invitations.cancel(_actor(request), organization, invitation_id):
+        raise Http404
+    messages.success(request, "Invitación anulada: el enlace ya no vale.")
+    return redirect("organization", organization.pk)
 
 
 @permission_required(Permission.MEMBERS_MANAGE, within=from_route)

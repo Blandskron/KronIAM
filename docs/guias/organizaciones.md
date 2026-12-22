@@ -18,6 +18,18 @@ Después, en su página:
 
 Ninguno alcanza la plataforma, otra organización ni la auditoría de la instancia. El selector de la cabecera muestra solo las organizaciones que cada persona administra.
 
+## Invitar
+
+**Añadir miembro** mete a la persona en el acto. Con una invitación decide ella. Un propietario la activa en **Capacidades → Invitaciones**; después, quien administra una organización ve **Invitaciones pendientes** en su página:
+
+1. **Invitar**, con su correo. Si el [correo](correo.md) está activo, le llega un enlace. Si no, lo verás una sola vez para entregárselo por un canal de confianza.
+2. Si ya tiene cuenta, entra con ella y acepta. Si no, la crea al aceptar, siempre con ese correo.
+3. Entra sin ningún rol: concédeselo después.
+
+El enlace sirve una vez y caduca a los 7 días. Reenviado a otra persona con cuenta, no le sirve. Pero **si el invitado aún no tiene cuenta, quien abra el enlace puede crearla**: no lo publiques. Invitar otra vez al mismo correo invalida el anterior, y **Anular** lo retira. KronIAM no te dice si ese correo ya tenía cuenta.
+
+Hay un máximo de 50 invitaciones por hora y organización, y de 5 mensajes por hora a una misma dirección. Desactivar la capacidad invalida las pendientes.
+
 ## Grupos
 
 Un grupo reúne miembros de una organización y les da roles: los de la organización, desde la página del grupo, y los de una aplicación, desde la página de la aplicación (**Grupos con roles**). Quien sale del grupo pierde esos roles **en la siguiente petición**: la API ya no los recibe al validar su token.
@@ -29,7 +41,7 @@ Un grupo nunca da roles de plataforma.
 | Qué | Efecto inmediato | Se deshace con |
 |---|---|---|
 | Un miembro | Pierde los roles, los grupos y las aplicaciones de esa organización | Reactivar |
-| Sacar a un miembro | Además, se borran sus roles y grupos en ella. Su cuenta sigue | Añadirlo de nuevo |
+| Sacar a un miembro | Además, se borran sus roles y grupos en ella. Su cuenta sigue | Añadirlo o invitarlo de nuevo |
 | La organización | Nadie recibe nada de ella: ni roles ni aplicaciones. Los tokens que dependían de ella pasan a inactivos | Reactivar |
 
 La organización por defecto no se suspende. **El último propietario de una organización está protegido**: no se le puede retirar el rol, sacar ni suspender hasta que haya otro, directo o por un grupo.

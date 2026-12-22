@@ -29,8 +29,10 @@ ALLOWED: dict[str, set[str]] = {
     | {"installation", "email_access"},
     "importing": {"core", "audit", "accounts", "organizations", "authorization"}
     | {"installation", "social_access"},
+    "invitations": {"core", "audit", "capabilities", "accounts", "organizations"}
+    | {"authorization", "installation", "email_access"},
     "console": {"core", "audit", "accounts", "organizations", "authorization", "installation"}
-    | {"applications", "capabilities", "oidc"},
+    | {"applications", "capabilities", "oidc", "invitations"},
 }
 # Compone la aplicación: puede importar todo y ningún módulo puede importarlo.
 ALLOWED["config"] = set(ALLOWED)

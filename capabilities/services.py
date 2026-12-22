@@ -409,6 +409,7 @@ def deactivate(capability: Capability, actor: Actor) -> None:
     row.save(update_fields=["active", "switch", "changed_at"])
     if why := capability.before_off():
         raise CapabilityError(why)
+    capability.on_off()
     _record("capability.deactivated", capability, actor)
 
 

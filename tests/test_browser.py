@@ -577,6 +577,17 @@ def test_running_organizations_with_the_keyboard(chrome: Browser, tmp_path: Path
 
     with server(tmp_path / "log", **data) as port:
         origin = f"http://127.0.0.1:{port}"
+        invite = f"""
+from audit.services import CLI
+from capabilities import services
+from capabilities.catalog import CATALOG
+from installation.models import InstallationState
+InstallationState.objects.update(public_url={origin!r})
+services.add(CATALOG["invitations"], CLI)
+services.activate(CATALOG["invitations"], CLI)
+"""
+        ready = kroniam("shell", "--command", invite, **data)
+        assert ready.returncode == 0, ready.stderr
         page = chrome.new_page(reduced_motion="reduce")
         problems = watch(page, origin)
         page.goto(f"{origin}/console/organizations/")
@@ -606,6 +617,32 @@ def test_running_organizations_with_the_keyboard(chrome: Browser, tmp_path: Path
         tab_to(page, "Volver a Acme, una organización con un nombre largo"[:40])
         page.keyboard.press("Enter")
         expect(page.get_by_text("eva@x.org · Activa")).to_be_visible()
+
+        # Invitar, y aceptar en otro navegador creando la cuenta.
+        tab_to(page, "Invitar")
+        page.keyboard.press("Enter")
+        page.wait_for_url("**/invitations/new/")
+        assert_accessible(page, tmp_path)
+        fill(page, email="luis@x.org")
+        page.keyboard.press("Enter")
+        expect(page.locator("#link")).to_contain_text("/invitation/")
+        assert_accessible(page, tmp_path)
+        guest = chrome.new_context(reduced_motion="reduce").new_page()
+        complaints = watch(guest, origin)
+        guest.goto(page.locator("#link").inner_text())
+        assert_accessible(guest, tmp_path)
+        fill(guest, display_name="Luis", password=PASSWORD, password_again=PASSWORD)
+        guest.keyboard.press("Enter")
+        expect(guest.get_by_text("Ya puedes entrar")).to_be_visible()
+        fill(guest, email="luis@x.org", password=PASSWORD)
+        guest.keyboard.press("Enter")
+        expect(guest.get_by_role("heading", level=1)).to_have_text("Tu cuenta")
+        tab_to(page, "Volver a Acme, una organización con un nombre largo"[:40])
+        page.keyboard.press("Enter")
+        expect(page.get_by_text("luis@x.org · Activa")).to_be_visible()
+        assert_accessible(page, tmp_path)
+        assert not complaints, complaints
+        guest.context.close()
 
         fill(page, name="Soporte")
         tab_to(page, "Crear grupo")

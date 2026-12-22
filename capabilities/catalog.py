@@ -15,6 +15,7 @@ MICROSOFT = "microsoft"
 GITHUB = "github"
 OIDC = "oidc"
 PASSKEYS = "passkeys"
+INVITATIONS = "invitations"
 # Los que solo dicen quién es la persona, en el orden de los botones.
 PROVIDERS = (GOOGLE, MICROSOFT, GITHUB, OIDC)
 

@@ -23,7 +23,7 @@ from authorization.models import GroupMember, RoleAssignment
 from authorization.people import PeopleError
 from core.access import session_required
 from oidc.services import grants
-from organizations.models import Membership
+from organizations.models import Invitation, Membership
 from passkeys.services import owned
 
 
@@ -36,6 +36,7 @@ def export(user: User) -> dict[str, Any]:
     memberships = Membership.objects.across_organizations().filter(user=user)
     roles = RoleAssignment.objects.across_organizations().filter(user=user)
     app_roles = ApplicationRoleAssignment.objects.across_organizations().filter(user=user)
+    invitations = Invitation.objects.across_organizations().filter(email=user.email)
     groups = GroupMember.objects.across_organizations().filter(user=user)
     events = AuditEvent.objects.filter(Q(subject_id=user.pk) | Q(actor_id=user.pk))
     return {
@@ -55,6 +56,10 @@ def export(user: User) -> dict[str, Any]:
         "organizations": [
             {"id": m.organization_id, "name": m.organization.name, "status": m.status}
             for m in memberships.select_related("organization")
+        ],
+        "invitations": [
+            {"organization": i.organization.name, "expires_at": i.expires_at}
+            for i in invitations.select_related("organization")
         ],
         "groups": [
             {"organization": g.group.organization.name, "name": g.group.name}

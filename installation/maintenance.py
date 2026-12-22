@@ -15,6 +15,7 @@ from accounts.models import EXPIRING
 from audit.models import AuditEvent
 from audit.services import CLI, record
 from core import limits
+from organizations.models import Invitation
 
 
 @dataclass(frozen=True)
@@ -40,6 +41,7 @@ def run() -> Summary:
     links = sum(
         model._default_manager.filter(expires_at__lte=now).delete()[0] for model in EXPIRING
     )
+    links += Invitation.objects.across_organizations().filter(expires_at__lte=now).delete()[0]
     issued = _purge_issued(now)
     attempts = limits.purge()
     with transaction.atomic():

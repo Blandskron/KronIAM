@@ -17,6 +17,12 @@ organization_routes = [
         organizations.remove_member,
         name="organization-member-remove",
     ),
+    path("invitations/new/", organizations.invite, name="organization-invite"),
+    path(
+        "invitations/<uuid:invitation_id>/cancel/",
+        organizations.cancel_invitation,
+        name="organization-invitation-cancel",
+    ),
     path("roles/", organizations.assign, name="organization-roles"),
     path(
         "members/<uuid:person_id>/roles/<uuid:assignment_id>/revoke/",

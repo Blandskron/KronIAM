@@ -24,7 +24,7 @@ from audit.services import Actor, record
 from authorization.catalog import SYSTEM_ROLES, Permission, SystemRole
 from authorization.models import GroupMember, GroupRole, RoleAssignment, Scope
 from authorization.services import is_allowed, keeping_reachable_owner, require, system_role
-from organizations.models import Membership, Organization
+from organizations.models import Invitation, Membership, Organization
 
 ORGANIZATION_OWNER = "org.owner"
 # Lo entrega una persona a otra, así que dura más que el de «kroniam recover».
@@ -192,6 +192,7 @@ def delete_own(person: User) -> None:
 
 
 def _anonymize(user: User) -> None:
+    Invitation.objects.across_organizations().filter(email=user.email).delete()
     user.status = Status.DELETED
     # «.invalid» está reservado: nunca será el correo de nadie, y el suyo queda libre.
     user.email = f"{user.pk}@deleted.invalid"

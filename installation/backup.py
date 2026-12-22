@@ -34,6 +34,7 @@ from installation.models import InstallationState
 from installation.recovery import NotInitializedError
 from installation.services import BlockedError, Status, status
 from installation.startup import unknown_migrations
+from organizations.models import Invitation
 
 DATABASE = "kroniam.sqlite3"
 IDENTITY = "instance.json"
@@ -48,7 +49,7 @@ PASSWORD_MIN_LENGTH = 15
 CHECK_CONTEXT = "backup.check"
 # Accesos vigentes. Al restaurar se borran: uno retirado después de la copia reviviría.
 EPHEMERAL: tuple[Any, ...] = (
-    *(UserSession, Session, *EXPIRING),
+    *(UserSession, Session, *EXPIRING, Invitation),
     *(get_grant_model(), AccessToken, RefreshToken, IDToken),
 )
 

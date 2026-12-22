@@ -70,6 +70,8 @@ class Capability:
     given: Callable[[], tuple[tuple[str, str], ...]] = tuple
     # Por qué no se puede desactivar, preguntado cuando ya no se usa y antes de confirmarlo.
     before_off: Callable[[], str] = str
+    # Lo que deja de valer al desactivarla, en la misma transacción.
+    on_off: Callable[[], None] = lambda: None
 
     @property
     def needs_test(self) -> bool:

@@ -36,6 +36,7 @@ from audit.services import CLI
 from authorization import groups, organizations, people
 from capabilities import services as capabilities
 from capabilities.catalog import CATALOG
+from invitations import services as invitations
 from oidc.models import Consent
 from organizations.models import Organization
 ana = User.objects.get(email="ana@x.org")
@@ -50,6 +51,9 @@ roles.define(ana, application, "editor", "Editor")
 Consent.objects.create(user=ana, client=client, scope="openid email")
 capabilities.add(CATALOG["passkeys"], CLI)
 capabilities.activate(CATALOG["passkeys"], CLI)
+capabilities.add(CATALOG["invitations"], CLI)
+capabilities.activate(CATALOG["invitations"], CLI)
+invitations.invite(ana, default, "luis@x.org")
 capabilities.add(CATALOG["google"], CLI)
 """
 
@@ -63,6 +67,7 @@ PRIVATE = (
     *("/console/applications/*/clients/#/", "/console/applications/*/clients/new/"),
     *("/console/organizations/", "/console/organizations/*/", "/console/organizations/new/"),
     *("/console/organizations/*/groups/*/", "/console/organizations/*/members/new/"),
+    "/console/organizations/*/invitations/new/",
     *("/console/audit/", "/console/audit/*/", "/console/system/", "/console/capabilities/"),
     *("/console/capabilities/google/", "/console/capabilities/google/configure/"),
     *("/console/capabilities/passkeys/",),

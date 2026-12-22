@@ -33,14 +33,18 @@ from applications.services import (
     register,
     renew_secret,
 )
+from audit.services import CLI
 from authorization import groups
 from authorization import organizations as registry
 from authorization.catalog import Permission
 from authorization.models import Group, RoleAssignment
 from authorization.people import assign_role
+from capabilities import services as capabilities
+from capabilities.catalog import CATALOG, INVITATIONS
 from core.access import SESSION
+from invitations import services as invitations
 from oidc.models import Consent
-from organizations.models import Organization, OrganizationManager
+from organizations.models import Invitation, Organization, OrganizationManager
 
 pytestmark = pytest.mark.django_db
 API = "https://api.alfa.example.org/"
@@ -58,6 +62,7 @@ class Side:
     assignment: RoleAssignment
     grant: ApplicationRoleAssignment
     group_grant: Any
+    invitation: Invitation
 
 
 @pytest.fixture(autouse=True)
@@ -91,6 +96,7 @@ def _side(owner: User, slug: str) -> Side:
     grant = app_roles.grant(owner, editor, member, organization)
     app_roles.grant_to_group(owner, editor, group)
     grant_permission(owner, organization, application, Permission.MEMBERS_READ)
+    invitations.invite(owner, organization, f"luis@{slug}.org")
     return Side(
         organization,
         admin,
@@ -102,11 +108,14 @@ def _side(owner: User, slug: str) -> Side:
         RoleAssignment.objects.in_organization(organization).get(user=member),
         grant,
         app_roles.group_grants(owner, application, organization)[0],
+        Invitation.objects.in_organization(organization).get(),
     )
 
 
 @pytest.fixture
 def sides(owner: User) -> tuple[Side, Side]:
+    capabilities.add(CATALOG[INVITATIONS], CLI)
+    capabilities.activate(CATALOG[INVITATIONS], CLI)
     return _side(owner, "alfa"), _side(owner, "beta")
 
 
@@ -144,6 +153,7 @@ def values(alfa: Side, organization: Organization, session: str, consent: str) -
         "uuid:assignment_id": str(alfa.assignment.pk),
         "uuid:group_id": str(alfa.group.pk),
         "uuid:grant_id": str(alfa.group_grant.pk),
+        "uuid:invitation_id": str(alfa.invitation.pk),
         "uuid:event_id": "00000000-0000-0000-0000-000000000000",
         "uuid:session_id": session,
         "uuid:consent_id": consent,

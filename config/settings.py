@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     "social_access",
     "passkeys",
     "importing",
+    "invitations",
     "console",
     # Detrás de console, que sustituye alguna plantilla. Sin autodescubrimiento.
     "django.contrib.admin.apps.SimpleAdminConfig",

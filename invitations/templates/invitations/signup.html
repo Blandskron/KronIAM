@@ -1,0 +1,11 @@
+{% extends "core/base.html" %}
+{% block title %}Invitación{% endblock %}
+{% block content %}
+{% ui "header" title="Te invitan a "|add:invitation.organization.name lead="Crea tu cuenta para aceptar. Entrarás sin ningún rol." %}{% endui %}
+<p>Para <strong>{{ invitation.email }}</strong>.</p>
+{% ui "post" layout="card" %}
+  <input type="text" name="username" value="{{ invitation.email }}" autocomplete="username" hidden>
+  {{ form }}
+  {% ui "button" label="Crear cuenta y aceptar" %}
+{% endui %}
+{% endblock %}

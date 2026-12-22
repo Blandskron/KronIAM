@@ -26,7 +26,7 @@ flowchart LR
 | E3 | Usar KronIAM como inicio de sesión de otra aplicación | 0.3 | hecho |
 | E5, primera parte | Separar organizaciones, delegar su administración y consultar sus miembros | 0.4 | hecho |
 | E4 | Activar correo, Google y MFA desde la consola | 0.5 → 1.0 | hecho |
-| E5, segunda parte | Invitar y fijar políticas por organización | 1.1 | 10 |
+| E5, segunda parte | Invitar y fijar políticas por organización | 1.1 | 5 pendientes de 10 |
 | E6 | Dar identidad a servicios y agentes, y proteger un servidor MCP | 1.2 | 43 |
 | E7 | Delegar en un agente con aprobación humana | 1.3 | 34 |
 | E8 | Operar con réplicas, SSO empresarial y SCIM | 1.4+ | 74 |
@@ -101,11 +101,10 @@ E1 está hecha salvo T1-16. E2, E3 y la primera parte de E5 también lo están; 
 - **Riesgo:** cruce de datos. La batería de T5-06 ([test_crossing.py](../tests/test_crossing.py)) recorre cada ruta desde otra organización; una ruta nueva entra sola.
 - **Documentación:** modelo multiorganización y guía SaaS.
 
-Solo quedan las invitaciones y las políticas:
+Hechas las [invitaciones](guias/organizaciones.md#invitar). Solo quedan las políticas:
 
 | ID | Tarea y resultado | Depende | Criterios de aceptación | Est. |
 |---|---|---|---|---|
-| T5-02 | Invitaciones | — | Hash, caducidad, un uso, correo coincidente; pasa la batería de T5-06 | 5 |
 | T5-05 | Políticas por organización | — | Solo restringen; nunca relajan la instancia | 5 |
 
 ## E6. Servicios, agentes y MCP

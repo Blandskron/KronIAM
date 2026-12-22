@@ -68,6 +68,7 @@ packages = [
     "social_access",
     "passkeys",
     "importing",
+    "invitations",
 ]
 
 [tool.hatch.build.targets.sdist]
@@ -89,6 +90,7 @@ only-include = [
     "social_access",
     "passkeys",
     "importing",
+    "invitations",
 ]
 
 [tool.pytest.ini_options]

@@ -1,12 +1,14 @@
 """Contrato de acceso: cada ruta está clasificada y se comporta como declara."""
 
 from collections.abc import Iterator
+from dataclasses import replace
 from typing import Any
 
 import pytest
 from django.http import HttpRequest, HttpResponse
 from django.test import Client
 from django.urls import URLPattern, URLResolver, get_resolver, path
+from pytest_django import Settings
 
 from accounts.models import User
 from applications.models import Application
@@ -17,6 +19,7 @@ from authorization.catalog import SYSTEM_ROLES, Permission
 from authorization.models import Group, RoleAssignment, Scope
 from authorization.services import system_role
 from capabilities import services as capabilities
+from capabilities.catalog import CATALOG, INVITATIONS
 from capabilities.email import EMAIL
 from console.admin import site
 from core.access import APPLICATION, PUBLIC, SESSION
@@ -39,6 +42,7 @@ SAMPLES = {
     "uuid:organization_id": PERSON,
     "uuid:group_id": PERSON,
     "uuid:grant_id": PERSON,
+    "uuid:invitation_id": PERSON,
     "str:code": "org.admin",
     "slug:capability": "email",
     "slug:provider": "x",
@@ -99,6 +103,7 @@ def test_public_endpoints_are_the_expected_ones() -> None:
         *("/login/", "/logout/", "/recover/x/", "/django-admin/login/"),
         *("/recover/", "/signup/", "/signup/x/", "/login/code/", "/login/code/enter/"),
         *("/login/second-factor/", "/login/with/x/", "/login/with/x/callback/", "/login/passkey/"),
+        "/invitation/x/",
         *("/.well-known/openid-configuration", "/.well-known/oauth-authorization-server"),
         *("/oauth/authorize", "/oauth/token", "/oauth/userinfo", "/oauth/jwks.json"),
         *("/oauth/revoke", "/oauth/introspect", "/oauth/logout"),
@@ -120,7 +125,9 @@ def test_endpoint_without_session(client: Client, owner: User, url: str, kind: s
 
 
 @pytest.mark.parametrize("role", [None, *SYSTEM_ROLES])
-def test_endpoints_with_each_role(client: Client, person: User, role: str | None) -> None:
+def test_endpoints_with_each_role(
+    client: Client, person: User, settings: Settings, role: str | None
+) -> None:
     permissions: frozenset[Permission] = frozenset()
     # Un rol de organización no abre ninguna ruta de plataforma.
     if role and SYSTEM_ROLES[role].scope == Scope.PLATFORM:
@@ -141,6 +148,9 @@ def test_endpoints_with_each_role(client: Client, person: User, role: str | None
         redirect_uris="https://c.example.org/",
     )
     capabilities.add(EMAIL, CLI)
+    settings.KRONIAM = replace(settings.KRONIAM, public_url="http://testserver")
+    capabilities.add(CATALOG[INVITATIONS], CLI)
+    capabilities.activate(CATALOG[INVITATIONS], CLI)
     client.force_login(person)
 
     # Lo de las aplicaciones no se abre con ninguna sesión (test_directory.py).

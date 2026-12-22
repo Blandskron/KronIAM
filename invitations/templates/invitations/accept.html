@@ -1,0 +1,10 @@
+{% extends "core/base.html" %}
+{% block title %}Invitación{% endblock %}
+{% block content %}
+{% ui "header" title="Te invitan a "|add:invitation.organization.name %}{% endui %}
+{% ui "post" layout="card" %}
+  <p>Entrarás como <strong>{{ invitation.email }}</strong>, sin ningún rol. Quien administra la organización verá tu nombre y tu correo.</p>
+  <div>{% ui "button" label="Aceptar" %}</div>
+{% endui %}
+<p>Si no quieres, no hagas nada. <a href="{% url 'account' %}">Ir a tu cuenta</a></p>
+{% endblock %}

@@ -65,7 +65,7 @@ Todas nacen **desactivadas**. Las organizaciones múltiples son la excepción: y
 | Facebook | Social | I | App y revisión de Meta | Igual | Igual | No | Requisitos cambiantes | E8 |
 | OIDC genérico | Social | I, luego O | Descubrimiento | Igual; crea cuentas solo de los dominios que se escriban | Igual | No | SSRF al descubrir | E4 |
 | Organizaciones múltiples | Organización | I | Modelo de E2 | Muestra selector | No permitido con más de una activa | **Sin migración** | Cruce de datos | E5 |
-| Invitaciones | Organización | O | Correo o enlace copiado | Alta por invitación | Invalida las pendientes | No | Enlace reenviado | E5 |
+| Invitaciones | Organización | I | Dirección pública. Con correo, lo envía; si no, el enlace se copia | Alta por invitación | Invalida las pendientes | No | Enlace reenviado: solo vale para ese correo | E5 |
 | SSO empresarial OIDC | Federación | O | Dominio verificado | Usuarios del dominio redirigidos | Requiere acceso alternativo | No | Proveedor que afirma correos ajenos | E8 |
 | SSO SAML | Federación | O | Biblioteca XML y binarios | Igual | Igual | Imagen mayor | Firmas XML | E8 |
 | SCIM | Federación | O | Token por organización | Alta y baja automáticas | Deja de sincronizar | No | Bajas masivas | E8 |

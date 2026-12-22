@@ -1,0 +1,13 @@
+{% extends "console/base.html" %}
+{% load static %}
+{% block head %}<script src="{% static 'kroniam/copy.js' %}" defer></script>{% endblock %}
+{% block title %}Enlace de invitación{% endblock %}
+{% block content %}
+<div class="app-narrow app-stack">
+  {% ui "header" title="Enlace de invitación" %}{% endui %}
+  <p>Envíalo solo a <strong>{{ email }}</strong>, por un canal de confianza: si no tiene cuenta, quien lo abra podrá crearla con ese correo.</p>
+  {% ui "copy" id="link" value=link %}
+  {% ui "alert" tone="warning" %}<p>Cópialo ahora: no se puede volver a mostrar. Sirve una vez, caduca el {{ expires_at|date:"j/n/Y" }} a las {{ expires_at|date:"H:i" }} UTC e invalida la invitación anterior.</p>{% endui %}
+  <p><a href="{% url 'organization' organization.pk %}">Volver a {{ organization.name }}</a></p>
+</div>
+{% endblock %}

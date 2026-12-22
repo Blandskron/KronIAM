@@ -36,13 +36,14 @@ Cada módulo es una carpeta en la raíz del repositorio. `config/` los compone: 
 | `audit` | Eventos | core |
 | `capabilities` | Centro de configuración y correo SMTP. Quien lo llama comprueba el permiso: está por debajo de `authorization` | core, audit |
 | `accounts` | Usuario, correo, sesiones y segundo factor | core, audit, capabilities |
-| `organizations` | Organización y membresía; invitación en E5 | core, accounts, audit |
+| `organizations` | Organización, membresía e invitación | core, accounts, audit |
 | `authorization` | Permisos, roles, asignaciones, decisión | core, accounts, organizations, audit |
 | `installation` | Estado de instalación, código de arranque, recuperación, copia y paso a PostgreSQL | todos los anteriores |
 | `email_access` | Recuperar, verificar, registrarse y entrar con lo que llega al correo. Sus tablas están en `accounts` | core, audit, capabilities, accounts, organizations, installation |
 | `social_access` | Entrar, vincular y desvincular con Google, Microsoft, GitHub y OpenID Connect. Sus tablas son las de allauth | core, audit, capabilities, accounts, authorization, installation, email_access |
 | `passkeys` | Crear, usar y retirar passkeys. Se guardan en la tabla de allauth | core, audit, capabilities, accounts, authorization, installation, email_access |
 | `importing` | `kroniam import-users` y la correspondencia con los identificadores de origen | core, audit, accounts, organizations, authorization, installation, social_access |
+| `invitations` | Invitar a una organización y aceptar, con cuenta o creándola. La tabla es de `organizations` | core, audit, capabilities, accounts, organizations, authorization, installation, email_access |
 | `applications` | Aplicación, cliente OAuth y qué organizaciones la usan | core, accounts, organizations, authorization, audit |
 | `oidc` | Integración con DOT: autorización, tokens, claims, descubrimiento, consentimiento | core, accounts, organizations, applications, authorization, installation, audit |
 | `machine` (E6) | Cuentas de servicio, agentes, claves de API | applications, authorization |
@@ -110,6 +111,7 @@ erDiagram
 | **PasswordLink**, **RecoveryLink**, **VerificationLink**, **SignupLink**, **LoginCode** | De un uso y con caducidad; solo guardan el hash. El enlace entregado en mano y el pedido por correo van aparte: pedir uno no anula el otro. Con otra contraseña dejan de valer los de entrar | E1 y E4 |
 | **Organization** | UUID, slug, estado. Existe siempre una **por defecto** | E1 (tabla), E2 (reglas) |
 | **Membership** | Única por (usuario, organización). `invited`, `active`, `suspended`, `revoked` | E1 (tabla), E2 (reglas) |
+| **Invitation** | Una pendiente por correo y organización, con el hash del enlace y si salió por correo. Se borra al usarla, anularla o caducar | E5 |
 | **Role**, **RoleAssignment** | Ámbito `platform` u `organization`. Asignación: sujeto, rol, ámbito, quién la concedió y caducidad opcional. Los roles del sistema no se editan | E1 (tablas), E2 (roles del sistema) |
 | **ApplicationRole**, **ApplicationRoleAssignment** | Rol que define una aplicación, con código único en ella; se asigna a una persona en una organización que la usa, con caducidad opcional. En `applications`, no en `authorization`: KronIAM no decide nada con ellos, solo los comunica | E3 |
 | **Permission** | Código estable `aplicación:recurso:acción`. Los de KronIAM se declaran en código ([catalog.py](../authorization/catalog.py)), sin tabla; los de aplicación los crea su administrador | E2 y E3 |

@@ -26,6 +26,7 @@ PACKAGES = {
     "social_access",
     "passkeys",
     "importing",
+    "invitations",
 }
 ASSETS = {
     "static": (".css", ".js", ".woff2", ".webp", "LICENSE", "NOTICE", "origin.json"),

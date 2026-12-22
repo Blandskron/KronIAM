@@ -107,3 +107,30 @@ class Membership(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user_id} en {self.organization_id}"
+
+
+class Invitation(models.Model):
+    """Invitación pendiente, una por correo y organización. Solo guarda el hash del enlace."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="+")
+    email = models.EmailField("correo")
+    token_hash = models.CharField(max_length=64, unique=True)
+    # Salió por correo y nadie más vio el enlace: usarlo demuestra que se recibe.
+    by_email = models.BooleanField("enviada por correo")
+    created_at = models.DateTimeField("creada", auto_now_add=True)
+    expires_at = models.DateTimeField("caduca")
+
+    objects: ClassVar[OrganizationManager[Self]] = OrganizationManager()
+
+    class Meta:
+        verbose_name = "invitación"
+        verbose_name_plural = "invitaciones"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(
+                fields=["organization", "email"], name="invitation_unique_organization_email"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Invitación a {self.organization_id}"

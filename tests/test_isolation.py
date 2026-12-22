@@ -32,6 +32,8 @@ CROSSING = {
     "authorization/services.py": "la decisión mira a la vez la plataforma y la organización",
     "authorization/people.py": "solo quien administra la plataforma ve o cambia todos los roles",
     "authorization/organizations.py": "las organizaciones de una persona son de varias a la vez",
+    "installation/maintenance.py": "borra lo caducado de toda la instancia",
+    "invitations/services.py": "quien abre el enlace aún no está en la organización",
     "console/admin.py": "Django Admin diagnostica toda la instancia, solo para propietarios",
     "organizations/models.py": "lo define",
 }

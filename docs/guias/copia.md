@@ -33,13 +33,13 @@ La primera orden pone la copia en el volumen; la segunda pide su contraseña y r
 Primero la base y después las claves. **Hacen falta ambas.**
 
 ```bash
-docker exec kroniam-db pg_dump -U postgres -Fc -f /tmp/kroniam.dump --exclude-table-data=django_session --exclude-table-data=accounts_usersession --exclude-table-data=accounts_passwordlink --exclude-table-data=accounts_recoverylink --exclude-table-data=accounts_verificationlink --exclude-table-data=accounts_signuplink --exclude-table-data=accounts_logincode --exclude-table-data=oidc_authorizationcode --exclude-table-data=oauth2_provider_accesstoken --exclude-table-data=oauth2_provider_refreshtoken --exclude-table-data=oauth2_provider_idtoken kroniam
+docker exec kroniam-db pg_dump -U postgres -Fc -f /tmp/kroniam.dump --exclude-table-data=django_session --exclude-table-data=accounts_usersession --exclude-table-data=accounts_passwordlink --exclude-table-data=accounts_recoverylink --exclude-table-data=accounts_verificationlink --exclude-table-data=accounts_signuplink --exclude-table-data=accounts_logincode --exclude-table-data=organizations_invitation --exclude-table-data=oidc_authorizationcode --exclude-table-data=oauth2_provider_accesstoken --exclude-table-data=oauth2_provider_refreshtoken --exclude-table-data=oauth2_provider_idtoken kroniam
 docker cp kroniam-db:/tmp/kroniam.dump .
 docker cp kroniam:/data/keys .
 docker cp kroniam:/data/instance.json .
 ```
 
-`--exclude-table-data` deja fuera las sesiones, los enlaces, los códigos y los tokens vigentes. **Estos archivos no van cifrados** y juntos dan acceso a todo: cífralos antes de sacarlos del servidor. Si montas las claves con `KRONIAM_MASTER_KEY_FILE` y `KRONIAM_SECRET_KEY_FILE`, copia también esos archivos.
+`--exclude-table-data` deja fuera las sesiones, los enlaces, las invitaciones, los códigos y los tokens vigentes. **Estos archivos no van cifrados** y juntos dan acceso a todo: cífralos antes de sacarlos del servidor. Si montas las claves con `KRONIAM_MASTER_KEY_FILE` y `KRONIAM_SECRET_KEY_FILE`, copia también esos archivos.
 
 ## PostgreSQL: restaurar
 

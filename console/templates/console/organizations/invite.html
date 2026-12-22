@@ -1,0 +1,12 @@
+{% extends "console/base.html" %}
+{% block title %}Invitar{% endblock %}
+{% block content %}
+<div class="app-narrow app-stack">
+  {% if by_email %}{% ui "header" title="Invitar a "|add:organization.name lead="Recibirá un correo y decidirá si entra. Si no tiene cuenta, la creará al aceptar. Entra sin ningún rol." %}{% endui %}{% else %}{% ui "header" title="Invitar a "|add:organization.name lead="Verás un enlace para enviárselo, y decidirá si entra. Si no tiene cuenta, la creará al aceptar. Entra sin ningún rol." %}{% endui %}{% endif %}
+  {% ui "post" layout="card" %}
+    {{ form }}
+    {% ui "button" label="Invitar" %}
+  {% endui %}
+  <p><a href="{% url 'organization' organization.pk %}">Volver a {{ organization.name }}</a></p>
+</div>
+{% endblock %}

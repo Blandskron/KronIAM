@@ -1,0 +1,7 @@
+{% extends "core/base.html" %}
+{% block title %}Invitación{% endblock %}
+{% block content %}
+{% ui "header" title="Te invitan a "|add:invitation.organization.name %}{% endui %}
+<p>Ya hay una cuenta con <strong>{{ invitation.email }}</strong>. Entra con ella para aceptar.</p>
+{% url 'login' as login %}{% with target=login|add:"?next="|add:path %}<div>{% ui "button" label="Entrar" href=target %}</div>{% endwith %}
+{% endblock %}

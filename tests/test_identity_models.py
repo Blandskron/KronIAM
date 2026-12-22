@@ -200,6 +200,7 @@ def test_migrations_create_no_data() -> None:
         "TotpUse",
         "Organization",
         "Membership",
+        "Invitation",
         "Role",
         "RoleAssignment",
         "Group",

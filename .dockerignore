@@ -17,6 +17,7 @@
 !social_access
 !passkeys
 !importing
+!invitations
 !pyproject.toml
 !uv.lock
 !LICENSE

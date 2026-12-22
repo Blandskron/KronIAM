@@ -23,6 +23,19 @@
   {% if can_manage %}{% url 'organization-member-new' organization.pk as new_member %}<div>{% ui "button" label="Añadir miembro" href=new_member %}</div>{% endif %}
 {% endui %}
 
+{% if can_invite %}
+{% ui "card" title="Invitaciones pendientes" id="invitations-title" %}
+  {% for invitation in invitations %}
+  {% url 'organization-invitation-cancel' organization.pk invitation.pk as cancel %}
+  {% ui "post" action=cancel layout="row" %}
+    <span>{{ invitation.email }} · caduca el {{ invitation.expires_at|date:"Y-m-d" }}</span>
+    {% ui "button" label="Anular" variant="secondary" aria="Anular la invitación de "|add:invitation.email %}
+  {% endui %}
+  {% empty %}<p>Ninguna.</p>{% endfor %}
+  {% url 'organization-invite' organization.pk as new_invitation %}<div>{% ui "button" label="Invitar" href=new_invitation variant="secondary" %}</div>
+{% endui %}
+{% endif %}
+
 {% ui "card" title="Roles en la organización" id="roles-title" %}
   {% for assignment in roles %}
   {% url 'organization-role-revoke' organization.pk assignment.user_id assignment.pk as revoke %}
