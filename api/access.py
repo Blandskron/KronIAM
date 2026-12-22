@@ -12,7 +12,7 @@ from accounts.models import User
 from applications.models import Client
 from authorization.catalog import Permission
 from authorization.services import is_allowed
-from core.access import APPLICATION, SESSION
+from core.access import APPLICATION, PUBLIC, SESSION
 from oidc.services import service_caller
 
 if TYPE_CHECKING:
@@ -45,6 +45,8 @@ class ApplicationAuthentication(authentication.BaseAuthentication):
 class HasDeclaredAccess(BasePermission):
     def has_permission(self, request: Request, view: APIView) -> bool:
         access = getattr(view, "access", None)
+        if access == PUBLIC:
+            return True
         if access == APPLICATION:
             if not isinstance(request.auth, Client):
                 raise NotAuthenticated

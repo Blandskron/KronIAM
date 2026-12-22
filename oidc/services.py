@@ -34,6 +34,16 @@ def has_consent(user: User, client: Client, scopes: list[str]) -> bool:
     return consent is not None and set(scopes) <= consent.scopes
 
 
+def skips_consent(client: Client, redirect_uri: str) -> bool:
+    """Una aplicación propia no pide permiso: quien opera la plataforma responde de ella.
+
+    Un frontend que vuelve por ``http`` a la propia máquina sí: cualquier programa puede
+    escuchar en ese puerto (RFC 8252, 8.6).
+    """
+    impostor = client.kind == Client.Kind.FRONTEND and redirect_uri.startswith("http:")
+    return client.application.first_party and not impostor
+
+
 def last_organization(
     user: User, client: Client, choices: list[Organization]
 ) -> Organization | None:

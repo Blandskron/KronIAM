@@ -48,6 +48,24 @@ docker exec kroniam kroniam register-application /data/tareas.toml
 
 Las claves del archivo están en la [referencia](referencia.md#manifiesto-de-una-aplicación). `resource` solo hace falta si la aplicación tiene una API: es la audiencia de sus tokens.
 
+## Que tus usuarios no vean KronIAM
+
+Marca la aplicación como **propia**: en la consola, al registrarla o en su página; o en el manifiesto, con `first_party = true`. Lo decide solo quien gestiona las aplicaciones de toda la plataforma. Desde la versión siguiente a la 1.0.0.
+
+| Momento | Qué ve la persona |
+|---|---|
+| Entrar, segundo factor, recuperar la contraseña, crear la cuenta | «Entrar en KronFlow», sin logotipo ni nombre de KronIAM |
+| Permiso | Nada: vuelve directamente a tu aplicación. Solo elige empresa si está en varias |
+| Salir, enviando `id_token_hint` | Nada: se cierra la sesión y vuelve a tu aplicación |
+
+Para que no quede rastro:
+
+- En tu aplicación, el botón dice **Entrar**, sin nombrar KronIAM.
+- El correo: pon de remitente `KronFlow <hola@tudominio.com>` en la capacidad de correo o en `KRONIAM_SMTP_SENDER`.
+- La dirección del navegador sí se ve mientras escriben la contraseña. En producción usa un nombre tuyo, como `cuenta.tudominio.com`.
+
+**No marques como propia una aplicación de otros:** la contraseña se pediría en su nombre y entraría sin permiso de la persona. Quedan con la marca de KronIAM la cuenta personal, las invitaciones y los enlaces de correo abiertos en otro navegador. Una página sin servidor que vuelve a `http://localhost` sigue pidiendo confirmar, porque cualquier programa del equipo podría recibir la respuesta.
+
 ## 2. Django
 
 ```bash

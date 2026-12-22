@@ -61,6 +61,8 @@ Lee los guiones antes de ejecutarlos. Después, cambia:
 2. En `app.toml`, el nombre visible, los roles y los clientes. Pon en `redirect_uris` la dirección exacta a la que vuelve tu biblioteca y, en `post_logout_redirect_uris`, la de salida. `http` solo vale con `localhost`.
 3. Si el 8080 está ocupado, crea `kroniam/.env` con `KRONIAM_PORT=8090`. No lo cambies después: es parte del issuer.
 
+**Si la persona quiere que sus usuarios no vean KronIAM**, sigue [este apartado](https://github.com/Blandskron/KronIAM/blob/main/docs/guias/integrar.md#que-tus-usuarios-no-vean-kroniam). Necesita `image: blandskron/kroniam:latest` en `compose.yaml`: la 1.0.0 rechaza `first_party`.
+
 Un cliente `frontend` no lleva `secret_file`; uno `api` no lleva retornos. Cada `secret_file` es `/data/<nombre del cliente>.secret`.
 
 ### 3. Arranca

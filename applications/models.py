@@ -43,6 +43,8 @@ class Application(models.Model):
         "identificador de recurso", max_length=255, blank=True, validators=[validate_resource]
     )
     status = models.CharField("estado", max_length=16, choices=Status, default=Status.ACTIVE)
+    # De quien opera la plataforma: quien entra ve su nombre y no se le pide permiso (ADR-25).
+    first_party = models.BooleanField("aplicación propia", default=False)
     created_at = models.DateTimeField("creada", auto_now_add=True)
 
     objects: ClassVar[OrganizationManager[Self]] = OrganizationManager()

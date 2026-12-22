@@ -4,6 +4,7 @@ Solo cambia lo que no se puede repetir en una prueba: nombres propios, para no t
 instalación real, y contraseñas en un archivo, porque no hay terminal donde escribirlas.
 """
 
+import os
 import re
 import shlex
 import subprocess
@@ -15,7 +16,9 @@ from containers import IMAGE, POSTGRES, Lab, docker, wait_healthy
 from playwright.sync_api import Browser, expect
 
 GUIDES = Path(__file__).parent.parent / "docs/guias"
-ORIGIN = "http://localhost:8080"
+# El de las guías, u otro si ese está ocupado.
+PORT = os.environ.get("KRONIAM_TEST_PORT", "8080")
+ORIGIN = f"http://localhost:{PORT}"
 EMAIL = "ana@example.org"
 PASSWORD = "caballo grapa correcto bateria"
 BLOCK = re.compile(r"^```(\w+)\n(.*?)^```", re.MULTILINE | re.DOTALL)
@@ -34,11 +37,11 @@ class Reader:
         lab.networks.append(f"{self.prefix}-red")
 
     def adapt(self, text: str) -> str:
-        text = re.sub(r"blandskron/kroniam:[\w.]+", IMAGE, text)
+        text = re.sub(r"blandskron/kroniam:[\w.]+", IMAGE, text).replace("8080", PORT)
         text = re.sub(r"postgres:18$", POSTGRES, text)
         text = re.sub(r"\bkroniam-(?=[a-z])", f"{self.prefix}-", text)
         # El contenedor «kroniam», y no la orden del mismo nombre.
-        before = r"((?:exec(?: -it)?|--name|rm -f|docker cp) )kroniam(?=[ :]|$)"
+        before = r"((?:exec(?: -it)?|--name|rm -f|docker cp|logs) )kroniam(?=[ :]|$)"
         text = re.sub(before, rf"\g<1>{self.prefix}", text)
         if " -it " in text:
             text = text.replace(" -it ", " ") + " --password-file /data/p"
@@ -83,10 +86,43 @@ class Reader:
                 break
             time.sleep(0.5)
         assert result.returncode == 0, f"{line}\n{result.stderr}"
-        return result.stdout.strip()
+        # El enlace del arranque sale por la salida de errores.
+        return (result.stdout + (result.stderr if " logs " in line else "")).strip()
 
     def put_password(self, *command: str) -> None:
         docker(*command, "--entrypoint=sh", IMAGE, "-c", "cat > /data/p", stdin=PASSWORD)
+
+
+def link_in(logs: str) -> str:
+    found = re.search(r"http://localhost:\d+(/setup/\?code=\S+)", logs)
+    assert found, logs
+    return ORIGIN + found[1]
+
+
+def test_adding_it_to_a_compose_file(lab: Lab, chrome: Browser, tmp_path: Path) -> None:
+    """Lo que se copia de la guía, del README y de la página es lo mismo, y funciona."""
+    reader = Reader(lab, tmp_path)
+    (example,) = reader.blocks("instalar.md", "Con Docker Compose", "yaml")
+    root = GUIDES.parent.parent
+    for place in ("README.md", "index.html"):
+        assert example.strip() in (root / place).read_text(encoding="utf-8"), place
+    file = tmp_path / "compose.yaml"
+    file.write_text(reader.adapt(example), encoding="utf-8")
+    compose = ("compose", "--project-name", lab.prefix, "--file", str(file))
+    try:
+        docker(*compose, "up", "--detach", "--wait")
+        page = chrome.new_page()
+        page.goto(ORIGIN)
+        expect(page.get_by_role("heading", level=1)).to_have_text("KronIAM está en marcha")
+        page.goto(link_in(docker(*compose, "logs", "--no-log-prefix", "kroniam")))
+        page.get_by_label("Correo").fill(EMAIL)
+        page.get_by_label("Contraseña", exact=True).fill(PASSWORD)
+        page.get_by_label("Repite la contraseña").fill(PASSWORD)
+        page.get_by_role("button", name="Crear cuenta y entrar").click()
+        expect(page).to_have_url(f"{ORIGIN}/console/")
+        page.close()
+    finally:
+        docker(*compose, "down", "--volumes", check=False)
 
 
 @pytest.mark.parametrize("engine", ["SQLite", "PostgreSQL"])
@@ -103,15 +139,13 @@ def test_milestone_following_the_guides(
         reader.write_files("instalar.md", "Con PostgreSQL", key=lab.prefix.replace("-", ""))
         reader.follow("instalar.md", "Con PostgreSQL")
     wait_healthy(reader.prefix)
-    code = reader.follow("instalar.md", "2. Consigue el código de instalación")
-    page.goto(ORIGIN)
-    page.get_by_label("Código de instalación").fill(code)
+    page.goto(link_in(reader.follow("instalar.md", "2. Crea tu cuenta de administrador")))
     page.get_by_label("Nombre").fill("Ana")
     page.get_by_label("Correo").fill(EMAIL)
     page.get_by_label("Contraseña", exact=True).fill(PASSWORD)
     page.get_by_label("Repite la contraseña").fill(PASSWORD)
     page.get_by_role("checkbox").check()
-    page.get_by_role("button", name="Instalar y entrar").click()
+    page.get_by_role("button", name="Crear cuenta y entrar").click()
     expect(page.get_by_role("heading", level=1)).to_have_text("Hola, Ana")
     page.goto(f"{ORIGIN}/console/system/")
     expect(page.get_by_role("row", name="Base de datos")).to_contain_text(engine)

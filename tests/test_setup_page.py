@@ -1,5 +1,6 @@
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -13,7 +14,8 @@ from pytest_django import Settings
 from accounts.models import User
 from audit.models import AuditEvent
 from core import instance
-from installation.services import issue_code, public_url
+from core.config import Profile
+from installation.services import invitation, issue_code, public_url
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("volume")]
 
@@ -35,7 +37,11 @@ def answers(**changes: str) -> dict[str, str]:
 )
 def test_only_setup_answers_before_initializing(client: Client, path: str) -> None:
     assert client.get(path).status_code == 503
-    assert client.get("/")["Location"] == "/setup/"
+    front = client.get("/").content.decode()
+    assert 'href="/setup/"' in front
+    assert "kroniam create-owner --email" in front
+    # Lo que aún no responde no se ofrece.
+    assert "/api/" not in front
     assert client.get("/setup/").status_code == 200
     assert get_static(client, "/static/kds/core.css").status_code == 200
     assert client.get("/health/live").status_code == 200
@@ -53,6 +59,49 @@ def test_setup_creates_the_owner_and_logs_in(client: Client) -> None:
     for method in (client.get, client.post, Client().get, Client().post):
         assert method("/setup/").status_code == 404
     assert User.objects.count() == 1
+
+
+def test_the_link_of_the_log_saves_typing_the_code(client: Client) -> None:
+    link = invitation()
+    assert link
+    assert link.startswith("http://localhost:8080/setup/?code=")
+    path = link.removeprefix("http://localhost:8080")
+    code = path.partition("=")[2]
+    page = client.get(path).content.decode()
+    assert f'value="{code}"' in page
+    assert "Consigue el código" not in page
+
+    # Un error en otro campo no obliga a buscarlo otra vez.
+    page = client.post(path, answers(code=code, email="no es")).content.decode()
+    assert f'value="{code}"' in page
+    assert client.post(path, answers(code=code))["Location"] == "/console/"
+    assert invitation() is None
+
+
+def test_a_spent_link_explains_how_to_get_another(client: Client) -> None:
+    link = invitation()
+    assert link
+    issue_code()
+    code = link.partition("=")[2]
+    page = client.post(f"/setup/?code={code}", answers(code=code)).content.decode()
+    assert "no es válido o ha caducado" in page
+    assert "Consigue el código" in page
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"public_url": "https://id.example.org"},
+        {"profile": Profile.PRODUCTION, "public_url": "https://id.example.org"},
+        {"setup_code": "un-codigo-montado-largo"},
+    ],
+)
+def test_no_code_reaches_the_log_of_a_real_deployment(
+    settings: Settings, changes: dict[str, Any]
+) -> None:
+    settings.KRONIAM = replace(settings.KRONIAM, **changes)
+    with patch("installation.services.issue_code", side_effect=AssertionError):
+        assert invitation() is None
 
 
 def test_errors_keep_what_was_typed_except_secrets(client: Client) -> None:
@@ -100,7 +149,11 @@ def test_deployment_url_cannot_be_changed(client: Client, settings: Settings) ->
     settings.KRONIAM = replace(settings.KRONIAM, public_url="https://id.example.org")
     code, _ = issue_code()
 
-    client.post("/setup/", answers(code=code, public_url="http://localhost:1"))
+    # Con la dirección fijada no se pregunta ni se pide confirmarla.
+    assert "Dirección de KronIAM" not in client.get("/setup/").content.decode()
+    form = answers(code=code, public_url="http://localhost:1")
+    del form["confirm_url"]
+    client.post("/setup/", form)
 
     assert User.objects.exists()
     assert public_url() == "https://id.example.org"

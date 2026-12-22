@@ -16,7 +16,9 @@ def setup(request: HttpRequest) -> HttpResponse:
         raise Http404
     # Solo es una sugerencia: la persona la confirma y no se vuelve a leer de la petición.
     suggested = f"{request.scheme}://{request.get_host()}"
-    form = SetupForm(request.POST or None, initial={"public_url": suggested})
+    # El enlace que enseña el arranque trae el código; escribirlo a mano también vale.
+    linked = request.GET.get("code", "")[:200]
+    form = SetupForm(request.POST or None, initial={"public_url": suggested, "code": linked})
     status, retry_after = 200, 0
     if form.is_valid():
         try:
@@ -31,7 +33,8 @@ def setup(request: HttpRequest) -> HttpResponse:
         else:
             enter(request, user)
             return redirect("console")
-    response = render(request, "installation/setup.html", {"form": form}, status=status)
+    context = {"form": form, "ask_for_code": not linked or "code" in form.errors}
+    response = render(request, "installation/setup.html", context, status=status)
     if retry_after:
         response["Retry-After"] = retry_after
     return response

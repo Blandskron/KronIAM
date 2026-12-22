@@ -9,9 +9,19 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import Error, connection
 
 from core import keys
-from installation import startup
+from installation import services, startup
 
 logger = logging.getLogger("kroniam.startup")
+WELCOME = """
+{line}
+KronIAM está listo. Abre este enlace para crear tu cuenta de administrador:
+
+  {link}
+
+Vale una vez y caduca en 30 minutos; al reiniciar sale otro. Si publicaste un
+puerto distinto, cámbialo en la dirección.
+{line}
+"""
 
 
 class Command(BaseCommand):
@@ -30,6 +40,9 @@ class Command(BaseCommand):
             raise CommandError(str(error)) from None
         if settings.KRONIAM_KEYS is None:
             raise CommandError(keys.MISSING)
+        if link := services.invitation():
+            # Fuera de los registros JSON, para leerlo de un vistazo en la terminal.
+            self.stderr.write(WELCOME.format(line="─" * 78, link=link))
         connection.close()
         logger.info("Sirviendo", extra={"port": settings.KRONIAM.port})
         # Sustituye a este proceso: Gunicorn recibe directamente las señales de parada.

@@ -23,7 +23,7 @@ Cada una admite también la forma `*_FILE`, con la ruta de un archivo montado. D
 | `KRONIAM_SMTP_HOST` | Sin definir | Servidor de correo. Si se define, toda la conexión es del despliegue y la consola no la cambia |
 | `KRONIAM_SMTP_PORT`, `KRONIAM_SMTP_SECURITY` | `587`, `starttls` | `starttls`, `tls` (puerto 465) o `none`, que no admite contraseña |
 | `KRONIAM_SMTP_USERNAME`, `KRONIAM_SMTP_PASSWORD` | Sin definir | Los dos o ninguno. La contraseña, mejor montada con `_FILE` |
-| `KRONIAM_SMTP_SENDER` | Sin definir | Remitente. Se puede fijar solo |
+| `KRONIAM_SMTP_SENDER` | Sin definir | Remitente: una dirección o `Nombre <dirección>`. Se puede fijar solo |
 | `KRONIAM_PRIVATE_PROVIDERS` | Ninguno | Nombres de proveedores OpenID Connect de tu red privada, separados por comas, como `sso.interno`. Sin `https://` ni puerto. Su certificado debe ser de confianza para el contenedor |
 | `KRONIAM_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` o `ERROR` |
 
@@ -35,7 +35,7 @@ Se ejecutan en el servidor, con `docker exec kroniam kroniam …`. Quien puede h
 
 | Orden | Efecto |
 |---|---|
-| `kroniam setup-code` | Código de un uso, 30 minutos, para el asistente. Invalida el anterior |
+| `kroniam setup-code` | Código de un uso, 30 minutos, para el asistente. Invalida el anterior. En una prueba local, el arranque ya enseña uno en un enlace |
 | `kroniam create-owner --email …` | Crea al propietario sin navegador. Pide la contraseña o la lee de `--password-file`; no existe `--password`, que quedaría en el historial. Si ya hay propietario, sale con código 3; con `--exists-ok`, con 0 sin cambiar nada |
 | `kroniam register-application <archivo>` | Registra o actualiza una [aplicación](#manifiesto-de-una-aplicación) |
 | `kroniam import-users <archivo>` | [Trae personas](importar.md) de otro sistema |
@@ -64,6 +64,7 @@ docker exec kroniam kroniam register-application /data/notas.toml
 |---|---|
 | `code`, `name` | Código único en la instancia y nombre visible |
 | `resource` | Opcional. Identificador de su API: la audiencia de sus tokens |
+| `first_party` | Opcional. `true` si es [tuya](integrar.md#que-tus-usuarios-no-vean-kroniam): sus usuarios no ven KronIAM. La 1.0.0 no la conoce |
 | `organization` | Opcional. Si falta, la predeterminada |
 | `[[roles]]` | `code` y `name` de cada rol |
 | `[[clients]]` | `name`, `kind` (`web`, `frontend` o `api`), `redirect_uris`, `post_logout_redirect_uris` y `secret_file` |

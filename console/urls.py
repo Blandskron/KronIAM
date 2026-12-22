@@ -93,6 +93,11 @@ urlpatterns = [
         name="application-active",
     ),
     path(
+        "console/applications/<uuid:application_id>/first-party/",
+        applications.set_first_party,
+        name="application-first-party",
+    ),
+    path(
         "console/applications/<uuid:application_id>/clients/new/",
         applications.add_client,
         name="application-client-new",

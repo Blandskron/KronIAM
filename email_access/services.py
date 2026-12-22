@@ -242,7 +242,7 @@ def _send_code(email: str, flow: str) -> None:
         "Tu código para entrar",
         f"Escribe este código en la página donde lo pediste. Vale 10 minutos:\n\n"
         f"{code[:4]} {code[4:]}\n\n"
-        "No se lo des a nadie, aunque diga ser de KronIAM.\n"
+        "No se lo des a nadie, aunque diga ser del equipo de soporte.\n"
         "Si no lo has pedido tú, no hagas nada.\n",
     )
 

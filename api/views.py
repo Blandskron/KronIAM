@@ -29,11 +29,10 @@ from api.serializers import (
 from applications.models import Client
 from applications.services import application_may, members_for, organizations_using
 from authorization import people
-from authorization.access import permission_required
 from authorization.auditing import events
 from authorization.catalog import Permission
 from authorization.services import is_allowed
-from core.access import APPLICATION, SESSION
+from core.access import APPLICATION, PUBLIC, SESSION, public
 from core.middleware import SecurityHeadersMiddleware
 from organizations.models import Organization
 
@@ -191,19 +190,20 @@ class AuditEventView(ApiView):
 
 @extend_schema(exclude=True)
 class SchemaView(ApiView):
-    access = Permission.SYSTEM_READ
+    # El mismo en cada instalación y publicado en el repositorio: no dice nada de esta.
+    access = PUBLIC
 
     def get(self, request: Request) -> Response:
         return Response(openapi())
 
 
-@permission_required(Permission.SYSTEM_READ)
+@public
 @require_safe
 def swagger(request: HttpRequest) -> HttpResponse:
     return render(request, "api/swagger.html")
 
 
-@permission_required(Permission.SYSTEM_READ)
+@public
 @require_safe
 def redoc(request: HttpRequest) -> HttpResponse:
     # ReDoc inserta sus estilos: un valor de un solo uso evita abrir la política a cualquiera.

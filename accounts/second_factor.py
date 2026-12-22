@@ -198,8 +198,8 @@ def _new_codes(user: User) -> list[str]:
 def _warn(user: User) -> None:
     text = (
         "Tu cuenta ya no pide un segundo factor para entrar. Si te lo ha retirado quien "
-        "administra KronIAM, tus passkeys tampoco sirven ya.\n\n"
-        "Si no lo esperabas, cambia la contraseña y avisa a quien administra KronIAM.\n"
+        "administra el acceso, tus passkeys tampoco sirven ya.\n\n"
+        "Si no lo esperabas, cambia la contraseña y avisa a quien administra el acceso.\n"
     )
     send = partial(mail.send, user.email, "Segundo factor retirado", text)
     transaction.on_commit(lambda: background.run(send))

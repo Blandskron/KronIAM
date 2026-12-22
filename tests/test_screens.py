@@ -31,7 +31,8 @@ THRESHOLD, TOLERANCE = 32, 0.0005
 SEED = """
 from accounts.models import User
 from applications import roles
-from applications.services import ClientKind, add_client, register
+from applications.models import Client
+from applications.services import ClientKind, add_client, register, set_first_party
 from audit.services import CLI
 from authorization import groups, organizations, people
 from capabilities import services as capabilities
@@ -46,7 +47,9 @@ people.assign_role(ana, eva, "org.admin", default)
 group = groups.create(ana, default, "Equipo")
 groups.add_member(ana, group, eva)
 application = register(ana, default, "notas", "Notas", "https://notas.example.org")
+set_first_party(ana, application, True)
 client, _ = add_client(ana, application, "Web", ClientKind.WEB, ["https://n.example.org/cb"])
+Client.objects.filter(pk=client.pk).update(client_id="a" * 40)
 roles.define(ana, application, "editor", "Editor")
 Consent.objects.create(user=ana, client=client, scope="openid email")
 capabilities.add(CATALOG["passkeys"], CLI)
@@ -57,7 +60,9 @@ invitations.invite(ana, default, "luis@x.org")
 capabilities.add(CATALOG["google"], CLI)
 """
 
-PUBLIC = ("/login/", "/login/passkey/", "/no-existe/")
+PUBLIC = ("/", "/login/", "/login/passkey/", "/no-existe/")
+# Lo que ve quien entra desde una aplicación propia (ADR-25).
+OWN = "/login/?next=/oauth/authorize%3Fclient_id%3D" + "a" * 40
 # Con la sesión de un propietario. ``*`` es un identificador, y ``#``, un número.
 PRIVATE = (
     *("/account/", "/account/data/", "/account/data/delete/", "/account/passkeys/"),
@@ -194,7 +199,8 @@ def test_screens_look_the_same(
     changed = []
     visitor = chromium.new_context(reduced_motion="reduce")
     outside, inside = visitor.new_page(), signed_in.new_page()
-    targets = [(outside, site, url, url) for url in PUBLIC] + [(outside, empty, SETUP, SETUP)]
+    targets = [(outside, site, url, url) for url in PUBLIC] + [(outside, site, "/own-login/", OWN)]
+    targets += [(outside, empty, SETUP, SETUP), (outside, empty, "/front-empty/", "/")]
     targets += [(inside, site, name, links[name]) for name in PRIVATE]
     for page in (outside, inside):
         page.set_viewport_size({"width": SIZES[size][0], "height": SIZES[size][1]})

@@ -42,11 +42,16 @@ class SetupForm(NewPasswordForm):
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
+        linked = self.initial.get("code")
+        if linked and self.data.get("code", linked) == linked:
+            # Viene en el enlace: quien lo abrió ya lo tiene, y no hay que escribirlo otra vez.
+            self.fields["code"].widget = forms.TextInput(attrs=self.fields["code"].widget.attrs)
         if url := settings.KRONIAM.public_url:
-            field = self.fields["public_url"]
-            field.disabled = True
+            # La fija el despliegue: no hay nada que preguntar.
             self.initial["public_url"] = url
-            field.help_text = "La fija el despliegue con KRONIAM_PUBLIC_URL."
+            self.fields["public_url"].disabled = True
+            self.fields["public_url"].widget = forms.HiddenInput()
+            del self.fields["confirm_url"]
 
     def clean_public_url(self) -> str:
         value: str = self.cleaned_data["public_url"]

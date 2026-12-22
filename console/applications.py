@@ -67,6 +67,17 @@ class ApplicationForm(KronForm):
     )
 
 
+class OwnApplicationForm(ApplicationForm):
+    """Para quien gestiona las aplicaciones de toda la plataforma."""
+
+    first_party = forms.BooleanField(
+        label="Es una aplicación propia",
+        required=False,
+        initial=True,
+        help_text="Tus usuarios verán su nombre al entrar, sin KronIAM ni página de permiso.",
+    )
+
+
 class ClientForm(KronForm):
     name = forms.CharField(label="Nombre", max_length=255)
     kind = forms.ChoiceField(label="Tipo", choices=KINDS, widget=forms.RadioSelect)
@@ -137,7 +148,7 @@ def index(request: HttpRequest) -> HttpResponse:
 @permission_required(Permission.APPLICATIONS_MANAGE, within=current)
 @form_view
 def new(request: HttpRequest) -> HttpResponse:
-    form = ApplicationForm(request.POST or None)
+    form = (OwnApplicationForm if _can_own(request) else ApplicationForm)(request.POST or None)
     if form.is_valid():
         try:
             application = registry.register(
@@ -172,6 +183,7 @@ def detail(request: HttpRequest, application_id: UUID) -> HttpResponse:
         "discovery": f"{issuer}/.well-known/openid-configuration" if issuer else None,
         "internal": settings.KRONIAM.internal_url,
         "can_manage": _can_manage(request),
+        "can_own": _can_own(request),
         "can_assign": can_assign,
         "client_form": ClientForm(),
         "role_form": RoleForm(),
@@ -197,6 +209,23 @@ def set_active(request: HttpRequest, application_id: UUID) -> HttpResponse:
         messages.success(request, "Aplicación activada.")
     else:
         messages.success(request, "Aplicación desactivada: nadie entra y sus tokens no valen.")
+    return redirect("application", application.pk)
+
+
+@permission_required(Permission.APPLICATIONS_MANAGE, within=current)
+@recent_password_required
+@require_POST
+def set_first_party(request: HttpRequest, application_id: UUID) -> HttpResponse:
+    """Decide en nombre de quién se pide la contraseña: solo para toda la plataforma."""
+    if not _can_own(request):
+        raise Http404
+    application = _application(request, application_id)
+    own = request.POST.get("first_party") == "1"
+    registry.set_first_party(_actor(request), application, own)
+    if own:
+        messages.success(request, f"Quien entre verá {application.name}, no KronIAM.")
+    else:
+        messages.success(request, "Quien entre verá KronIAM y la página de permiso.")
     return redirect("application", application.pk)
 
 
@@ -423,6 +452,10 @@ def _organization(request: HttpRequest) -> Organization:
 
 def _can_manage(request: HttpRequest) -> bool:
     return is_allowed(request.user, Permission.APPLICATIONS_MANAGE, _organization(request))
+
+
+def _can_own(request: HttpRequest) -> bool:
+    return is_allowed(request.user, Permission.APPLICATIONS_MANAGE)
 
 
 def _application(request: HttpRequest, application_id: UUID) -> Application:

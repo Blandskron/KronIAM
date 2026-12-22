@@ -230,13 +230,8 @@ def test_messages_are_in_spanish(owner_client: Client) -> None:
 # Documentación
 
 
-def test_documentation_is_local_and_needs_a_role(client: Client, person: User) -> None:
-    client.force_login(person)
-    for path in ("/api/docs/", "/api/redoc/"):
-        assert client.get(path).status_code == 404
-    assert client.get("/api/v1/openapi.json").status_code == 403
-
-    RoleAssignment.objects.create(user=person, role=system_role("platform.auditor"))
+@pytest.mark.usefixtures("owner")
+def test_documentation_is_local_and_public(client: Client) -> None:
     assert client.get("/api/v1/openapi.json").json() == openapi()
     for path in ("/api/docs/", "/api/redoc/"):
         page = client.get(path).content.decode()

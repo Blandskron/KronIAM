@@ -1,7 +1,7 @@
 {% extends "core/base.html" %}
 {% block title %}Entrar{% endblock %}
 {% block content %}
-{% ui "header" title="Entrar" %}{% endui %}
+{% if application_name %}{% ui "header" title="Entrar en "|add:application_name %}{% endui %}{% else %}{% ui "header" title="Entrar" %}{% endui %}{% endif %}
 {% ui "post" layout="card" %}
   <input type="hidden" name="next" value="{{ next }}">
   {{ form }}

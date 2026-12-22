@@ -8,6 +8,7 @@
   <tbody>
     <tr><th scope="row">Código</th><td>{{ application.code }}</td></tr>
     <tr><th scope="row">Estado</th><td>{% ui "status" label=application.get_status_display state=application.status %}</td></tr>
+    <tr><th scope="row">Al entrar se ve</th><td>{% if application.first_party %}{{ application.name }}, sin pedir permiso{% else %}KronIAM y una página de permiso{% endif %}</td></tr>
     <tr><th scope="row">Identificador de su API</th><td>{% if application.resource %}<code>{{ application.resource }}</code>{% else %}No ofrece API{% endif %}</td></tr>
   </tbody>
 {% endui %}
@@ -97,6 +98,20 @@
   {% endui %}
   {% endif %}
 {% endui %}
+
+{% if can_own %}
+{% url 'application-first-party' application.pk as own %}
+{% ui "card" title="Aplicación propia" id="own-title" %}
+  {% if application.first_party %}
+  <p>Tus usuarios ven {{ application.name }} al entrar, sin KronIAM ni página de permiso.</p>
+  {% else %}
+  <p>Si {{ application.name }} es tuya, tus usuarios pueden ver solo su nombre al entrar, sin KronIAM ni página de permiso. No lo hagas con una aplicación de otros.</p>
+  {% endif %}
+  {% ui "post" action=own %}
+    {% if application.first_party %}{% ui "button" label="Ya no es propia" name="first_party" value="0" variant="secondary" %}{% else %}{% ui "button" label="Marcar como propia" name="first_party" value="1" variant="secondary" %}{% endif %}
+  {% endui %}
+{% endui %}
+{% endif %}
 
 {% if can_manage %}
 {% url 'application-active' application.pk as activate %}

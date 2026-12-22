@@ -2,7 +2,7 @@ import logging
 
 from django.db import Error, InterfaceError, OperationalError
 from django.http import HttpRequest, HttpResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import render
 from django.urls import reverse
 
 from core.config import ConfigurationError
@@ -13,7 +13,7 @@ logger = logging.getLogger("kroniam.installation")
 
 
 class InstallationMiddleware:
-    """Mientras no está inicializada solo responden el asistente, los estáticos y la salud."""
+    """Sin inicializar solo responden la portada, el asistente, los estáticos y la salud."""
 
     def __init__(self, get_response: GetResponse) -> None:
         self.get_response = get_response
@@ -38,10 +38,8 @@ class InstallationMiddleware:
                 "Quien administra el servidor debe restaurar la base correcta.",
             )
         setup = reverse("setup")
-        if request.path in {setup, reverse("theme")}:
+        if request.path in {"/", setup, reverse("theme")}:
             return self.get_response(request)
-        if request.path == "/":
-            return redirect(setup)
         return self._message(
             request, "KronIAM aún no está listo", f"Termina la instalación en {setup}."
         )

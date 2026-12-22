@@ -106,7 +106,10 @@ show(RoleAssignment, "role", "user", "scope", "organization", "granted_by", "exp
 show(Group, "name", "organization", "created_at")
 show(GroupMember, "group", "user", "organization", "created_at")
 show(GroupRole, "group", "role", "organization", "granted_by", "created_at")
-show(Application, "code", "name", "organization", "resource", "status", "created_at")
+show(
+    Application,
+    *("code", "name", "organization", "resource", "first_party", "status", "created_at"),
+)
 show(ApplicationAccess, "application", "organization", "created_at")
 show(ApplicationRoleGroupAssignment, "role", "group", "organization", "granted_by", "created_at")
 show(

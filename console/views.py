@@ -9,12 +9,26 @@ from authorization.catalog import Permission
 from authorization.services import is_allowed
 from console import system
 from console.admin import site
-from core.access import session_required
+from core.access import public
+from installation.services import Status, public_url, status
+
+# Fuera de la imagen: la portada solo enlaza.
+GUIDES = "https://github.com/Blandskron/KronIAM/blob/main/docs/guias"
 
 
-@session_required
+@public
 @require_safe
 def root(request: HttpRequest) -> HttpResponse:
+    """La portada o, para quien ya entró, su sitio."""
+    if not request.user.is_authenticated:
+        issuer = public_url()
+        context = {
+            "installed": status() is Status.INITIALIZED,
+            "issuer": issuer,
+            "discovery": f"{issuer}/.well-known/openid-configuration" if issuer else None,
+            "guides": GUIDES,
+        }
+        return render(request, "console/welcome.html", context)
     if is_allowed(request.user, Permission.SYSTEM_READ):
         return redirect("console")
     # Quien solo administra organizaciones empieza por ellas.

@@ -10,7 +10,7 @@
   <script src="{% static 'kroniam/theme.js' %}" data-theme="{{ theme }}"></script>
 </head>
 <body>
-  <p class="docs-bar">KronIAM · <a href="{% url 'console-system' %}">Volver a la consola</a></p>
+  <p class="docs-bar">KronIAM · <a href="{% url 'root' %}">Volver al inicio</a></p>
   <main id="docs" data-schema="{% url 'api-schema' %}"></main>
   <script src="{% static 'drf_spectacular_sidecar/swagger-ui-dist/swagger-ui-bundle.js' %}"></script>
   <script src="{% static 'api/swagger.js' %}"></script>

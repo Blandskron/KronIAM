@@ -132,6 +132,9 @@ def test_install_and_recover_with_the_keyboard(chrome: Browser, tmp_path: Path) 
 
         # Asistente
         page.goto(origin)
+        assert_accessible(page, tmp_path)
+        tab_to(page, "Crear mi cuenta")
+        page.keyboard.press("Enter")
         expect(page).to_have_url(f"{origin}/setup/")
         expect(page.get_by_label("Dirección de KronIAM")).to_have_value(origin)
         assert_accessible(page, tmp_path)

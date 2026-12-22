@@ -48,7 +48,7 @@ uv run python deploy/publish_image.py --repository blandskron/kroniam   # la ver
 
 - La dirección de las dependencias entre módulos está en `tests/architecture.py`. `config/` compone la aplicación y ningún módulo lo importa. Un módulo nuevo se añade allí, en `pyproject.toml`, en `.dockerignore` y en `tests/check_dist.py`; un paquete externo, allí y en `docs/05-arquitectura-y-dominio.md`.
 - El servidor exige claves: `KRONIAM_DATA_DIR=<carpeta existente> uv run kroniam migrate` las crea junto con la base. Las pruebas usan un directorio temporal.
-- Django Admin es de solo lectura: cada modelo y campo visible se decide en `console/admin.py`. No existe `create_superuser`: el propietario solo nace en `installation.services`, con `kroniam create-owner` o el código de `kroniam setup-code`.
+- Django Admin es de solo lectura: cada modelo y campo visible se decide en `console/admin.py`. No existe `create_superuser`: el propietario solo nace en `installation.services`, con `kroniam create-owner` o un código de instalación: el de `kroniam setup-code`, uno montado o, solo en una prueba local, el del enlace del arranque.
 
 - Toda vista lleva `public`, `session_required` o `permission_required(...)`, y una ruta pública nueva se añade a `tests/test_contract.py`. Se decide con `authorization.services.is_allowed`, nunca con `has_perm` ni `is_superuser`. Una operación sensible añade `recent_password_required`.
 - Lo que se guarde de una persona sale en `account_portal.personal_data.export` y se retira en `authorization.people._anonymize`, o al recibir la baja.

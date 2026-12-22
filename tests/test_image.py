@@ -33,8 +33,10 @@ pytestmark = pytest.mark.skipif(not IMAGE, reason="sin KRONIAM_TEST_IMAGE")
 
 
 def entries(container: str) -> list[dict[str, object]]:
-    """Registros del contenedor: todas las líneas deben ser JSON."""
-    return [json.loads(line) for line in docker("logs", container).splitlines()]
+    """Registros del contenedor: todas las líneas deben ser JSON, menos el enlace inicial."""
+    welcome = r"\n?─{78}\nKronIAM está listo.*?─{78}\n"
+    logs = re.sub(welcome, "", docker("logs", container), flags=re.DOTALL)
+    return [json.loads(line) for line in logs.splitlines() if line]
 
 
 def published(container: str) -> int:
@@ -208,7 +210,7 @@ def test_same_image_on_any_port_keeps_its_data(lab: Lab) -> None:
     wait_healthy(first)
     for port in ports:
         assert get(port, "/health/ready") == (200, '{"status": "ok"}')
-        status, page = get(port, "/")
+        status, page = get(port, "/setup/")
         assert status == 200
         assert f'value="http://localhost:{port}"' in page
     create_owner(first)

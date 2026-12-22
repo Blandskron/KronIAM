@@ -94,6 +94,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "core.theme.context",
+                "oidc.branding.context",
                 "console.context.console",
             ],
             # Las piezas de interfaz, en toda plantilla sin cargarlas.
@@ -115,6 +116,7 @@ SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = _https
 SESSION_COOKIE_NAME = f"{_prefix}kroniam_session"
 CSRF_COOKIE_NAME = f"{_prefix}kroniam_csrf"
 THEME_COOKIE_NAME = f"{_prefix}kroniam_theme"
+ENTRY_COOKIE_NAME = f"{_prefix}kroniam_entry"
 CSRF_COOKIE_HTTPONLY = True
 CSRF_TRUSTED_ORIGINS = [KRONIAM.public_url] if KRONIAM.public_url else []
 X_FRAME_OPTIONS = "DENY"

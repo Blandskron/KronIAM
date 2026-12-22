@@ -40,7 +40,7 @@ from accounts.views import form_view
 from applications.models import Client
 from applications.services import access_organizations
 from authorization import policies
-from core import signing
+from core import entry, signing
 from core.access import ask_to_log_in, internal, public, via_internal
 from core.http import leave
 from installation.services import public_url
@@ -201,7 +201,7 @@ def _authorize(request: HttpRequest) -> HttpResponse:
     if not request.user.is_authenticated:
         if silent:
             return _refuse(request, LoginRequired(**refuse))
-        return ask_to_log_in(request, _without_login(request))
+        return _to_log_in(request)
     if lacks_second_factor(request):
         if silent:
             return _refuse(request, LoginRequired(**refuse))
@@ -226,12 +226,12 @@ def _authorize(request: HttpRequest) -> HttpResponse:
     remembered = services.last_organization(user, client, choices)
     if len(choices) == 1:
         remembered = choices[0]
-    if (
-        remembered
-        and not prompt & {"consent", "select_account"}
-        and services.has_consent(user, client, scopes)
-    ):
-        return _accept(request, user, client, scopes, credentials, remembered)
+    if remembered and not prompt & {"consent", "select_account"}:
+        if services.has_consent(user, client, scopes):
+            return _accept(request, user, client, scopes, credentials, remembered)
+        if services.skips_consent(client, credentials["redirect_uri"]):
+            # Queda anotado como los demás: la persona lo ve en su cuenta y puede retirarlo.
+            return _accept(request, user, client, scopes, credentials, remembered, consent=True)
     if silent:
         return _refuse(request, ConsentRequired(**refuse))
     context = {
@@ -242,8 +242,14 @@ def _authorize(request: HttpRequest) -> HttpResponse:
         # Solo se pregunta si hay varias; la recordada va marcada.
         "choices": choices if len(choices) > 1 else [],
         "remembered": remembered or choices[0],
+        "allow": "Continuar" if client.application.first_party else "Permitir",
     }
     return render(request, "oidc/consent.html", context)
+
+
+def _to_log_in(request: HttpRequest) -> HttpResponse:
+    path = _without_login(request)
+    return entry.remember(ask_to_log_in(request, path), path)
 
 
 def _log_in_again(request: HttpRequest) -> HttpResponse | None:
@@ -251,7 +257,7 @@ def _log_in_again(request: HttpRequest) -> HttpResponse | None:
     if not logged_in(request).has_usable_password():
         # No hay contraseña que confirmar: entra otra vez con su proveedor.
         log_out(request)
-        return ask_to_log_in(request, _without_login(request))
+        return _to_log_in(request)
     return confirm(request, then=_without_login(request))
 
 
@@ -365,7 +371,8 @@ def _refuse(request: HttpRequest, error: errors.OAuth2Error) -> HttpResponse:
 
 
 def _go(request: HttpRequest, uri: str) -> HttpResponse:
-    return leave(request, uri) if request.method == "POST" else HttpResponseRedirect(uri)
+    response = leave(request, uri) if request.method == "POST" else HttpResponseRedirect(uri)
+    return entry.forget(request, response)
 
 
 def _untrusted(request: HttpRequest, error: errors.OAuth2Error) -> HttpResponse:
@@ -488,13 +495,14 @@ def end_session(request: HttpRequest) -> HttpResponse:
 
 @csrf_protect
 def _end_session(request: HttpRequest) -> HttpResponse:
-    """OpenID Connect RP-Initiated Logout. Pregunta siempre antes de cerrar la sesión.
+    """OpenID Connect RP-Initiated Logout. Pregunta antes de cerrar la sesión.
 
-    Sin preguntar, cualquier página podría sacar a la persona con un enlace. Solo se vuelve
+    Sin preguntar, cualquier página podría sacar a la persona con un enlace. No pregunta una
+    aplicación propia que trae el ID Token de esa misma persona. Solo se vuelve
     a un retorno registrado en el cliente; si no hay ninguno válido, no se sale del sitio.
     """
     try:
-        client, back = _logout_target(request.GET)
+        client, back, person = _logout_target(request.GET)
     except ValueError as error:
         return _untrusted(request, errors.InvalidRequestError(str(error)))
     if back and (state := request.GET.get("state")):
@@ -507,19 +515,25 @@ def _end_session(request: HttpRequest) -> HttpResponse:
         if back:
             return leave(request, back)
         return _logged_out(request) if request.POST["decision"] == "logout" else _stayed(request)
-    context = {"application": client.application if client else None}
+    own = client is not None and client.application.first_party
+    if own and person == str(logged_in(request).pk):
+        log_out(request)
+        return _go(request, back) if back else _logged_out(request)
+    context: dict[str, Any] = {"application": client.application if client else None}
+    if client is not None and own:
+        context["application_name"] = client.application.name
     return render(request, "oidc/logout.html", context)
 
 
 end_session.leaves_site = True  # type: ignore[attr-defined]
 
 
-def _logout_target(params: QueryDict) -> tuple[Client | None, str | None]:
-    """El cliente que lo pide y adónde volver, comprobados."""
+def _logout_target(params: QueryDict) -> tuple[Client | None, str | None, str | None]:
+    """El cliente que lo pide, adónde volver y la persona del ID Token, comprobados."""
     client_id = params.get("client_id")
     # Una pista que no se puede comprobar, por ejemplo firmada con una clave ya retirada, se
     # ignora: sin ella solo se vuelve si la aplicación se identifica.
-    audience = _hinted_audience(params.get("id_token_hint", ""))
+    audience, person = _hinted(params.get("id_token_hint", ""))
     if audience is not None:
         if client_id and client_id != audience:
             raise ValueError("client_id does not match id_token_hint.")
@@ -532,13 +546,13 @@ def _logout_target(params: QueryDict) -> tuple[Client | None, str | None]:
     back = params.get("post_logout_redirect_uri")
     if back and not (client and client.post_logout_redirect_uri_allowed(back)):
         raise ValueError("post_logout_redirect_uri is not registered.")
-    return client, back
+    return client, back, person
 
 
-def _hinted_audience(hint: str) -> str | None:
-    """El cliente de un ID Token emitido aquí, aunque haya caducado."""
+def _hinted(hint: str) -> tuple[str | None, str | None]:
+    """El cliente y la persona de un ID Token emitido aquí, aunque haya caducado."""
     if not hint:
-        return None
+        return None, None
     keys = jwk.JWKSet()
     for row, key in signing.published():
         keys.add(jwk.JWK(**{**key.export_public(as_dict=True), "kid": row.kid}))
@@ -546,20 +560,21 @@ def _hinted_audience(hint: str) -> str | None:
         token = jwt.JWT(jwt=hint, key=keys, algs=["RS256"], check_claims=False)
         claims = json.loads(token.claims)
     except JWException, ValueError, TypeError:
-        return None
+        return None, None
     audience = claims.get("aud")
     if isinstance(audience, list) and len(audience) == 1:
         audience = audience[0]
     if claims.get("iss") != public_url() or not isinstance(audience, str):
-        return None
-    return audience
+        return None, None
+    person = claims.get("sub")
+    return audience, person if isinstance(person, str) else None
 
 
 def _logged_out(request: HttpRequest) -> HttpResponse:
-    context = {"title": "Has salido", "text": "Ya no tienes la sesión abierta en KronIAM."}
+    context = {"title": "Has salido", "text": "Ya no tienes la sesión abierta."}
     return render(request, "core/message.html", context)
 
 
 def _stayed(request: HttpRequest) -> HttpResponse:
-    context = {"title": "Sigues dentro", "text": "Tu sesión en KronIAM sigue abierta."}
+    context = {"title": "Sigues dentro", "text": "Tu sesión sigue abierta."}
     return render(request, "core/message.html", context)

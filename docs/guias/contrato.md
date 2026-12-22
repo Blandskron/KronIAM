@@ -100,7 +100,7 @@ El ID Token dice cómo entró la persona, para que la aplicación decida ([test_
 
 ## Salir
 
-Lleva a la persona a `end_session_endpoint`, por `GET` o por `POST`, con `id_token_hint` o `client_id` y un `post_logout_redirect_uri` registrado. Con el retorno solo, sin ninguno de los dos, responde 400. KronIAM pregunta antes de cerrar. No avisa a las demás aplicaciones: cada una cierra su propia sesión.
+Lleva a la persona a `end_session_endpoint`, por `GET` o por `POST`, con `id_token_hint` o `client_id` y un `post_logout_redirect_uri` registrado. Con el retorno solo, sin ninguno de los dos, responde 400. KronIAM pregunta antes de cerrar, salvo a una aplicación [propia](integrar.md#que-tus-usuarios-no-vean-kroniam) que envía el `id_token_hint` de esa misma persona. No avisa a las demás aplicaciones: cada una cierra su propia sesión.
 
 ## Qué no cambiará sin aviso
 

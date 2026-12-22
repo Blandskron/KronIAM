@@ -6,6 +6,11 @@ Versiones `MAYOR.MENOR.PARCHE`. Qué se mantiene entre ellas está en el [contra
 
 Se puede probar con la imagen `blandskron/kroniam:latest`, que sigue a `main`. En producción, fija el número de una versión estable.
 
+- **Portada** en `/` con enlaces a la consola, Swagger, ReDoc y las guías. La documentación de la API y su esquema ya no piden sesión; los datos, sí.
+- **Crear al administrador es abrir un enlace:** en una prueba local, el arranque lo escribe en los registros. Siguen `setup-code` y `create-owner`. Con `KRONIAM_PUBLIC_URL`, el asistente no pregunta la dirección.
+- **[Aplicaciones propias](docs/guias/integrar.md#que-tus-usuarios-no-vean-kroniam):** tus usuarios ven el nombre de tu aplicación, sin KronIAM ni página de permiso. Se marca en la consola o con `first_party` en el manifiesto; las que ya existen no cambian.
+- Tras recuperar la contraseña o crear la cuenta se vuelve a la aplicación desde la que se vino.
+- El remitente del correo admite un nombre: `KronFlow <hola@example.org>`.
 - El logotipo de KronIAM en la cabecera y en la firma de todas las pantallas.
 - [Guía para agentes de código](docs/guias/agente.md): un texto que se pega y [los archivos](deploy/local) que instalan KronIAM y registran una aplicación con una orden. Sirven con la imagen 1.0.0. Hay también un [llms.txt](llms.txt).
 - [Referencia](docs/guias/referencia.md) única de variables, órdenes y manifiesto; la introspección está ahora en el [contrato](docs/guias/contrato.md#introspección).

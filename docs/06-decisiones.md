@@ -110,7 +110,7 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 
 ## ADR-10
 
-**Código de instalación bajo demanda.** Se genera con `docker exec … kroniam setup-code`, se muestra una vez en esa terminal y solo se guarda su hash.
+**Código de instalación bajo demanda.** Se genera con `docker exec … kroniam setup-code`, se muestra una vez en esa terminal y solo se guarda su hash. En una prueba local, el arranque lo enseña también en los registros ([ADR-25](#adr-25)).
 
 - **Descartado:** escribirlo en los registros, que suelen reenviarse a terceros; que gane la primera visita (`Auth`); credenciales con valor por defecto (Identity Bridge).
 - **Coste:** un segundo comando. Alternativa para plataformas sin `exec`: secreto montado.
@@ -241,6 +241,17 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 - **Lo que no demuestra:** que una persona lo entienda, cuánto tarda, ni cómo se oye con un lector de pantalla. **No se cuenta como prueba con personas ni como revisión de accesibilidad.**
 - **Condición:** las notas de la 1.0, [SECURITY.md](../SECURITY.md) y [ESTADO](ESTADO.md#no-verificado) dicen que no se han hecho.
 - **Siguen pendientes**, para después de la 1.0.
+
+## ADR-25
+
+**Lo más simple para quien lo instala, e invisible para quien usa sus aplicaciones.** Lo pidió el propietario el 2026-12-22 ([branding.py](../oidc/branding.py), [entry.py](../core/entry.py), [services.py](../installation/services.py); [test_own_applications.py](../tests/test_own_applications.py), [test_setup_page.py](../tests/test_setup_page.py)).
+
+- **Portada pública en `/`**, con enlaces a la consola, Swagger, ReDoc y las guías. El esquema de la API y su documentación dejan de pedir sesión: son iguales en todas las instalaciones y ya están en el repositorio. Los datos siguen pidiéndola.
+- **Enlace en el arranque:** sin inicializar, cada arranque local emite un código y lo escribe en los registros dentro de un enlace. Cambia lo que descartaba el [ADR-10](#adr-10), solo ahí: sin `KRONIAM_PROFILE=production`, sin URL pública HTTPS y sin código montado. Quien lea esos registros antes de que se cree la cuenta puede crearla; en un equipo propio es quien lo arrancó. Caduca a los 30 minutos, vale una vez y no sale en los registros JSON.
+- **Aplicación propia (`first_party`):** el acceso muestra su nombre, no hay página de permiso y la salida con el ID Token de esa persona no pregunta. El permiso queda anotado y se puede retirar en la cuenta. Solo la marca quien gestiona las aplicaciones de toda la plataforma, nace desactivada y cada cambio se audita.
+- **Lo que protege:** solo se muestra un nombre, nunca un logotipo ajeno, y solo para un cliente activo de una aplicación propia. Una página sin servidor que vuelve a `http://localhost` sigue confirmando (RFC 8252, 8.6). Con varias organizaciones se elige una.
+- **Descartado:** que la primera visita cree al administrador sin código, porque el puerto puede verse desde la red; que cada organización marque las suyas, que podrían hacerse pasar por otra.
+- **Sin cubrir:** la cuenta personal, las invitaciones y los enlaces de correo abiertos en otro navegador llevan la marca de KronIAM.
 
 ## Pendientes del propietario
 

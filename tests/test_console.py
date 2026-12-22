@@ -27,10 +27,20 @@ CONSOLE = ["/console/", "/console/system/", "/django-admin/", "/django-admin/acc
 
 
 def test_anonymous_is_asked_to_log_in(client: Client, owner: User) -> None:
-    for path in ["/", *CONSOLE[:2]]:
+    for path in CONSOLE[:2]:
         assert client.get(path)["Location"] == f"/login/?next={path}"
     response = client.get("/django-admin/", follow=True)
     assert response.redirect_chain[-1][0] == "/login/?next=/django-admin/"
+
+
+def test_the_front_page_says_where_everything_is(client: Client, owner: User) -> None:
+    page = client.get("/").content.decode()
+    for address in ("/login/?next=/", "/api/docs/", "/api/redoc/", "/api/v1/openapi.json"):
+        assert f'href="{address}"' in page
+        assert client.get(address).status_code == 200
+    assert "docs/guias/integrar.md" in page
+    assert "create-owner" not in page
+    assert owner.email not in page
 
 
 def test_ordinary_user_gets_404(client: Client, person: User) -> None:

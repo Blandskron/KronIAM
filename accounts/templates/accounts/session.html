@@ -1,4 +1,4 @@
 {% url 'logout' as leave %}{% ui "post" action=leave %}{% ui "row" %}
-  <a class="app-muted" href="{% url 'account' %}">{{ user.email }}</a>
+  {% if application_name %}<span class="app-muted">{{ user.email }}</span>{% else %}<a class="app-muted" href="{% url 'account' %}">{{ user.email }}</a>{% endif %}
   {% ui "button" label="Salir" variant="secondary" %}
 {% endui %}{% endui %}

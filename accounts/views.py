@@ -17,6 +17,7 @@ from accounts.services import (
 )
 from capabilities.catalog import LOGIN_CODE, PASSKEYS, RECOVERY, SIGNUP
 from capabilities.services import in_use
+from core import entry
 from core.access import public
 from core.http import after_form, local_path
 
@@ -26,7 +27,9 @@ form_view = require_http_methods(["GET", "HEAD", "POST"])
 @public
 @form_view
 def login(request: HttpRequest) -> HttpResponse:
-    target = local_path(request.POST.get("next") or request.GET.get("next"), "/")
+    given = request.POST.get("next") or request.GET.get("next")
+    # Sin destino, por ejemplo tras recuperar la contraseña, sigue hacia la aplicación.
+    target = local_path(given or entry.recall(request), "/")
     if request.user.is_authenticated:
         return HttpResponseRedirect(target)
     form = LoginForm(request.POST or None)

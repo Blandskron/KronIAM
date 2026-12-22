@@ -1,6 +1,6 @@
 {% extends "core/base.html" %}
 {% block title %}Confirma que eres tú{% endblock %}
-{% block header %}<span class="app-brand">{% include "brand/logo.html" %}</span>{% include "accounts/session.html" %}{% endblock %}
+{% block header %}{% include "brand/header.html" %}{% include "accounts/session.html" %}{% endblock %}
 {% block content %}
 {% ui "header" title="Confirma que eres tú" lead="Ha pasado un rato. Escribe otra vez tu contraseña para continuar." %}{% endui %}
 {% ui "post" layout="card" %}

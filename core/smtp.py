@@ -5,6 +5,7 @@ repite el valor.
 """
 
 from collections.abc import Callable, Mapping
+from email.utils import formataddr, parseaddr
 from ipaddress import ip_address
 
 from django.core.exceptions import ValidationError
@@ -48,12 +49,15 @@ def clean_password(value: str) -> str:
 
 
 def clean_sender(value: str) -> str:
+    """Una dirección, o ``Nombre <dirección>`` para que el mensaje no diga «KronIAM»."""
     sender = value.strip()
+    name, address = parseaddr(sender) if sender.endswith(">") else ("", sender)
     try:
-        validate_email(sender)
+        validate_email(address)
     except ValidationError:
-        raise ValueError("debe ser una dirección de correo") from None
-    return _printable(sender)
+        raise ValueError("debe ser una dirección de correo, o Nombre <dirección>") from None
+    _printable(sender)
+    return formataddr((name, address)) if name else address
 
 
 def _printable(value: str) -> str:

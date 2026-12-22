@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {% block head %}{% endblock %}
-  <title>{% block title %}{% endblock %} · KronIAM</title>
+  <title>{% block title %}{% endblock %} · {{ application_name|default:"KronIAM" }}</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="{% static 'kds/core.css' %}">
   <link rel="stylesheet" href="{% static 'kds/brands/kroniam.css' %}">
@@ -13,7 +13,7 @@
 </head>
 <body>
   <a class="app-skip" href="#content">Ir al contenido</a>
-  <header class="k-toolbar">{% block header %}<span class="app-brand">{% include "brand/logo.html" %}</span>{% endblock %}</header>
+  <header class="k-toolbar">{% block header %}{% include "brand/header.html" %}{% endblock %}</header>
   {% block frame %}<main id="content" class="k-container" tabindex="-1">
     {% block main %}
     <div class="app-narrow app-stack">
@@ -24,7 +24,7 @@
   </main>{% endblock %}
   {% block footer %}
   <footer class="app-footer">
-    {% include "brand/signature.html" %}
+    {% if application_name %}<span></span>{% else %}{% include "brand/signature.html" %}{% endif %}
     <form method="post" action="{% url 'theme' %}">
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ request.get_full_path }}">

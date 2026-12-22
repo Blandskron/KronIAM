@@ -1,0 +1,2 @@
+{# Quien entra desde una aplicación propia ve su nombre; los demás, el logotipo de KronIAM. #}
+<span class="app-brand">{% if application_name %}<strong>{{ application_name }}</strong>{% else %}{% include "brand/logo.html" %}{% endif %}</span>

@@ -33,14 +33,33 @@ El agente añade una carpeta `kroniam/` con [todo lo necesario](deploy/local), l
 
 ## Probarlo sin proyecto
 
-Con Docker en marcha:
+Guarda esto como `compose.yaml`, o añádelo al que ya tengas:
 
-```bash
-docker run -d --name kroniam -p 8080:8000 -v kroniam-data:/data blandskron/kroniam:1.0.0
-docker exec kroniam kroniam setup-code
+```yaml
+services:
+  kroniam:
+    image: blandskron/kroniam:latest
+    environment:
+      KRONIAM_PUBLIC_URL: http://localhost:8080
+    ports:
+      - "127.0.0.1:8080:8000"
+    volumes:
+      - kroniam-data:/data
+
+volumes:
+  kroniam-data:
 ```
 
-Abre `http://localhost:8080` y escribe el código. Para usarlo con personas reales, sigue la guía de [producción](docs/guias/produccion.md).
+```bash
+docker compose up -d
+docker compose logs kroniam
+```
+
+Abre el enlace que aparece y crea tu cuenta de administrador. ¿Mejor por terminal? `docker compose exec kroniam kroniam create-owner --email tu@correo.com`. En `http://localhost:8080` tienes la portada, con la consola, Swagger, ReDoc y las guías.
+
+Tú gestionas personas, empresas y permisos en la consola. Tus usuarios entran en tu aplicación y [no ven KronIAM](docs/guias/integrar.md#que-tus-usuarios-no-vean-kroniam).
+
+`latest` es para probar. Para personas reales, fija una versión estable y sigue la guía de [producción](docs/guias/produccion.md).
 
 ## Pantallas
 

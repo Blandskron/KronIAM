@@ -18,7 +18,7 @@ from accounts.models import User
 from audit.services import ANONYMOUS, CLI, SYSTEM, Actor, Outcome, record
 from authorization.services import grant_platform_owner
 from core import instance, limits
-from core.config import ConfigurationError
+from core.config import ConfigurationError, Profile
 from installation.models import InstallationState
 from organizations.models import Membership, Organization
 
@@ -127,6 +127,27 @@ def prepare() -> Status:
     elif current is Status.BLOCKED:
         logger.error(BlockedError.message)
     return current
+
+
+def setup_link(code: str) -> str:
+    """El asistente con el código puesto. Sin URL pública, el puerto de los ejemplos."""
+    return f"{settings.KRONIAM.public_url or 'http://localhost:8080'}/setup/?code={code}"
+
+
+def invitation() -> str | None:
+    """El enlace para crear al propietario que enseña el arranque, o ``None`` si no toca.
+
+    Solo en una prueba local. En producción los registros suelen acabar en otro sitio y un
+    código en ellos daría la instancia a quien los lea (ADR-25).
+    """
+    configuration = settings.KRONIAM
+    exposed = configuration.profile is Profile.PRODUCTION or (
+        configuration.public_url or ""
+    ).startswith("https:")
+    if status() is not Status.UNINITIALIZED or configuration.setup_code or exposed:
+        return None
+    code, _ = issue_code()
+    return setup_link(code)
 
 
 # Código de instalación

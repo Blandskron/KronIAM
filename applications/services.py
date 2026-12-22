@@ -74,11 +74,20 @@ def can_use_in(user: User, application: Application, organization: Organization)
 
 @transaction.atomic
 def register(
-    actor: User, organization: Organization, code: str, name: str, resource: str = ""
+    actor: User,
+    organization: Organization,
+    code: str,
+    name: str,
+    resource: str = "",
+    first_party: bool = False,
 ) -> Application:
     """Registra la aplicación y se la da a su propia organización."""
     require(actor, Permission.APPLICATIONS_MANAGE, organization)
-    application = Application(organization=organization, code=code, name=name, resource=resource)
+    if first_party:
+        require(actor, Permission.APPLICATIONS_MANAGE)
+    application = Application(
+        organization=organization, code=code, name=name, resource=resource, first_party=first_party
+    )
     # Django buscaría repetidos sin decir de qué organización.
     application.full_clean(validate_unique=False, validate_constraints=False)
     _reject_duplicates(application)
@@ -97,6 +106,20 @@ def set_active(actor: User, application: Application, active: bool) -> None:
         current.status = status
         current.save(update_fields=["status"])
         record_change("application.enabled" if active else "application.disabled", actor, current)
+
+
+@transaction.atomic
+def set_first_party(actor: User, application: Application, first_party: bool) -> None:
+    """Propia: el acceso muestra su nombre y no pide permiso a la persona (ADR-25).
+
+    Solo quien gestiona las de toda la plataforma: la contraseña se pide en su nombre.
+    """
+    require(actor, Permission.APPLICATIONS_MANAGE)
+    current = managed(actor, application)
+    if current.first_party != first_party:
+        current.first_party = first_party
+        current.save(update_fields=["first_party"])
+        record_change("application.updated", actor, current, first_party=first_party)
 
 
 @transaction.atomic
@@ -333,14 +356,17 @@ def record_change(
     client: Client | None = None,
     role: str | None = None,
     permission: str | None = None,
+    first_party: bool | None = None,
 ) -> None:
-    metadata: dict[str, str] | None = None
+    metadata: dict[str, str | bool] | None = None
     if client:
         metadata = {"client_id": client.client_id}
     elif role:
         metadata = {"role": role}
     elif permission:
         metadata = {"permission": str(permission)}
+    elif first_party is not None:
+        metadata = {"first_party": first_party}
     record(
         action,
         actor=Actor.user(actor.pk),

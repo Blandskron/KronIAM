@@ -4,7 +4,7 @@ import smtplib
 import socket
 import ssl
 from contextlib import suppress
-from email.utils import formataddr
+from email.utils import formataddr, parseaddr
 
 from django.conf import settings
 from django.core.mail import EmailMessage
@@ -42,7 +42,8 @@ def deliver(values: Values, to: str, subject: str, body: str) -> None:
         use_ssl=values["security"] == "tls",
         timeout=TIMEOUT,
     )
-    sender = formataddr(("KronIAM", values["sender"]))
+    name, address = parseaddr(values["sender"])
+    sender = formataddr((name or "KronIAM", address))
     try:
         EmailMessage(subject, body, sender, [to], connection=connection).send()
     except OSError as error:
@@ -117,7 +118,8 @@ EMAIL = Capability(
             "Remitente",
             smtp.clean_sender,
             private=True,
-            help="La dirección desde la que escribe KronIAM. Tu servidor tiene que admitirla.",
+            help="Por ejemplo, KronFlow <hola@example.org>: es lo que verán tus usuarios. "
+            "Tu servidor tiene que admitir la dirección.",
         ),
     ),
     check=_check,

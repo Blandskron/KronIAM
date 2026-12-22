@@ -117,7 +117,7 @@ KRONIAM_TEST_SCREENS=1 uv run pytest tests/test_screens.py       # comparar
 KRONIAM_TEST_SCREENS=accept uv run pytest tests/test_screens.py  # aceptar lo nuevo y revisar el diff
 ```
 
-**Fuera de alcance:** marca por organización o aplicación, porque mostrar logotipos ajenos en el acceso facilita la suplantación; guardar el tema en la cuenta, que se recuerda por navegador; rediseñar Django Admin, Swagger UI o ReDoc, que solo seguirán el tema y mostrarán el nombre.
+**Fuera de alcance:** logotipos de organizaciones o aplicaciones, porque mostrarlos en el acceso facilita la suplantación; de una aplicación [propia](06-decisiones.md#adr-25) se muestra solo el nombre; guardar el tema en la cuenta, que se recuerda por navegador; rediseñar Django Admin, Swagger UI o ReDoc, que solo seguirán el tema y mostrarán el nombre.
 
 ## API
 

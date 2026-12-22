@@ -1,0 +1,59 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block head %}<script src="{% static 'kroniam/copy.js' %}" defer></script>{% endblock %}
+{% block title %}Inicio{% endblock %}
+{% block main %}
+<div class="app-stack">
+  {% ui "messages" %}
+  {% if installed %}
+  {% url 'login' as login %}
+  {% ui "header" title="Un inicio de sesión para todas tus aplicaciones" lead="Tus usuarios entran en tu aplicación. Tú gestionas aquí quiénes son, a qué empresa pertenecen y qué pueden hacer." %}{% ui "button" label="Entrar en la consola" href=login|add:"?next=/" %}{% endui %}
+  {% else %}
+  {% url 'setup' as setup %}
+  {% ui "header" title="KronIAM está en marcha" lead="Solo falta tu cuenta de administrador. Créala en la web o en la terminal: es la misma." %}{% endui %}
+  {% endif %}
+
+  {% ui "grid" %}
+    {% if not installed %}
+    {% ui "card" title="Desde la web" id="web-title" %}
+      <p>El arranque enseña un enlace que ya lleva el código. Si no lo encuentras, pide otro código y escríbelo en el formulario.</p>
+      <code class="app-code">docker compose exec kroniam kroniam setup-code</code>
+      <div>{% ui "button" label="Crear mi cuenta" href=setup %}</div>
+    {% endui %}
+    {% ui "card" title="Desde la terminal" id="terminal-title" %}
+      <p>Cambia el correo por el tuyo. Te pedirá la contraseña sin mostrarla.</p>
+      <code class="app-code">docker compose exec kroniam kroniam create-owner --email tu@correo.com</code>
+      <p class="app-muted">Con <code>docker run</code>, usa <code>docker exec -it</code> en lugar de <code>docker compose exec</code>.</p>
+    {% endui %}
+    {% endif %}
+
+    {% if installed %}
+    {% ui "card" title="Conecta tu aplicación" id="connect-title" %}
+      {% if discovery %}
+      <p>Cualquier biblioteca de OpenID Connect se configura con esta dirección:</p>
+      {% ui "copy" id="discovery" value=discovery %}
+      {% endif %}
+      <p><a href="{{ guides }}/integrar.md" rel="noopener">Guía para integrar</a></p>
+      <p><a href="{{ guides }}/agente.md" rel="noopener">Pídeselo a tu agente de código</a></p>
+    {% endui %}
+    {% endif %}
+
+    {% if installed %}
+    {% ui "card" title="API" id="api-title" %}
+      <p>Consulta desde tu código las personas, la auditoría y los miembros de cada organización.</p>
+      <p><a href="{% url 'api-docs' %}">Swagger: probar la API</a></p>
+      <p><a href="{% url 'api-redoc' %}">ReDoc: leer la referencia</a></p>
+      <p><a href="{% url 'api-schema' %}">Esquema OpenAPI</a></p>
+    {% endui %}
+    {% endif %}
+
+    {% ui "card" title="Documentación" id="docs-title" %}
+      <p><a href="{{ guides }}/personas.md" rel="noopener">Gestionar personas</a></p>
+      <p><a href="{{ guides }}/contrato.md" rel="noopener">Qué recibe tu aplicación</a></p>
+      <p><a href="{{ guides }}/referencia.md" rel="noopener">Variables y órdenes</a></p>
+      <p><a href="{{ guides }}/produccion.md" rel="noopener">Pasar a producción</a></p>
+      <p><a href="{{ guides }}/recuperar.md" rel="noopener">He perdido el acceso</a></p>
+    {% endui %}
+  {% endui %}
+</div>
+{% endblock %}

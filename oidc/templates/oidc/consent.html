@@ -1,11 +1,13 @@
 {% extends "core/base.html" %}
 {% block title %}Entrar en {{ application.name }}{% endblock %}
-{% block header %}<span class="app-brand">{% include "brand/logo.html" %}</span>{% include "accounts/session.html" %}{% endblock %}
+{% block header %}{% include "brand/header.html" %}{% include "accounts/session.html" %}{% endblock %}
 {% block content %}
 {% ui "header" title="Entrar en "|add:application.name %}{% endui %}
 {% ui "post" layout="card" native=True %}
+  {% if not application.first_party %}
   <p>Esta aplicación de {{ application.organization.name }} podrá:</p>
   <ul>{% for text in descriptions %}<li>{{ text }}</li>{% endfor %}</ul>
+  {% endif %}
   {% if choices %}
   {% ui "fieldset" legend="Entrar como miembro de" %}
     {% for organization in choices %}
@@ -15,9 +17,9 @@
   {% else %}
   <p class="app-muted">Entras como miembro de {{ remembered.name }}.</p>
   {% endif %}
-  <p class="app-muted">Entras como {{ user.email }} y vuelves a {{ destination }}. Puedes retirar el permiso en tu cuenta.</p>
+  <p class="app-muted">Entras como {{ user.email }} y vuelves a {{ destination }}.{% if not application.first_party %} Puedes retirar el permiso en tu cuenta.{% endif %}</p>
   {% ui "row" %}
-    {% ui "button" label="Permitir" name="decision" value="allow" %}
+    {% ui "button" label=allow name="decision" value="allow" %}
     {% ui "button" label="Cancelar" name="decision" value="deny" variant="secondary" %}
   {% endui %}
 {% endui %}

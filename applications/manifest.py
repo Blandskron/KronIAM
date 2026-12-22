@@ -28,7 +28,7 @@ from organizations.models import Organization
 
 # Lo que genera KronIAM tiene 128; uno propio no puede ser mucho más débil.
 MINIMUM_SECRET = 32
-_TOP = {"code", "name", "resource", "organization", "roles", "clients"}
+_TOP = {"code", "name", "resource", "first_party", "organization", "roles", "clients"}
 _ROLE = {"code", "name"}
 _CLIENT = {"name", "kind", "redirect_uris", "post_logout_redirect_uris", "secret_file"}
 
@@ -57,6 +57,7 @@ class Manifest:
     code: str
     name: str
     resource: str
+    first_party: bool
     organization: str | None
     roles: tuple[RoleSpec, ...]
     clients: tuple[ClientSpec, ...]
@@ -89,6 +90,7 @@ def read(path: Path) -> Manifest:
         code=_text(data, "code"),
         name=_text(data, "name"),
         resource=_text(data, "resource", required=False),
+        first_party=_flag(data, "first_party"),
         organization=_text(data, "organization", required=False) or None,
         roles=roles,
         clients=clients,
@@ -129,12 +131,13 @@ def _application(manifest: Manifest, organization: Organization, result: Result)
         raise ManifestError("La aplicación ya existe en otra organización.")
     changed = [
         name
-        for name in ("name", "resource")
+        for name in ("name", "resource", "first_party")
         if getattr(application, name) != getattr(manifest, name)
     ]
     if not new and not changed:
         return application
     application.name, application.resource = manifest.name, manifest.resource
+    application.first_party = manifest.first_party
     application.full_clean(validate_unique=False, validate_constraints=False)
     if manifest.resource and everywhere.filter(resource=manifest.resource).exclude(
         pk=application.pk
@@ -321,6 +324,13 @@ def _text(data: dict[str, Any], name: str, *, required: bool = True) -> str:
     value = data.get(name, "")
     if not isinstance(value, str) or (required and not value):
         raise ManifestError(f"Falta '{name}', que debe ser un texto.")
+    return value
+
+
+def _flag(data: dict[str, Any], name: str) -> bool:
+    value = data.get(name, False)
+    if not isinstance(value, bool):
+        raise ManifestError(f"'{name}' debe ser true o false.")
     return value
 
 

@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="{% static 'api/docs.css' %}">
 </head>
 <body>
-  <p class="docs-bar">KronIAM · <a href="{% url 'console-system' %}">Volver a la consola</a></p>
+  <p class="docs-bar">KronIAM · <a href="{% url 'root' %}">Volver al inicio</a></p>
   <main id="docs" data-schema="{% url 'api-schema' %}" data-nonce="{{ nonce }}"></main>
   <script src="{% static 'drf_spectacular_sidecar/redoc/bundles/redoc.standalone.js' %}"></script>
   <script src="{% static 'api/redoc.js' %}"></script>

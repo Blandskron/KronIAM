@@ -165,12 +165,24 @@ Déjalo funcionando en mi equipo y dime qué tengo que abrir.</code></pre>
       <div class="wrap">
         <div class="intro">
           <h2 id="t-empezar">Pruébalo en tu equipo</h2>
-          <p class="muted">Solo hace falta Docker. No hay ningún usuario ni contraseña por defecto: el primer administrador lo creas tú, con un código de un solo uso.</p>
+          <p class="muted">Solo hace falta Docker. No hay ningún usuario ni contraseña por defecto: el primer administrador lo creas tú, con un enlace de un solo uso.</p>
         </div>
         <ol class="steps">
-          <li><h3>1. Arranca</h3><pre tabindex="0"><code>docker run -d --name kroniam -p 8080:8000 -v kroniam-data:/data blandskron/kroniam:1.0.0</code></pre></li>
-          <li><h3>2. Pide el código de instalación</h3><pre tabindex="0"><code>docker exec kroniam kroniam setup-code</code></pre></li>
-          <li><h3>3. Abre <a href="http://localhost:8080">localhost:8080</a></h3><p class="muted">Escribe el código y crea tu cuenta. Para usarlo con personas reales, sigue la guía de <a href="https://github.com/Blandskron/KronIAM/blob/main/docs/guias/produccion.md">producción con TLS</a>.</p></li>
+          <li><h3>1. Añádelo a tu <code>compose.yaml</code></h3><pre tabindex="0"><code>services:
+  kroniam:
+    image: blandskron/kroniam:latest
+    environment:
+      KRONIAM_PUBLIC_URL: http://localhost:8080
+    ports:
+      - "127.0.0.1:8080:8000"
+    volumes:
+      - kroniam-data:/data
+
+volumes:
+  kroniam-data:</code></pre></li>
+          <li><h3>2. Arranca y mira el enlace</h3><pre tabindex="0"><code>docker compose up -d
+docker compose logs kroniam</code></pre></li>
+          <li><h3>3. Ábrelo y crea tu cuenta de administrador</h3><p class="muted">En <a href="http://localhost:8080">localhost:8080</a> quedan la consola, Swagger, ReDoc y las guías. Tus usuarios entran en tu aplicación sin ver KronIAM. Para usarlo con personas reales, sigue la guía de <a href="https://github.com/Blandskron/KronIAM/blob/main/docs/guias/produccion.md">producción con TLS</a>.</p></li>
         </ol>
       </div>
     </section>

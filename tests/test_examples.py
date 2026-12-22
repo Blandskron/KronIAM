@@ -407,8 +407,8 @@ def test_m5_from_the_console_to_the_name(chrome: Browser, stack: Stack) -> None:
         SECRET_KEY=os.urandom(32).hex(),
     )
     page.goto(stack.url("m5"))
+    # Registrada como propia: de pulsar «Entrar» a la aplicación, sin página de permiso.
     page.get_by_role("link", name="Entrar con KronIAM").click()
-    page.get_by_role("button", name="Permitir").click()
     leave(page, stack.url("m5"))
     expect(page.locator("#greeting")).to_have_text(f"Hola, {NAME}")
     elapsed = time.monotonic() - began

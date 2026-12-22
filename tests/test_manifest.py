@@ -62,6 +62,20 @@ def manifest(owner: User, tmp_path: Path) -> Path:
     return path
 
 
+def test_it_can_say_that_the_application_is_own(manifest: Path) -> None:
+    register(manifest)
+    application = Application.objects.across_organizations().get(code="notas")
+    assert not application.first_party
+    own = MANIFEST.replace('name = "Notas"', 'name = "Notas"\nfirst_party = true', 1)
+    manifest.write_text(own, encoding="utf-8")
+    register(manifest)
+    application.refresh_from_db()
+    assert application.first_party
+    manifest.write_text(own.replace("true", '"si"'), encoding="utf-8")
+    with pytest.raises(CommandError, match="first_party"):
+        register(manifest)
+
+
 def test_the_manifest_registers_everything_once(manifest: Path) -> None:
     lines = register(manifest)
     assert lines[:7] == [

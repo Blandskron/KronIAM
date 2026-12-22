@@ -123,7 +123,7 @@ En [Docker Hub](https://hub.docker.com/r/blandskron/kroniam/tags), sin firma ni 
 | Base | SQLite, WAL, transacciones inmediatas | PostgreSQL con versión en soporte |
 | Acceso | `http://localhost:<puerto>` | HTTPS por proxy |
 | Réplicas | 1 | 1 en v1; varias en E8 |
-| Comandos | `docker run` y `setup-code` | Compose con PostgreSQL, secretos y URL pública |
+| Comandos | `docker run` o Compose, y el enlace del arranque | Compose con PostgreSQL, secretos y URL pública |
 | Apto para | Probar, desarrollar | Usuarios reales |
 
 La consola indica siempre el perfil activo. Con `KRONIAM_PROFILE=production`, el arranque falla si la URL es HTTP o la base es SQLite.
@@ -145,15 +145,15 @@ stateDiagram-v2
   Bloqueada --> SinInicializar: recover reset-installation con confirmación escrita
 ```
 
-Mientras no está inicializada solo responden `/setup/`, los estáticos y `/health/*`. Lo demás, incluido OIDC, devuelve 503. En estado bloqueado tampoco responde `/setup/`.
+Mientras no está inicializada solo responden la portada, `/setup/`, los estáticos y `/health/*`. Lo demás, incluido OIDC, devuelve 503. En estado bloqueado tampoco responde `/setup/`.
 
 ### El código
 
 | Propiedad | Valor |
 |---|---|
 | Origen | Generador criptográfico del sistema, 128 bits o más, en grupos legibles |
-| Emisión | Solo por CLI o secreto montado (`KRONIAM_SETUP_CODE_FILE`, 20 caracteres o más) |
-| Almacenamiento | HMAC; nunca en claro ni en registros |
+| Emisión | Por CLI, por secreto montado (`KRONIAM_SETUP_CODE_FILE`, 20 caracteres o más) o, solo en una prueba local, en cada arranque |
+| Almacenamiento | HMAC; nunca en claro. En los registros, solo el del arranque local ([ADR-25](06-decisiones.md#adr-25)) |
 | Vida | 30 minutos desde su emisión. Un código montado cuenta desde el primer arranque que lo lee; reiniciar no lo renueva |
 | Uso | Se consume en la misma transacción que crea al administrador |
 | Reemisión | Invalida el anterior |

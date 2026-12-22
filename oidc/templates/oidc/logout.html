@@ -1,15 +1,17 @@
 {% extends "core/base.html" %}
-{% block title %}Salir de KronIAM{% endblock %}
-{% block header %}<span class="app-brand">{% include "brand/logo.html" %}</span>{% include "accounts/session.html" %}{% endblock %}
+{% block title %}Salir{% endblock %}
+{% block header %}{% include "brand/header.html" %}{% include "accounts/session.html" %}{% endblock %}
 {% block content %}
-{% ui "header" title="Salir de KronIAM" %}{% endui %}
+{% if application_name %}{% ui "header" title="Salir de "|add:application_name %}{% endui %}{% else %}{% ui "header" title="Salir de KronIAM" %}{% endui %}{% endif %}
 {% ui "post" layout="card" %}
-  {% if application %}
+  {% if application_name %}
+  <p>¿Cierras la sesión?</p>
+  {% elif application %}
   <p>Has salido de {{ application.name }}. ¿Cierras también la sesión de KronIAM?</p>
   {% else %}
   <p>Una aplicación pide cerrar tu sesión de KronIAM.</p>
   {% endif %}
-  <p class="app-muted">Entraste como {{ user.email }}. Si la cierras, tendrás que escribir otra vez tu contraseña en cualquier aplicación.</p>
+  <p class="app-muted">Entraste como {{ user.email }}. Si la cierras, tendrás que escribir otra vez tu contraseña {% if application_name %}para volver{% else %}en cualquier aplicación{% endif %}.</p>
   {% ui "row" %}
     {% ui "button" label="Cerrar sesión" name="decision" value="logout" %}
     {% ui "button" label="Seguir dentro" name="decision" value="stay" variant="secondary" %}

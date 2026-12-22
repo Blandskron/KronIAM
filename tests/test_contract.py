@@ -99,7 +99,9 @@ def test_an_unclassified_endpoint_is_detected() -> None:
 def test_public_endpoints_are_the_expected_ones() -> None:
     """Abrir una ruta al público se decide aquí."""
     assert {url for url, kind in OWN if kind == PUBLIC} == {
-        *("/health/live", "/health/ready", "/theme/", "/setup/", "/leave/x/"),
+        *("/", "/health/live", "/health/ready", "/theme/", "/setup/", "/leave/x/"),
+        # El mismo esquema en todas las instalaciones; los datos siguen pidiendo sesión.
+        *("/api/docs/", "/api/redoc/", "/api/v1/openapi.json"),
         *("/login/", "/logout/", "/recover/x/", "/django-admin/login/"),
         *("/recover/", "/signup/", "/signup/x/", "/login/code/", "/login/code/enter/"),
         *("/login/second-factor/", "/login/with/x/", "/login/with/x/callback/", "/login/passkey/"),
@@ -114,7 +116,7 @@ def test_public_endpoints_are_the_expected_ones() -> None:
 def test_endpoint_without_session(client: Client, owner: User, url: str, kind: str) -> None:
     response = client.get(url)
 
-    if url.startswith(API):
+    if url.startswith(API) and kind != PUBLIC:
         assert (response.status_code, client.post(url).status_code) == (401, 401)
         return
     # La de Django Admin es pública y lleva a la página de acceso con su propio destino.

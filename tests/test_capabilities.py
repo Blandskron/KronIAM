@@ -325,6 +325,8 @@ def test_smtp_from_the_environment(tmp_path: Path) -> None:
     assert SECRET not in repr(config)
     assert load({}).smtp == {}
     assert load({"KRONIAM_SMTP_SENDER": "a@x.org"}).smtp == {"sender": "a@x.org"}
+    named = load({"KRONIAM_SMTP_SENDER": "KronFlow <a@x.org>"}).smtp
+    assert named == {"sender": "KronFlow <a@x.org>"}
 
 
 @pytest.mark.parametrize(

@@ -1,15 +1,18 @@
 {% extends "core/base.html" %}
 {% block title %}Instalación{% endblock %}
 {% block content %}
-{% ui "header" title="Instala KronIAM" lead="Crea la cuenta que administrará esta instancia. Solo se hace una vez." %}{% endui %}
+{% ui "header" title="Crea tu cuenta de administrador" lead="Desde ella gestionarás aplicaciones, personas y organizaciones. Solo se hace una vez." %}{% endui %}
+{% if ask_for_code %}
 {% ui "card" title="Consigue el código" id="code-title" %}
-  <p>Ejecuta esta orden en el servidor. El código caduca en 30 minutos y puedes generar otro.</p>
-  <code class="app-code">kroniam setup-code</code>
-  <p class="app-muted">Con Docker:</p>
+  <p>Demuestra que el servidor es tuyo. Ejecuta una de estas órdenes; caduca en 30 minutos y puedes generar otro.</p>
+  <p class="app-muted">Con Docker Compose:</p>
+  <code class="app-code">docker compose exec kroniam kroniam setup-code</code>
+  <p class="app-muted">Con docker run:</p>
   <code class="app-code">docker exec kroniam kroniam setup-code</code>
 {% endui %}
+{% endif %}
 {% ui "post" layout="card" %}
   {{ form }}
-  {% ui "button" label="Instalar y entrar" %}
+  {% ui "button" label="Crear cuenta y entrar" %}
 {% endui %}
 {% endblock %}
