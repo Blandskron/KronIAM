@@ -16,7 +16,7 @@ from kroniam_test_settings import TEST_DB
 from PIL import Image, ImageChops
 from playwright.sync_api import Browser, BrowserContext, Page, Playwright, expect
 from running import free_port, kroniam, migrate, server
-from test_browser import wide
+from test_browser import SETTLED, wide
 
 MODE = os.environ.get("KRONIAM_TEST_SCREENS", "")
 pytestmark = pytest.mark.skipif(
@@ -197,6 +197,7 @@ def test_screens_look_the_same(
     for page, origin, name, url in targets:
         page.goto(origin + url)
         page.evaluate("document.fonts.ready")
+        page.evaluate(SETTLED)
         page.evaluate(STEADY)
         # El secreto del segundo factor y su QR son distintos cada vez.
         secret = [page.locator("main img"), page.locator("#secret")]
