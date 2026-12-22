@@ -114,6 +114,7 @@ En [Docker Hub](https://hub.docker.com/r/blandskron/kroniam/tags), todas de desa
 
 | Etiqueta | Arquitecturas | Commit |
 |---|---|---|
+| `0.4.0.dev1` | `amd64` y `arm64`, con SBOM | `d089c40` |
 | `0.3.0.dev1` | `amd64` | `82409c6` |
 | `0.1.0.dev1` | `amd64` | `df85c31` |
 | `0.1.0.dev0` | `amd64` | — |

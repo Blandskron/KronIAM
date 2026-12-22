@@ -57,7 +57,7 @@ Desde el 2026-12-21, a petición del propietario, varios bloques sin dependencia
 | Versión | Bloques | Qué puede hacer el consumidor |
 |---|---|---|
 | `0.3.0.dev1`, publicada | 11 a 13 | Empezar a integrar: inicio de sesión, tokens, roles, registro por terminal y red interna |
-| `0.4.0.dev1` | 14 a 17 y 22 | Varias organizaciones con la elegida en el token, grupos, directorio de miembros, conformidad publicada con sus correcciones, firma visual y licencia, en `amd64` y `arm64`. Sustituye a `0.3.0.dev2`, que no se publicó |
+| `0.4.0.dev1`, publicada | 14 a 17 y 22 | Varias organizaciones con la elegida en el token, grupos, directorio de miembros, conformidad publicada con sus correcciones, firma visual y licencia, en `amd64` y `arm64`. Sustituye a `0.3.0.dev2`, que no se publicó |
 | `0.4.0` | Los mismos | Lo anterior como versión estable, cuando el propietario la autorice |
 | `0.5.0` | 23, 18 y 19 | Correo, recuperación, registro opcional, Google e importación de cuentas |
 | `0.6.0` | 20 y 21 | MFA, passkeys, otros proveedores, exportación y paso a PostgreSQL |

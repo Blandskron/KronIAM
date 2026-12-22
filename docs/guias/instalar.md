@@ -10,7 +10,7 @@ Necesitas [Docker](https://docs.docker.com/get-started/get-docker/) en marcha y 
 docker run -d --name kroniam -p 8080:8000 -v kroniam-data:/data blandskron/kroniam:0.4.0.dev1
 ```
 
-La primera vez, Docker descarga la imagen: unos 66 MB. Tus datos quedan en el volumen `kroniam-data`.
+La primera vez, Docker descarga la imagen: unos 74 MB. Tus datos quedan en el volumen `kroniam-data`.
 
 ## 2. Consigue el código de instalación
 
