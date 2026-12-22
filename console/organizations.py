@@ -28,6 +28,7 @@ from authorization.catalog import SYSTEM_ROLES, Permission
 from authorization.models import Group, Scope
 from authorization.people import PeopleError
 from authorization.services import is_allowed
+from console.confirm import ask
 from core.forms import KronForm
 from installation.services import public_url
 from organizations.models import Organization
@@ -268,6 +269,15 @@ def member_status(request: HttpRequest, organization_id: UUID, person_id: UUID) 
 @require_POST
 def remove_member(request: HttpRequest, organization_id: UUID, person_id: UUID) -> HttpResponse:
     organization, person = _organization(request), _member(request, person_id)
+    if page := ask(
+        request,
+        "Sacar de la organización",
+        f"{person.email} pierde en el acto los roles, los grupos y las aplicaciones que le da "
+        f"{organization.name}. Su cuenta sigue, pero al añadirla otra vez entra sin nada de eso.",
+        "Sacar",
+        reverse("organization", args=[organization.pk]),
+    ):
+        return page
     return _apply(
         request,
         organization,
@@ -426,6 +436,14 @@ def group_revoke(
 def group_delete(request: HttpRequest, organization_id: UUID, group_id: UUID) -> HttpResponse:
     found = _group(request, group_id)
     organization = found.organization
+    if page := ask(
+        request,
+        f"Eliminar {found.name}",
+        "Sus miembros pierden en el acto los roles que el grupo les daba. No se puede deshacer.",
+        "Eliminar grupo",
+        reverse("group", args=[organization.pk, found.pk]),
+    ):
+        return page
     try:
         groups.delete(_actor(request), found)
     except (PeopleError, PermissionDenied) as error:

@@ -12,8 +12,11 @@ from django.utils.safestring import SafeString, mark_safe
 
 register = template.Library()
 
-SIMPLE = frozenset({"button", "field", "messages", "pagination", "status"})
-WITH_CONTENT = frozenset({"alert", "card", "confirm", "empty", "header", "table"})
+SIMPLE = frozenset({"button", "copy", "field", "messages", "pagination", "search", "status"})
+WITH_CONTENT = frozenset(
+    {"alert", "card", "confirm", "empty", "fieldset", "filters", "grid", "header"}
+    | {"post", "row", "select", "table"}
+)
 # Lo único que una pieza toma del contexto de quien la usa.
 SHARED = ("request", "csrf_token", "messages")
 

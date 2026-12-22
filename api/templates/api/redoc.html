@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
   <title>Referencia de la API · KronIAM</title>
+  <link rel="stylesheet" href="{% static 'api/docs.css' %}">
 </head>
 <body>
-  <p><a href="{% url 'console-system' %}">Volver a la consola</a></p>
+  <p class="docs-bar">KronIAM · <a href="{% url 'console-system' %}">Volver a la consola</a></p>
   <main id="docs" data-schema="{% url 'api-schema' %}" data-nonce="{{ nonce }}"></main>
   <script src="{% static 'drf_spectacular_sidecar/redoc/bundles/redoc.standalone.js' %}"></script>
   <script src="{% static 'api/redoc.js' %}"></script>

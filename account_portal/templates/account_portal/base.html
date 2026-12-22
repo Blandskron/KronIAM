@@ -1,6 +1,6 @@
 {% extends "core/base.html" %}
 {% block header %}
 <a class="app-brand" href="{% url 'account' %}">KronIAM</a>
-{% if console %}<nav class="k-nav" aria-label="Principal"><a href="{% url 'console' %}">Consola</a></nav>{% endif %}
+{% if console %}<a href="{% url 'console' %}">Consola</a>{% endif %}
 {% include "accounts/session.html" %}
 {% endblock %}

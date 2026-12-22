@@ -1,6 +1,6 @@
 /* Solo disposición: colores, tipos y componentes son de KronDesignSystem. */
 body { margin: 0; min-block-size: 100vh; display: flex; flex-direction: column; }
-main { flex: 1; }
+main { flex: 1; inline-size: 100%; }
 h1, h2, p, dl, dd, ul { margin: 0; }
 h1 { font-size: 1.5rem; line-height: 1.25; }
 h2 { font-size: 1.125rem; }
@@ -10,6 +10,8 @@ legend { padding: 0; margin-block-end: var(--kron-space-4); font-weight: var(--k
 .app-brand { font-weight: var(--kron-bold); }
 .app-brand:not(:hover) { text-decoration: none; }
 .app-narrow { max-inline-size: 30rem; }
+main > .app-narrow { margin-inline: auto; }
+header > form { min-inline-size: 0; max-inline-size: 100%; }
 .app-stack { display: grid; gap: var(--kron-space-6); min-inline-size: 0; }
 .app-muted { color: var(--kron-secondary); font-size: var(--kron-small); }
 .app-error { color: var(--kron-error); font-weight: var(--kron-bold); font-size: var(--kron-small); }
@@ -22,7 +24,26 @@ legend { padding: 0; margin-block-end: var(--kron-space-4); font-weight: var(--k
 .app-signature { display: flex; align-items: center; gap: var(--kron-space-2); }
 .app-logo { block-size: 1.25rem; inline-size: auto; }
 [data-theme="dark"] .app-logo[data-on="light"], html:not([data-theme="dark"]) .app-logo[data-on="dark"] { display: none; }
-.app-footer fieldset { display: flex; flex-wrap: wrap; gap: var(--kron-space-2); }
+/* Tema: tres opciones unidas, más bajas que un botón normal. */
+.app-theme { display: inline-flex; }
+.kron .app-theme .k-button { min-block-size: var(--kron-compact); border-radius: 0; margin-inline-start: -1px; }
+.kron .app-theme .k-button:first-child { border-start-start-radius: var(--kron-radius); border-end-start-radius: var(--kron-radius); }
+.kron .app-theme .k-button:last-child { border-start-end-radius: var(--kron-radius); border-end-end-radius: var(--kron-radius); }
+.app-theme .k-button:is(:focus-visible, [aria-pressed="true"]) { position: relative; }
+/* Lo irreversible, distinto de lo demás. */
+.kron .k-button[data-variant="danger"] { background: var(--kron-bg); color: var(--kron-error); border-color: currentColor; }
+.app-danger { color: var(--kron-error); }
+/* Navegación lateral; en una pantalla estrecha, una fila encima. */
+.app-shell { flex: 1; align-content: start; }
+.app-side { padding: var(--kron-space-4); border-block-end: 1px solid var(--kron-divider); }
+@media (min-width: 48rem) {
+  .app-shell { align-content: stretch; }
+  .kron .app-side { flex-flow: column nowrap; border-block-end: 0; border-inline-end: 1px solid var(--kron-divider); }
+  .app-shell > main { inline-size: 100%; margin-inline: 0; }
+}
+/* Una lista de cosas con sus acciones. */
+.app-item { justify-content: space-between; padding-block-end: var(--kron-space-3); border-block-end: 1px solid var(--kron-divider); }
+.app-item > span { flex: 1 1 14rem; min-inline-size: 0; }
 .app-skip { position: absolute; inset-inline-start: -100vw; }
 .app-skip:focus { position: static; padding: var(--kron-space-3); }
 .k-table th { overflow-wrap: normal; }

@@ -1,54 +1,49 @@
 {% extends "console/base.html" %}
 {% block title %}{{ group.name }}{% endblock %}
 {% block content %}
-<h1 class="app-wrap">{{ group.name }}</h1>
+{% ui "header" title=group.name %}{% endui %}
 <p><a href="{% url 'organization' organization.pk %}">Volver a {{ organization.name }}</a></p>
 
-<section class="k-card k-stack" aria-labelledby="group-members-title">
-  <h2 id="group-members-title">Miembros</h2>
+{% ui "card" title="Miembros" id="group-members-title" %}
   {% for member in members %}
-  <form class="k-row" method="post" action="{% url 'group-member-remove' organization.pk group.pk member.user_id %}">
-    {% csrf_token %}
-    <span class="app-wrap">{{ member.user.email }}</span>
-    {% if can_manage %}<button class="k-button" data-variant="secondary" aria-label="Sacar a {{ member.user.email }} del grupo">Sacar</button>{% endif %}
-  </form>
+  {% url 'group-member-remove' organization.pk group.pk member.user_id as remove %}
+  {% ui "post" action=remove layout="row" %}
+    <span>{{ member.user.email }}</span>
+    {% if can_manage %}{% ui "button" label="Sacar" variant="secondary" aria="Sacar a "|add:member.user.email|add:" del grupo" %}{% endif %}
+  {% endui %}
   {% empty %}<p>Nadie.</p>{% endfor %}
   {% if can_manage and member_form %}
-  <form class="k-stack" method="post" action="{% url 'group-members' organization.pk group.pk %}" novalidate>
-    {% csrf_token %}
+  {% url 'group-members' organization.pk group.pk as add %}
+  {% ui "post" action=add layout="stack" %}
     {{ member_form }}
-    <button class="k-button" data-variant="secondary">Añadir al grupo</button>
-  </form>
+    <div>{% ui "button" label="Añadir al grupo" variant="secondary" %}</div>
+  {% endui %}
   {% endif %}
-</section>
+{% endui %}
 
-<section class="k-card k-stack" aria-labelledby="group-roles-title">
-  <h2 id="group-roles-title">Roles del grupo</h2>
+{% ui "card" title="Roles del grupo" id="group-roles-title" %}
   {% for grant in roles %}
-  <form class="k-row" method="post" action="{% url 'group-role-revoke' organization.pk group.pk grant.role.code %}">
-    {% csrf_token %}
+  {% url 'group-role-revoke' organization.pk group.pk grant.role.code as revoke %}
+  {% ui "post" action=revoke layout="row" %}
     <span>{{ grant.role.name }}</span>
-    {% if can_assign %}<button class="k-button" data-variant="secondary" aria-label="Retirar {{ grant.role.name }} al grupo">Retirar</button>{% endif %}
-  </form>
+    {% if can_assign %}{% ui "button" label="Retirar" variant="secondary" aria="Retirar "|add:grant.role.name|add:" al grupo" %}{% endif %}
+  {% endui %}
   {% empty %}<p>Ninguno.</p>{% endfor %}
   {% if role_form %}
-  <form class="k-stack" method="post" action="{% url 'group-roles' organization.pk group.pk %}" novalidate>
-    {% csrf_token %}
+  {% url 'group-roles' organization.pk group.pk as grant_url %}
+  {% ui "post" action=grant_url layout="stack" %}
     {{ role_form }}
-    <button class="k-button" data-variant="secondary">Conceder rol</button>
-  </form>
+    <div>{% ui "button" label="Conceder rol" variant="secondary" %}</div>
+  {% endui %}
   {% endif %}
   <p class="app-muted">Los roles de aplicación se conceden a un grupo desde la ficha de cada aplicación.</p>
-</section>
+{% endui %}
 
 {% if can_manage %}
-<section class="k-card k-stack" aria-labelledby="group-delete-title">
-  <h2 id="group-delete-title">Eliminar</h2>
-  <form method="post" action="{% url 'group-delete' organization.pk group.pk %}">
-    {% csrf_token %}
-    <p>Sus miembros pierden en el acto lo que el grupo les daba.</p>
-    <button class="k-button" data-variant="secondary">Eliminar grupo</button>
-  </form>
-</section>
+{% url 'group-delete' organization.pk group.pk as delete %}
+{% ui "card" title="Eliminar" id="group-delete-title" %}
+  <p>Sus miembros pierden en el acto lo que el grupo les daba.</p>
+  {% ui "post" action=delete %}{% ui "button" label="Eliminar grupo" variant="danger" %}{% endui %}
+{% endui %}
 {% endif %}
 {% endblock %}

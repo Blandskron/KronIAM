@@ -2,12 +2,11 @@
 {% block title %}Añadir cliente{% endblock %}
 {% block content %}
 <div class="app-narrow app-stack">
-  <h1>Añadir cliente a {{ application.name }}</h1>
-  <form class="k-card k-stack" method="post" novalidate>
-    {% csrf_token %}
+  {% ui "header" title="Añadir cliente a "|add:application.name %}{% endui %}
+  {% ui "post" layout="card" %}
     {{ form }}
-    <button class="k-button">Añadir</button>
-  </form>
+    {% ui "button" label="Añadir" %}
+  {% endui %}
   <p><a href="{% url 'application' application.pk %}">Volver a {{ application.name }}</a></p>
 </div>
 {% endblock %}

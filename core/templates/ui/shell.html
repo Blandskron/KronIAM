@@ -1,0 +1,11 @@
+{% extends "core/base.html" %}
+{# Pantalla con navegación lateral; en una estrecha, encima del contenido. #}
+{% block frame %}
+<div class="k-shell app-shell">
+  <nav class="k-nav app-side" aria-label="{% block nav_label %}Principal{% endblock %}">
+    {% for section in sections %}<a href="{{ section.url }}"{% if section.current %} aria-current="page"{% endif %}>{{ section.label }}</a>
+    {% endfor %}
+  </nav>
+  {{ block.super }}
+</div>
+{% endblock %}

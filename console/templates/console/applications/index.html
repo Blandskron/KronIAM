@@ -1,23 +1,24 @@
 {% extends "console/base.html" %}
 {% block title %}Aplicaciones{% endblock %}
 {% block content %}
-<h1 id="applications-title">Aplicaciones</h1>
-<p>Las que usan KronIAM para iniciar sesión o para validar los tokens de su API.</p>
-{% if can_manage %}<p><a class="k-button" href="{% url 'applications-new' %}">Registrar aplicación</a></p>{% endif %}
+{% url 'applications-new' as new %}
+{% ui "header" title="Aplicaciones" id="applications-title" lead="Las que usan KronIAM para iniciar sesión o para validar los tokens de su API." %}{% if can_manage and applications %}{% ui "button" label="Registrar aplicación" href=new %}{% endif %}{% endui %}
 {% if applications %}
-<table class="k-table app-wrap" aria-labelledby="applications-title">
+{% ui "table" labelledby="applications-title" %}
   <thead><tr><th scope="col">Nombre</th><th scope="col">Código</th><th scope="col">Estado</th></tr></thead>
   <tbody>
     {% for application in applications %}
     <tr>
       <td><a href="{% url 'application' application.pk %}">{{ application.name }}</a></td>
       <td>{{ application.code }}</td>
-      <td>{{ application.get_status_display }}</td>
+      <td>{% ui "status" label=application.get_status_display state=application.status %}</td>
     </tr>
     {% endfor %}
   </tbody>
-</table>
+{% endui %}
+{% elif can_manage %}
+{% ui "empty" title="Todavía no hay ninguna" action="Registrar aplicación" href=new %}<p>Registra la primera para que pueda iniciar sesión con KronIAM.</p>{% endui %}
 {% else %}
-<p>Todavía no hay ninguna.{% if can_manage %} Registra la primera para que pueda iniciar sesión con KronIAM.{% endif %}</p>
+{% ui "empty" title="Todavía no hay ninguna" %}<p>Las registra quien administra la organización.</p>{% endui %}
 {% endif %}
 {% endblock %}

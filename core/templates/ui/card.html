@@ -1,1 +1,1 @@
-<section class="k-card k-stack">{% if title %}<h2>{{ title }}</h2>{% endif %}{{ content }}</section>
+<section class="k-card k-stack"{% if id %} aria-labelledby="{{ id }}"{% endif %}>{% if title %}<h{{ level|default:2 }}{% if id %} id="{{ id }}"{% endif %}>{{ title }}</h{{ level|default:2 }}>{% endif %}{{ content }}</section>

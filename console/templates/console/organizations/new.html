@@ -2,13 +2,11 @@
 {% block title %}Crear organización{% endblock %}
 {% block content %}
 <div class="app-narrow app-stack">
-  <h1>Crear organización</h1>
-  <p>Nace sin miembros. Después añade a quien la administra y dale el rol de propietario.</p>
-  <form class="k-card k-stack" method="post" novalidate>
-    {% csrf_token %}
+  {% ui "header" title="Crear organización" lead="Nace sin miembros. Después añade a quien la administra y dale el rol de propietario." %}{% endui %}
+  {% ui "post" layout="card" %}
     {{ form }}
-    <button class="k-button">Crear</button>
-  </form>
+    {% ui "button" label="Crear" %}
+  {% endui %}
   <p><a href="{% url 'organizations' %}">Volver a Organizaciones</a></p>
 </div>
 {% endblock %}

@@ -2,13 +2,11 @@
 {% block title %}Confirma que eres tú{% endblock %}
 {% block header %}<span class="app-brand">KronIAM</span>{% include "accounts/session.html" %}{% endblock %}
 {% block content %}
-<h1>Confirma que eres tú</h1>
-<p>Ha pasado un rato. Escribe otra vez tu contraseña para continuar.</p>
-<form class="k-card k-stack" method="post" novalidate>
-  {% csrf_token %}
+{% ui "header" title="Confirma que eres tú" lead="Ha pasado un rato. Escribe otra vez tu contraseña para continuar." %}{% endui %}
+{% ui "post" layout="card" %}
   <input type="hidden" name="confirm_method" value="{{ method }}">
   {% for name, value in pending %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
   {{ form }}
-  <button class="k-button">Continuar</button>
-</form>
+  {% ui "button" label="Continuar" %}
+{% endui %}
 {% endblock %}

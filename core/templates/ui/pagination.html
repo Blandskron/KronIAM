@@ -1,5 +1,8 @@
-{% if page.has_other_pages %}<nav class="k-row" aria-label="Páginas">
+{# Por número de página, o por posición con ``newer`` y ``older``. Conserva la búsqueda. #}{% if page.has_other_pages %}<nav class="k-row" aria-label="Páginas">
   {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">Anterior</a>{% endif %}
   <span>Página {{ page.number }} de {{ page.paginator.num_pages }}</span>
   {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">Siguiente</a>{% endif %}
+</nav>{% elif newer or older %}<nav class="k-row" aria-label="Páginas">
+  {% if newer %}<a href="{% querystring before=None %}">Más recientes</a>{% endif %}
+  {% if older %}<a href="{% querystring before=older %}">Anteriores</a>{% endif %}
 </nav>{% endif %}

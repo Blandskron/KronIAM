@@ -1,5 +1,4 @@
-<form class="k-row" method="post" action="{% url 'logout' %}">
-  {% csrf_token %}
+{% url 'logout' as leave %}{% ui "post" action=leave %}{% ui "row" %}
   <a class="app-muted" href="{% url 'account' %}">{{ user.email }}</a>
-  <button class="k-button" data-variant="secondary">Salir</button>
-</form>
+  {% ui "button" label="Salir" variant="secondary" %}
+{% endui %}{% endui %}

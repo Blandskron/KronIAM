@@ -30,22 +30,21 @@ flowchart LR
 | E6 | Dar identidad a servicios y agentes, y proteger un servidor MCP | 1.2 | 43 |
 | E7 | Delegar en un agente con aprobación humana | 1.3 | 34 |
 | E8 | Operar con réplicas, SSO empresarial y SCIM | 1.4+ | 74 |
-| E9, transversal | Ver un solo producto, con su identidad, en todas las pantallas | 0.4 → 1.0 | 20 pendientes de 28 |
+| E9, transversal | Ver un solo producto, con su identidad, en todas las pantallas | 0.4 → 1.0 | 5 pendientes de 28 |
 
-E9 no va al final: se reparte entre las demás ([bloques 23 y 24](#bloques-hasta-la-versión-10)).
+E9 no va al final: se reparte entre las demás y termina en el [bloque 24](#bloques-hasta-la-versión-10).
 
 **Regla de salida común:** suite verde en SQLite y PostgreSQL, sin regresiones, documentación y [estado](ESTADO.md) actualizados y recorrido demostrado con la imagen, no solo en desarrollo.
 
 ## Bloques hasta la versión 1.0
 
-Se trabaja por bloques desde el 2026-12-20. Las 19 tareas pendientes (92 puntos) caben en 7 bloques, **en el orden de la tabla** y sin romper dependencias; el número solo identifica al bloque. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
+Se trabaja por bloques desde el 2026-12-20. Las 16 tareas pendientes (77 puntos) caben en 6 bloques, **en el orden de la tabla** y sin romper dependencias; el número solo identifica al bloque. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
 
 Desde el 2026-12-21, a petición del propietario, varios bloques sin dependencias entre sí pueden ir en un mismo **paquete**: se revisa el código junto y las suites completas se ejecutan una vez, al final del paquete.
 
 | Bloque | Etapa | Entrega | Tareas | Puntos | Versión al cerrarlo |
 |---|---|---|---|---|---|
 | 5 | E1 | Prueba con personas; la organiza el propietario y no bloquea lo demás | T1-16 | 1 | — |
-| 23 | E9 | Tema único y pantallas | T9-03, T9-04, T9-05 | 15 | — |
 | 18 | E4 | Capacidades, correo y registro | T4-02, T4-03, T4-04, T4-13 | 21 | — |
 | 19 | E4 | Google e importación | T4-01, T4-06, T4-14 | 19 | `0.5.0` |
 | 20 | E4 | MFA y passkeys | T4-05, T4-08, T4-11, T4-12 | 16 | — |
@@ -182,7 +181,7 @@ Solo quedan las invitaciones y las políticas:
 - **Objetivo observable:** el asistente, el acceso, la cuenta, la consola y las herramientas técnicas muestran KronIAM by BLANDSKRON con las mismas piezas; el tema elegido en una vale en todas.
 - **Excluye:** SPA, marca por organización, tema guardado en la cuenta, rediseño de herramientas de terceros.
 - **Depende de:** nada pendiente.
-- **Ya hecho, no se repite:** la firma, las [piezas](12-interfaces-y-documentacion.md#piezas) y lo que dice [identidad visual](12-interfaces-y-documentacion.md#identidad-visual).
+- **Ya hecho, no se repite:** la firma, las [piezas](12-interfaces-y-documentacion.md#piezas) en todas las pantallas, el [tema único](12-interfaces-y-documentacion.md#tema) y lo que dice [identidad visual](12-interfaces-y-documentacion.md#identidad-visual).
 - **Riesgos:** KDS es alfa; falta el logotipo vectorial para el icono de pestaña (P-04).
 - **Documentación:** [12](12-interfaces-y-documentacion.md#identidad-visual) y [ADR-18](06-decisiones.md#adr-18).
 
@@ -190,7 +189,4 @@ Criterio común: ninguna prueba de recorrido, permiso o CSP se relaja, y todo fo
 
 | ID | Tarea y resultado | Depende | Componentes | Criterios de aceptación | Est. |
 |---|---|---|---|---|---|
-| T9-03 | Un solo tema en todas las superficies | T9-02 | core, console, api | Selector compacto con sistema, claro y oscuro, usable con teclado y sin JavaScript; la elección sobrevive a salir y reiniciar el navegador. Django Admin, Swagger UI y ReDoc la siguen, sin selector propio; si una herramienta no admite el oscuro, se fija en claro y se documenta. La CSP no cambia | 5 |
-| T9-04 | Asistente, acceso, permiso, cuenta y errores | T9-01, T9-02 | installation, accounts, oidc, account_portal, core | Todas usan las piezas y salen de la lista de pendientes; el permiso sigue mostrando aplicación, organización, datos y destino sin desplegar nada; mismo texto exista o no la cuenta; 320 px sin desbordar | 5 |
-| T9-05 | Consola | T9-01, T9-02 | console | Navegación que admite las secciones previstas sin rehacerse y muestra solo lo permitido; tablas legibles a 320 px; estados con texto; lo irreversible pide confirmación y se distingue de lo demás. La lista de pendientes queda vacía | 5 |
-| T9-06 | Verificación visual y accesible | T9-03, T9-04, T9-05 | operación | Recorridos en Chrome, Firefox y WebKit en la CI; capturas de referencia de cada pantalla en ambos temas y en móvil y escritorio, que fallan si cambian sin aceptarlo; zoom al 400 %, contraste forzado y movimiento reducido; revisión manual con NVDA registrada, con sus fallos. **No se declara conformidad WCAG** | 5 |
+| T9-06 | Verificación visual y accesible | — | operación | Recorridos en Chrome, Firefox y WebKit en la CI; capturas de referencia de cada pantalla en ambos temas y en móvil y escritorio, que fallan si cambian sin aceptarlo; zoom al 400 %, contraste forzado y movimiento reducido; revisión manual con NVDA registrada, con sus fallos. **No se declara conformidad WCAG** | 5 |

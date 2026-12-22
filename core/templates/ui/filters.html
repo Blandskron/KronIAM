@@ -1,0 +1,8 @@
+{# Filtros plegados, que se envían por la dirección. #}
+<details class="k-card"{% if open %} open{% endif %}>
+  <summary>Filtrar</summary>
+  <form class="k-stack" role="search" novalidate>
+    {{ content }}
+    <div class="k-row">{% ui "button" label="Filtrar" variant="secondary" %}<a href="{{ reset }}">Quitar los filtros</a></div>
+  </form>
+</details>

@@ -61,6 +61,17 @@ def test_system_page_shows_the_real_state(owner_client: Client) -> None:
     assert ("Base SQLite" in home) == (connection.vendor == "sqlite")
 
 
+def test_the_tools_follow_the_theme(owner_client: Client) -> None:
+    owner_client.post("/theme/", {"theme": "dark"})
+    for path in ("/django-admin/", "/api/docs/"):
+        html = owner_client.get(path).content.decode()
+        assert re.search(r'kroniam/theme\.js" data-theme="dark"', html), path
+    admin = owner_client.get("/django-admin/").content.decode()
+    # Ni el selector de Django ni su guion, que recuerda otra elección.
+    assert "theme-toggle" not in admin
+    assert "admin/js/theme" not in admin
+
+
 def test_django_admin_is_read_only(owner_client: Client, owner: User) -> None:
     application = App.create(owner, owner).client
     Consent.objects.create(user=owner, client=application, scope="openid")

@@ -1,52 +1,49 @@
 {% extends "account_portal/base.html" %}
 {% block title %}Tu cuenta{% endblock %}
 {% block content %}
-<h1>Tu cuenta</h1>
-<section class="k-card k-stack" aria-labelledby="data-title">
-  <h2 id="data-title">Datos</h2>
-  <p class="app-wrap">Correo: {{ user.email }}</p>
-  <form class="k-stack" method="post" novalidate>
-    {% csrf_token %}
+{% ui "header" title="Tu cuenta" %}{% endui %}
+{% ui "card" title="Datos" id="data-title" %}
+  <p>Correo: {{ user.email }}</p>
+  {% ui "post" layout="stack" %}
     {{ form }}
-    <button class="k-button" data-variant="secondary">Guardar nombre</button>
-  </form>
-</section>
-<section class="k-card k-stack" aria-labelledby="password-title">
-  <h2 id="password-title">Contraseña</h2>
+    <div>{% ui "button" label="Guardar nombre" variant="secondary" %}</div>
+  {% endui %}
+{% endui %}
+{% ui "card" title="Contraseña" id="password-title" %}
   <p><a href="{% url 'account-password' %}">Cambiar contraseña</a></p>
-</section>
-<section class="k-card k-stack" aria-labelledby="sessions-title">
-  <h2 id="sessions-title">Sesiones abiertas</h2>
+{% endui %}
+{% ui "card" title="Sesiones abiertas" id="sessions-title" %}
   <p>Si no reconoces alguna, ciérrala y cambia la contraseña.</p>
   {% for session, device, current in sessions %}
-  <form class="k-stack" method="post" action="{% url 'account-session-close' session.pk %}">
-    {% csrf_token %}
-    <h3>{{ device }}{% if current %} · esta sesión{% endif %}</h3>
-    <p class="app-muted app-wrap">{% if session.address %}Desde {{ session.address }}. {% endif %}Última actividad: {{ session.last_seen_at|date:"Y-m-d H:i" }} UTC.</p>
-    {% if not current %}<button class="k-button" data-variant="secondary" aria-label="Cerrar {{ device }}, activa el {{ session.last_seen_at|date:'Y-m-d H:i' }} UTC">Cerrar</button>{% endif %}
-  </form>
+  {% url 'account-session-close' session.pk as close %}
+  {% ui "post" action=close layout="row" %}
+    <div>
+      <h3>{{ device }}{% if current %} · esta sesión{% endif %}</h3>
+      <p class="app-muted">{% if session.address %}Desde {{ session.address }}. {% endif %}Última actividad: {{ session.last_seen_at|date:"Y-m-d H:i" }} UTC.</p>
+    </div>
+    {% if not current %}{% with seen=session.last_seen_at|date:"Y-m-d H:i" %}{% ui "button" label="Cerrar" variant="secondary" aria="Cerrar "|add:device|add:", activa el "|add:seen|add:" UTC" %}{% endwith %}{% endif %}
+  {% endui %}
   {% endfor %}
   {% if sessions|length > 1 %}
-  <form class="k-stack" method="post" action="{% url 'account-sessions-close' %}">
-    {% csrf_token %}
-    <button class="k-button" data-variant="secondary">Cerrar todas las demás</button>
-  </form>
+  {% url 'account-sessions-close' as close_others %}
+  {% ui "post" action=close_others %}{% ui "button" label="Cerrar todas las demás" variant="secondary" %}{% endui %}
   {% endif %}
-</section>
+{% endui %}
 {% if grants %}
-<section class="k-card k-stack" aria-labelledby="applications-title">
-  <h2 id="applications-title">Aplicaciones con permiso</h2>
+{% ui "card" title="Aplicaciones con permiso" id="applications-title" %}
   <p>Retirar el permiso no cierra tu sesión dentro de la aplicación.</p>
   {% for grant in grants %}
-  {% with application=grant.consent.client.application %}
-  <form class="k-stack" method="post" action="{% url 'account-consent-revoke' grant.consent.pk %}">
-    {% csrf_token %}
-    <h3 class="app-wrap">{{ application.name }}{% if grant.consent.client.name != application.name %} · {{ grant.consent.client.name }}{% endif %}</h3>
-    <p class="app-muted">{{ grant.descriptions|join:", " }}. Desde {{ grant.consent.granted_at|date:"Y-m-d H:i" }} UTC.</p>
-    <button class="k-button" data-variant="secondary" aria-label="Retirar permiso a {{ application.name }}, {{ grant.consent.client.name }}">Retirar permiso</button>
-  </form>
+  {% with application=grant.consent.client.application client=grant.consent.client %}
+  {% url 'account-consent-revoke' grant.consent.pk as revoke %}
+  {% ui "post" action=revoke layout="row" %}
+    <div>
+      <h3>{{ application.name }}{% if client.name != application.name %} · {{ client.name }}{% endif %}</h3>
+      <p class="app-muted">{{ grant.descriptions|join:", " }}. Desde {{ grant.consent.granted_at|date:"Y-m-d H:i" }} UTC.</p>
+    </div>
+    {% ui "button" label="Retirar permiso" variant="secondary" aria="Retirar permiso a "|add:application.name|add:", "|add:client.name %}
+  {% endui %}
   {% endwith %}
   {% endfor %}
-</section>
+{% endui %}
 {% endif %}
 {% endblock %}

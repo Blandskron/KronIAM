@@ -1,48 +1,47 @@
 {% extends "console/base.html" %}
 {% block title %}{{ person.email }}{% endblock %}
 {% block content %}
-<h1 class="app-wrap">{{ person.display_name|default:person.email }}</h1>
-<table class="k-table app-wrap" aria-label="Datos">
+{% ui "header" title=person.display_name|default:person.email %}{% endui %}
+{% ui "table" label="Datos" %}
   <tbody>
     <tr><th scope="row">Correo</th><td>{{ person.email }}</td></tr>
-    <tr><th scope="row">Estado</th><td>{{ person.get_status_display }}</td></tr>
+    <tr><th scope="row">Estado</th><td>{% ui "status" label=person.get_status_display state=person.status %}</td></tr>
     <tr><th scope="row">Alta</th><td>{{ person.created_at|date:"Y-m-d H:i" }} UTC</td></tr>
     <tr><th scope="row">Último acceso</th><td>{% if person.last_login %}{{ person.last_login|date:"Y-m-d H:i" }} UTC{% else %}Nunca{% endif %}</td></tr>
     <tr><th scope="row">Sesiones abiertas</th><td>{{ sessions }}</td></tr>
     <tr><th scope="row">Identificador</th><td>{{ person.pk }}</td></tr>
   </tbody>
-</table>
+{% endui %}
 <p><a href="{% url 'audit' %}?subject_id={{ person.pk }}">Ver qué ha pasado con su cuenta</a></p>
-<section class="k-card k-stack" aria-labelledby="roles-title">
-  <h2 id="roles-title">Roles</h2>
+{% ui "card" title="Roles" id="roles-title" %}
   {% for assignment, can_revoke in roles %}
-  <form class="k-row" method="post" action="{% url 'person-role-revoke' person.pk assignment.pk %}">
-    {% csrf_token %}
+  {% url 'person-role-revoke' person.pk assignment.pk as revoke %}
+  {% ui "post" action=revoke layout="row" %}
     <span>{{ assignment.role.name }}{% if assignment.organization %} · {{ assignment.organization.name }}{% endif %}{% if assignment.expires_at %} · hasta {{ assignment.expires_at|date:"Y-m-d H:i" }} UTC{% endif %}</span>
-    {% if can_revoke %}<button class="k-button" data-variant="secondary" aria-label="Retirar {{ assignment.role.name }}">Retirar</button>{% endif %}
-  </form>
+    {% if can_revoke %}{% ui "button" label="Retirar" variant="secondary" aria="Retirar "|add:assignment.role.name %}{% endif %}
+  {% endui %}
   {% empty %}<p>Ninguno. Puede entrar, pero no ve la consola.</p>{% endfor %}
   {% if form %}
-  <form class="k-stack" method="post" action="{% url 'person-roles' person.pk %}">
-    {% csrf_token %}
+  {% url 'person-roles' person.pk as assign %}
+  {% ui "post" action=assign layout="stack" native=True %}
     {{ form }}
-    <button class="k-button" data-variant="secondary">Conceder rol</button>
-  </form>
+    <div>{% ui "button" label="Conceder rol" variant="secondary" %}</div>
+  {% endui %}
   {% endif %}
-</section>
+{% endui %}
 {% if can_manage %}
-<section class="k-card k-stack" aria-labelledby="account-title">
-  <h2 id="account-title">Cuenta</h2>
-  <div class="k-row">
+{% url 'person-reactivate' person.pk as reactivate %}{% url 'person-link' person.pk as link %}{% url 'person-sessions-close' person.pk as close %}{% url 'person-suspend' person.pk as suspend %}
+{% ui "card" title="Cuenta" id="account-title" %}
+  {% ui "row" %}
     {% if person.status == "suspended" %}
-    <form method="post" action="{% url 'person-reactivate' person.pk %}">{% csrf_token %}<button class="k-button" data-variant="secondary">Reactivar</button></form>
+    {% ui "post" action=reactivate %}{% ui "button" label="Reactivar" variant="secondary" %}{% endui %}
     {% else %}
-    <form method="post" action="{% url 'person-link' person.pk %}">{% csrf_token %}<button class="k-button" data-variant="secondary">Crear enlace de contraseña</button></form>
-    {% if sessions and not is_self %}<form method="post" action="{% url 'person-sessions-close' person.pk %}">{% csrf_token %}<button class="k-button" data-variant="secondary">Cerrar sus sesiones</button></form>{% endif %}
-    {% if not is_self %}<form method="post" action="{% url 'person-suspend' person.pk %}">{% csrf_token %}<button class="k-button" data-variant="secondary">Suspender</button></form>{% endif %}
+    {% ui "post" action=link %}{% ui "button" label="Crear enlace de contraseña" variant="secondary" %}{% endui %}
+    {% if sessions and not is_self %}{% ui "post" action=close %}{% ui "button" label="Cerrar sus sesiones" variant="secondary" %}{% endui %}{% endif %}
+    {% if not is_self %}{% ui "post" action=suspend %}{% ui "button" label="Suspender" variant="secondary" %}{% endui %}{% endif %}
     {% endif %}
-    {% if not is_self %}<a href="{% url 'person-delete' person.pk %}">Dar de baja</a>{% endif %}
-  </div>
-</section>
+    {% if not is_self %}<a class="app-danger" href="{% url 'person-delete' person.pk %}">Dar de baja</a>{% endif %}
+  {% endui %}
+{% endui %}
 {% endif %}
 {% endblock %}

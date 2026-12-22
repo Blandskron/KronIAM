@@ -1,18 +1,15 @@
 {% extends "core/base.html" %}
 {% block title %}Instalación{% endblock %}
 {% block content %}
-<h1>Instala KronIAM</h1>
-<p>Crea la cuenta que administrará esta instancia. Solo se hace una vez.</p>
-<section class="k-card k-stack" aria-labelledby="code-title">
-  <h2 id="code-title">Consigue el código</h2>
+{% ui "header" title="Instala KronIAM" lead="Crea la cuenta que administrará esta instancia. Solo se hace una vez." %}{% endui %}
+{% ui "card" title="Consigue el código" id="code-title" %}
   <p>Ejecuta esta orden en el servidor. El código caduca en 30 minutos y puedes generar otro.</p>
   <code class="app-code">kroniam setup-code</code>
   <p class="app-muted">Con Docker:</p>
   <code class="app-code">docker exec kroniam kroniam setup-code</code>
-</section>
-<form class="k-card k-stack" method="post" novalidate>
-  {% csrf_token %}
+{% endui %}
+{% ui "post" layout="card" %}
   {{ form }}
-  <button class="k-button">Instalar y entrar</button>
-</form>
+  {% ui "button" label="Instalar y entrar" %}
+{% endui %}
 {% endblock %}

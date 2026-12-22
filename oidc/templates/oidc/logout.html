@@ -2,18 +2,17 @@
 {% block title %}Salir de KronIAM{% endblock %}
 {% block header %}<span class="app-brand">KronIAM</span>{% include "accounts/session.html" %}{% endblock %}
 {% block content %}
-<h1>Salir de KronIAM</h1>
-<form class="k-card k-stack" method="post">
-  {% csrf_token %}
+{% ui "header" title="Salir de KronIAM" %}{% endui %}
+{% ui "post" layout="card" %}
   {% if application %}
-  <p class="app-wrap">Has salido de {{ application.name }}. ¿Cierras también la sesión de KronIAM?</p>
+  <p>Has salido de {{ application.name }}. ¿Cierras también la sesión de KronIAM?</p>
   {% else %}
-  <p class="app-wrap">Una aplicación pide cerrar tu sesión de KronIAM.</p>
+  <p>Una aplicación pide cerrar tu sesión de KronIAM.</p>
   {% endif %}
-  <p class="app-muted app-wrap">Entraste como {{ user.email }}. Si la cierras, tendrás que escribir otra vez tu contraseña en cualquier aplicación.</p>
-  <div class="k-row">
-    <button class="k-button" name="decision" value="logout">Cerrar sesión</button>
-    <button class="k-button" data-variant="secondary" name="decision" value="stay">Seguir dentro</button>
-  </div>
-</form>
+  <p class="app-muted">Entraste como {{ user.email }}. Si la cierras, tendrás que escribir otra vez tu contraseña en cualquier aplicación.</p>
+  {% ui "row" %}
+    {% ui "button" label="Cerrar sesión" name="decision" value="logout" %}
+    {% ui "button" label="Seguir dentro" name="decision" value="stay" variant="secondary" %}
+  {% endui %}
+{% endui %}
 {% endblock %}

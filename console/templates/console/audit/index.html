@@ -1,36 +1,27 @@
 {% extends "console/base.html" %}
 {% block title %}Auditoría{% endblock %}
 {% block content %}
-<h1 id="audit-title">Auditoría</h1>
-<details class="k-card"{% if form.has_changed %} open{% endif %}>
-  <summary>Filtrar</summary>
-  <form class="k-stack" role="search" novalidate>
-    <p class="app-muted">Escribe el correo de la persona, o su identificador si se dio de baja. Las fechas son UTC.</p>
-    {{ form }}
-    <button class="k-button" data-variant="secondary">Filtrar</button>
-    <a href="{% url 'audit' %}">Quitar los filtros</a>
-  </form>
-</details>
+{% ui "header" title="Auditoría" id="audit-title" %}{% endui %}
+{% url 'audit' as reset %}
+{% ui "filters" open=form.has_changed reset=reset %}
+  <p class="app-muted">Escribe el correo de la persona, o su identificador si se dio de baja. Las fechas son UTC.</p>
+  {{ form }}
+{% endui %}
 {% if rows %}
-<table class="k-table" aria-labelledby="audit-title">
+{% ui "table" labelledby="audit-title" %}
   <thead><tr><th scope="col">Fecha (UTC)</th><th scope="col">Hecho</th><th scope="col">Quién</th></tr></thead>
   <tbody>
     {% for row in rows %}
     <tr>
       <td>{{ row.event.created_at|date:"Y-m-d H:i:s" }}</td>
       <td><a href="{% url 'audit-event' row.event.pk %}">{{ row.action }}</a>{% if row.event.outcome != "success" %} · {{ row.event.get_outcome_display }}{% endif %}</td>
-      <td class="app-wrap">{{ row.actor }}{% if row.subject and row.subject != row.actor %}<br><span class="app-muted">a {{ row.subject }}</span>{% endif %}</td>
+      <td>{{ row.actor }}{% if row.subject and row.subject != row.actor %}<br><span class="app-muted">a {{ row.subject }}</span>{% endif %}</td>
     </tr>
     {% endfor %}
   </tbody>
-</table>
+{% endui %}
 {% elif not form.errors %}
 <p>Ningún hecho coincide.</p>
 {% endif %}
-{% if next or before %}
-<nav class="k-row" aria-label="Páginas">
-  {% if before %}<a href="{% querystring before=None %}">Más recientes</a>{% endif %}
-  {% if next %}<a href="{% querystring before=next %}">Anteriores</a>{% endif %}
-</nav>
-{% endif %}
+{% ui "pagination" newer=before older=next %}
 {% endblock %}

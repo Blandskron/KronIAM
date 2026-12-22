@@ -16,41 +16,6 @@ from accounts.models import User
 ROOT = Path(__file__).parent.parent
 # La capa: las piezas, la marca y la plantilla base.
 LAYER = ("core/templates/ui/", "core/templates/brand/", "core/templates/core/base.html")
-# Pantallas que aún usan clases de KDS, con cuántas. Solo puede bajar: T9-04 y T9-05 la vacían.
-PENDING = {
-    "account_portal/templates/account_portal/base.html": 1,
-    "account_portal/templates/account_portal/home.html": 16,
-    "account_portal/templates/account_portal/password.html": 3,
-    "accounts/templates/accounts/confirm.html": 3,
-    "accounts/templates/accounts/login.html": 3,
-    "accounts/templates/accounts/session.html": 2,
-    "accounts/templates/accounts/set_password.html": 3,
-    "console/templates/console/applications/client.html": 16,
-    "console/templates/console/applications/detail.html": 32,
-    "console/templates/console/applications/index.html": 2,
-    "console/templates/console/applications/new.html": 3,
-    "console/templates/console/applications/new_client.html": 3,
-    "console/templates/console/applications/secret.html": 5,
-    "console/templates/console/audit/detail.html": 1,
-    "console/templates/console/audit/index.html": 5,
-    "console/templates/console/base.html": 4,
-    "console/templates/console/home.html": 5,
-    "console/templates/console/organizations/detail.html": 27,
-    "console/templates/console/organizations/group.html": 15,
-    "console/templates/console/organizations/index.html": 2,
-    "console/templates/console/organizations/link.html": 1,
-    "console/templates/console/organizations/new.html": 3,
-    "console/templates/console/organizations/new_member.html": 3,
-    "console/templates/console/people/delete.html": 3,
-    "console/templates/console/people/detail.html": 14,
-    "console/templates/console/people/index.html": 7,
-    "console/templates/console/people/link.html": 1,
-    "console/templates/console/people/new.html": 3,
-    "console/templates/console/system.html": 1,
-    "installation/templates/installation/setup.html": 5,
-    "oidc/templates/oidc/consent.html": 7,
-    "oidc/templates/oidc/logout.html": 5,
-}
 CLASS = re.compile(r"\bk-[a-z][a-z-]*")
 
 
@@ -59,16 +24,13 @@ def render(source: str, **context: Any) -> str:
     return engines["django"].from_string(source).render(context, request)
 
 
-def test_no_new_kds_classes_outside_the_pieces() -> None:
+def test_only_the_pieces_use_kds_classes() -> None:
     found = {}
     for path in sorted(ROOT.glob("*/templates/**/*.html")):
         name = path.relative_to(ROOT).as_posix()
-        if not name.startswith(LAYER) and (count := len(CLASS.findall(path.read_text("utf-8")))):
-            found[name] = count
-    grown = {name: count for name, count in found.items() if count > PENDING.get(name, 0)}
-    assert not grown, "Usa las piezas de core/templates/ui en vez de clases k-*."
-    # Si una pantalla deja de usarlas, sale de la lista.
-    assert found == PENDING
+        if not name.startswith(LAYER) and (classes := CLASS.findall(path.read_text("utf-8"))):
+            found[name] = classes
+    assert not found, "Usa las piezas de core/templates/ui en vez de clases k-*."
 
 
 def test_a_button_is_a_button_or_a_link() -> None:

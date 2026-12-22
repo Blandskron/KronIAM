@@ -2,14 +2,13 @@
 {% block title %}Dar de baja{% endblock %}
 {% block content %}
 <div class="app-narrow app-stack">
-  <h1>Dar de baja</h1>
-  <p>Se borrarán el correo, el nombre, la contraseña y los roles de <strong>{{ person.email }}</strong>, y se cerrarán sus sesiones. La auditoría conserva los hechos con un identificador.</p>
+  {% ui "header" title="Dar de baja" %}{% endui %}
+  {% ui "alert" tone="warning" %}<p>Se borrarán el correo, el nombre, la contraseña y los roles de <strong>{{ person.email }}</strong>, y se cerrarán sus sesiones. La auditoría conserva los hechos con un identificador.</p>{% endui %}
   <p>Si solo quieres impedirle entrar, suspende la cuenta.</p>
-  <form class="k-card k-stack" method="post" novalidate>
-    {% csrf_token %}
+  {% ui "post" layout="card" %}
     {{ form }}
-    <button class="k-button">Dar de baja</button>
-  </form>
+    {% ui "button" label="Dar de baja" variant="danger" %}
+  {% endui %}
   <p><a href="{% url 'person' person.pk %}">Cancelar</a></p>
 </div>
 {% endblock %}

@@ -206,13 +206,18 @@ def test_theme_is_remembered(client: Client, owner: User) -> None:
     def page() -> str:
         return client.get("/login/").content.decode()
 
-    assert "data-theme-auto" in page()
+    follows_the_system = 'theme.js" data-theme=""></script>'
+    assert follows_the_system in page()
     assert client.post("/theme/", {"theme": "dark", "next": "/login/"})["Location"] == "/login/"
-    assert 'data-theme="dark"' in page()
-    assert "data-theme-auto" not in page()
+    # Sobrevive a cerrar el navegador y, como no es de la sesión, a salir.
+    assert client.cookies["kroniam_theme"]["max-age"] > 30 * 24 * 3600
+    log_in(client)
+    client.post("/logout/")
+    assert 'data-density="default" data-theme="dark">' in page()
+    assert 'theme.js" data-theme="dark"></script>' in page()
 
     assert client.post("/theme/", {"theme": "", "next": "https://malo.example"})["Location"] == "/"
-    assert "data-theme-auto" in page()
+    assert follows_the_system in page()
     client.cookies["kroniam_theme"] = "<script>"
     assert 'data-theme="light"' in page()
 

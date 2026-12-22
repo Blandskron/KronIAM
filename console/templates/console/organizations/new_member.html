@@ -2,13 +2,11 @@
 {% block title %}Añadir miembro{% endblock %}
 {% block content %}
 <div class="app-narrow app-stack">
-  <h1>Añadir miembro a {{ organization.name }}</h1>
-  <p>Si ya tiene cuenta, entra en la organización sin más. Si no, recibirás un enlace para que fije su contraseña. Entra sin ningún rol.</p>
-  <form class="k-card k-stack" method="post" novalidate>
-    {% csrf_token %}
+  {% ui "header" title="Añadir miembro a "|add:organization.name lead="Si ya tiene cuenta, entra en la organización sin más. Si no, recibirás un enlace para que fije su contraseña. Entra sin ningún rol." %}{% endui %}
+  {% ui "post" layout="card" %}
     {{ form }}
-    <button class="k-button">Añadir</button>
-  </form>
+    {% ui "button" label="Añadir" %}
+  {% endui %}
   <p><a href="{% url 'organization' organization.pk %}">Volver a {{ organization.name }}</a></p>
 </div>
 {% endblock %}

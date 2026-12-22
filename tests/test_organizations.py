@@ -1,5 +1,6 @@
 """Varias organizaciones: crearlas, suspenderlas, delegar su administración y los grupos."""
 
+import re
 from collections.abc import Iterator
 from dataclasses import replace
 from importlib import import_module
@@ -305,6 +306,30 @@ def test_the_console_runs_an_organization_with_the_keyboard_paths(
     assert groups.members(boss, team).filter(user=eva).exists()
     detail = client.get(f"{base}groups/{team.pk}/").content.decode()
     assert "eva@x.org" in detail
+
+    # Lo irreversible no ocurre sin confirmarlo.
+    delete, remove = f"{base}groups/{team.pk}/delete/", f"{base}members/{eva.pk}/remove/"
+    assert "No se puede deshacer" in client.post(delete).content.decode()
+    assert "eva@x.org pierde" in client.post(remove).content.decode()
+    assert groups.members(boss, team).filter(user=eva).exists()
+    assert client.post(delete, {"confirmed": "1"}).status_code == 302
+    assert not groups.listing(boss, acme).filter(name="Soporte").exists()
+    client.post(remove, {"confirmed": "1"})
+    assert not registry.members(boss, acme).filter(user=eva).exists()
+
+
+def test_the_navigation_shows_only_what_is_allowed(client: Client, owner: User, boss: User) -> None:
+    def sections(user: User) -> list[str]:
+        client.force_login(user)
+        page = client.get("/console/applications/").content.decode()
+        nav = page.split('aria-label="Consola">')[1].split("</nav>")[0]
+        assert nav.count("aria-current") == 1
+        assert '<a href="/console/applications/" aria-current="page">' in nav
+        return re.findall(r">([^<>]+)</a>", nav)
+
+    every = ["Inicio", "Organizaciones", "Aplicaciones", "Personas", "Auditoría", "Sistema"]
+    assert sections(owner) == every
+    assert sections(boss) == ["Organizaciones", "Aplicaciones"]
 
 
 def test_the_selector_forgets_an_organization_you_left(

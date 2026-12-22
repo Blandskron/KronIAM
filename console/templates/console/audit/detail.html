@@ -1,8 +1,8 @@
 {% extends "console/base.html" %}
 {% block title %}{{ row.action }}{% endblock %}
 {% block content %}
-<h1 id="event-title">{{ row.action }}</h1>
-<table class="k-table app-wrap" aria-labelledby="event-title">
+{% ui "header" title=row.action id="event-title" %}{% endui %}
+{% ui "table" labelledby="event-title" %}
   <tbody>
     <tr><th scope="row">Fecha</th><td>{{ event.created_at|date:"Y-m-d H:i:s" }} UTC</td></tr>
     <tr><th scope="row">Resultado</th><td>{{ event.get_outcome_display }}</td></tr>
@@ -15,6 +15,6 @@
     {% if event.correlation_id %}<tr><th scope="row">Petición</th><td>{{ event.correlation_id }}</td></tr>{% endif %}
     <tr><th scope="row">Identificador</th><td>{{ event.pk }}</td></tr>
   </tbody>
-</table>
+{% endui %}
 <p><a href="{% url 'audit' %}">Volver a la auditoría</a></p>
 {% endblock %}

@@ -84,8 +84,12 @@ def test_a_web_client_shows_its_secret_once(owner_client: Client, notes: Applica
     assert secret[1] not in detail
     assert f'id="redirect-1">{CALLBACK}</code>' in detail
 
-    # Otro secreto invalida el anterior.
-    page = text(owner_client.post(base(notes) + f"clients/{client.pk}/secret/"))
+    # Otro secreto invalida el anterior, y por eso se confirma.
+    renew = base(notes) + f"clients/{client.pk}/secret/"
+    assert "deja de valer en el acto" in text(owner_client.post(renew))
+    client.refresh_from_db()
+    assert check_password(secret[1], client.client_secret)
+    page = text(owner_client.post(renew, {"confirmed": "1"}))
     renewed = re.search(r'id="client-secret">([^<]+)<', page)
     assert renewed
     assert renewed[1] != secret[1]

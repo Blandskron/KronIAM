@@ -1,18 +1,17 @@
 {% extends "console/base.html" %}
 {% block title %}Organizaciones{% endblock %}
 {% block content %}
-<h1 id="organizations-title">Organizaciones</h1>
-<p>Cada una tiene sus miembros, sus grupos y sus aplicaciones. Quien administra una no ve las demás.</p>
-{% if can_create %}<p><a class="k-button" href="{% url 'organizations-new' %}">Crear organización</a></p>{% endif %}
-<table class="k-table app-wrap" aria-labelledby="organizations-title">
+{% url 'organizations-new' as new %}
+{% ui "header" title="Organizaciones" id="organizations-title" lead="Cada una tiene sus miembros, sus grupos y sus aplicaciones. Quien administra una no ve las demás." %}{% if can_create %}{% ui "button" label="Crear organización" href=new %}{% endif %}{% endui %}
+{% ui "table" labelledby="organizations-title" %}
   <thead><tr><th scope="col">Nombre</th><th scope="col">Estado</th></tr></thead>
   <tbody>
     {% for organization in organizations %}
     <tr>
       <td><a href="{% url 'organization' organization.pk %}">{{ organization.name }}</a>{% if organization.is_default %} · por defecto{% endif %}</td>
-      <td>{{ organization.get_status_display }}</td>
+      <td>{% ui "status" label=organization.get_status_display state=organization.status %}</td>
     </tr>
     {% endfor %}
   </tbody>
-</table>
+{% endui %}
 {% endblock %}

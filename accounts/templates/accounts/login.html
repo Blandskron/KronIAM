@@ -1,11 +1,10 @@
 {% extends "core/base.html" %}
 {% block title %}Entrar{% endblock %}
 {% block content %}
-<h1>Entrar</h1>
-<form class="k-card k-stack" method="post" novalidate>
-  {% csrf_token %}
+{% ui "header" title="Entrar" %}{% endui %}
+{% ui "post" layout="card" %}
   <input type="hidden" name="next" value="{{ next }}">
   {{ form }}
-  <button class="k-button">Entrar</button>
-</form>
+  {% ui "button" label="Entrar" %}
+{% endui %}
 {% endblock %}

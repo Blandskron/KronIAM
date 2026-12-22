@@ -1,0 +1,14 @@
+{% extends "console/base.html" %}
+{% load static %}
+{% block head %}<script src="{% static 'kroniam/copy.js' %}" defer></script>{% endblock %}
+{% block title %}Enlace de acceso{% endblock %}
+{% block content %}
+<div class="app-narrow app-stack">
+  {% ui "header" title="Enlace de acceso" %}{% endui %}
+  <p>Envíalo solo a <strong>{{ person.email }}</strong>, por un canal de confianza: quien lo abra podrá fijar su contraseña.</p>
+  {% ui "copy" id="link" value=link %}
+  {% ui "alert" tone="warning" %}<p>Cópialo ahora: no se puede volver a mostrar. Sirve una vez, caduca el {{ expires_at|date:"j/n/Y" }} a las {{ expires_at|date:"H:i" }} UTC e invalida cualquier otro.</p>{% endui %}
+  {% if not has_base %}<p>Añádelo a la dirección con la que abres KronIAM.</p>{% endif %}
+  <p>{% block after %}{% endblock %}</p>
+</div>
+{% endblock %}

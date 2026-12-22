@@ -1,24 +1,16 @@
-{% extends "core/base.html" %}
+{% extends "ui/shell.html" %}
+{% block nav_label %}Consola{% endblock %}
 {% block header %}
 <a class="app-brand" href="{% url 'root' %}">KronIAM</a>
-<nav class="k-nav" aria-label="Consola">
-  {% if console_can.system %}<a href="{% url 'console' %}"{% if request.resolver_match.url_name == "console" %} aria-current="page"{% endif %}>Inicio</a>{% endif %}
-  {% if console_can.organizations %}<a href="{% url 'organizations' %}"{% if "/organizations/" in request.path %} aria-current="page"{% endif %}>Organizaciones</a>{% endif %}
-  {% if console_can.applications %}<a href="{% url 'applications' %}"{% if "/applications/" in request.path %} aria-current="page"{% endif %}>Aplicaciones</a>{% endif %}
-  {% if console_can.people %}<a href="{% url 'people' %}"{% if "/people/" in request.path %} aria-current="page"{% endif %}>Personas</a>{% endif %}
-  {% if console_can.audit %}<a href="{% url 'audit' %}"{% if "/audit/" in request.path %} aria-current="page"{% endif %}>Auditoría</a>{% endif %}
-  {% if console_can.system %}<a href="{% url 'console-system' %}"{% if request.resolver_match.url_name == "console-system" %} aria-current="page"{% endif %}>Sistema</a>{% endif %}
-</nav>
 {% if console_organizations %}
-<form class="k-row app-picker" method="post" action="{% url 'organization-select' %}">
-  {% csrf_token %}
+{% url 'organization-select' as select_url %}
+{% ui "post" action=select_url %}{% ui "row" %}
   <input type="hidden" name="next" value="{{ request.path }}">
-  <label for="organization-select">Organización</label>
-  <select class="k-input app-select" id="organization-select" name="organization">
+  {% ui "select" id="organization-select" name="organization" label="Organización" %}
     {% for organization in console_organizations %}<option value="{{ organization.pk }}"{% if organization.pk == console_organization.pk %} selected{% endif %}>{{ organization.name }}{% if organization.status == "suspended" %} (suspendida){% endif %}</option>{% endfor %}
-  </select>
-  <button class="k-button" data-variant="secondary">Cambiar</button>
-</form>
+  {% endui %}
+  {% ui "button" label="Cambiar" variant="secondary" %}
+{% endui %}{% endui %}
 {% endif %}
 {% include "accounts/session.html" %}
 {% endblock %}

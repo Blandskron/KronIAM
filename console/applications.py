@@ -11,6 +11,7 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST, require_safe
 
@@ -26,6 +27,7 @@ from authorization.access import permission_required
 from authorization.catalog import Permission
 from authorization.people import NotMemberError, PeopleError
 from authorization.services import is_allowed
+from console.confirm import ask
 from console.organizations import current
 from core.forms import KronForm
 from installation.services import public_url
@@ -278,6 +280,15 @@ def _client_page(
 def renew_secret(request: HttpRequest, application_id: UUID, client_id: int) -> HttpResponse:
     application = _application(request, application_id)
     current = _client(request, application, client_id)
+    if page := ask(
+        request,
+        "Crear otro secreto",
+        f"El secreto actual de {current.name} deja de valer en el acto y {application.name} no "
+        "funciona hasta que pongas en ella el nuevo.",
+        "Crear otro secreto",
+        reverse("application-client", args=[application.pk, current.pk]),
+    ):
+        return page
     try:
         secret = registry.renew_secret(_actor(request), current)
     except ValueError as error:

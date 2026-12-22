@@ -1,0 +1,8 @@
+{% extends "console/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="app-narrow app-stack">
+  {% ui "header" title=title %}{% endui %}
+  {% ui "confirm" label=label name="confirmed" value="1" cancel=cancel %}<p>{{ text }}</p>{% endui %}
+</div>
+{% endblock %}

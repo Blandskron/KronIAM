@@ -1,6 +1,6 @@
 # 12. Interfaces, identidad visual y documentación
 
-Estado: funcionan la consola (Inicio, Aplicaciones, Personas, Organizaciones, Auditoría y Sistema), la cuenta personal, Django Admin, la API y la base visual. Capacidades llega con E4 y el resto de la [evolución visual](#evolución-visual), con los bloques 23 y 24.
+Estado: funcionan la consola (Inicio, Aplicaciones, Personas, Organizaciones, Auditoría y Sistema), la cuenta personal, Django Admin, la API y la base visual. Capacidades llega con E4 y la verificación que falta de la [evolución visual](#evolución-visual), con el bloque 24.
 
 ## Tres superficies
 
@@ -18,9 +18,13 @@ Un usuario normal que abre `/console/` recibe 404. Cada vista declara su acceso 
 - **Inicio:** estado real de la instancia y siguiente paso recomendado.
 - **Aplicaciones** ([código](../console/applications.py)): las de la organización del selector. Registrar de tipo web, frontend o API; issuer y descubrimiento con botón de copia; el secreto se ve una vez y pide la contraseña reciente; retornos, activar y desactivar; roles y a quién se conceden, a personas con caducidad o a grupos. La guía es [integrar](guias/integrar.md).
 - **Personas:** alta, suspensión, baja, roles y cierre de sesiones ([guía](guias/personas.md)).
-- **Organizaciones** ([código](../console/organizations.py)): la plataforma las crea y suspende; quien administra una ve solo las suyas, con sus miembros, roles y grupos. El selector de la cabecera aparece si la persona administra más de una. La navegación muestra solo los apartados permitidos ([context.py](../console/context.py)).
+- **Organizaciones** ([código](../console/organizations.py)): la plataforma las crea y suspende; quien administra una ve solo las suyas, con sus miembros, roles y grupos. El selector de la cabecera aparece si la persona administra más de una. La navegación, lateral, muestra solo los apartados permitidos; uno nuevo es una línea en [context.py](../console/context.py).
 - **Auditoría** y **Sistema:** versión, base, URL pública, copia y mantenimiento.
 - **Capacidades** (E4, `PROPUESTA`): activas arriba; el resto tras "Añadir capacidad".
+
+### Lo irreversible
+
+Sacar a un miembro, eliminar un grupo, crear otro secreto y dar de baja a una persona llevan un color propio y una página que dice qué pasará. La confirmación se exige en el servidor ([confirm.py](../console/confirm.py)): sin ella no cambia nada. Suspender, desactivar o retirar un rol se deshace con la acción contraria y no la pide.
 
 ### Tecnología
 
@@ -67,18 +71,31 @@ Las pantallas no escriben clases de KDS: usan `{% ui "pieza" … %}`, disponible
 
 | Pieza | Uso |
 |---|---|
-| `button` | `label`, `variant` (`secondary`, `quiet`), `href` para un enlace, `name`, `value`, `pressed`, `form` |
+| `button` | `label`, `variant` (`secondary`, `quiet`, `danger`), `href` para un enlace, `name`, `value`, `pressed`, `form`; `aria` si el texto no basta para distinguirlo |
+| `post` … `endui` | Un formulario con su token: `action`, `layout` (`card`, `stack`, `row`), `native` para la validación del navegador |
 | `field`, `form` | Un campo con su etiqueta, ayuda y errores; el formulario entero ya sale así con `{{ form }}` |
 | `alert` … `endui` | `tone` (`error`, `success`, `warning`); los errores se anuncian al momento |
-| `status` | `label` y `tone`: una insignia que siempre lleva texto |
-| `table` … `endui` | `labelledby` o `caption`; la única que se desplaza en horizontal |
+| `status` | `label` y `tone`, o `state` con el estado del modelo: una insignia que siempre lleva texto |
+| `table` … `endui` | `labelledby`, `label` o `caption`; la única que se desplaza en horizontal |
 | `empty` … `endui` | `title`, el texto dentro y, si hay, `action` con `href` |
-| `pagination` | `page`; conserva la búsqueda |
+| `pagination` | `page`, o `newer` y `older` por posición; conserva la búsqueda |
+| `search`; `filters` … `endui` | Buscar en una lista; filtros plegados, con `open` y `reset` |
+| `copy` | `id`, `value`, `note`, `inline`: un valor con su botón, que sin JavaScript no aparece |
+| `row`, `grid`, `fieldset`, `select` … `endui` | Disposición y agrupación |
 | `header` … `endui` | `title`, `id`, `lead`; dentro, las acciones |
-| `card` … `endui` | `title` opcional |
+| `card` … `endui` | `title`, `id` y `level`, opcionales |
 | `confirm` … `endui` | `label`, `cancel`, `hidden`, `name`, `value`; dentro, qué pasará |
 
-Las pantallas que aún usan clases `k-*` están en `PENDING` de [test_pieces.py](../tests/test_pieces.py), con cuántas. La lista solo puede bajar; T9-04 y T9-05 la vacían.
+Una pantalla con navegación extiende [ui/shell.html](../core/templates/ui/shell.html). Ninguna pantalla usa clases `k-*`, y [test_pieces.py](../tests/test_pieces.py) falla si aparece una.
+
+### Tema
+
+Sistema, claro u oscuro, en el pie de cada pantalla. Son botones de un formulario: funcionan con teclado y sin JavaScript. La elección va en una cookie de un año del navegador ([theme.py](../core/theme.py)), así que sobrevive a salir y a reiniciarlo. Seguir al sistema sí necesita [theme.js](../core/static/kroniam/theme.js); sin él, la opción Sistema se ve clara.
+
+| Herramienta | Tema |
+|---|---|
+| Django Admin y Swagger UI | El elegido, sin selector propio |
+| ReDoc | Siempre claro: no trae un tema oscuro y sus colores van en estilos que genera él mismo |
 
 ### Pautas
 
@@ -95,12 +112,10 @@ Teclado completo, foco visible, errores asociados a su campo, contraste AA, resp
 
 ### Evolución visual
 
-Hecho el bloque 22, la firma y las piezas. Lo que falta, con sus criterios en el [roadmap](13-roadmap.md#e9-evolución-visual):
+Hechos la firma, las piezas, el tema y todas las pantallas. Lo que falta, con sus criterios en el [roadmap](13-roadmap.md#e9-evolución-visual):
 
 | Tema | Falta | Tarea |
 |---|---|---|
-| Tema claro y oscuro | Hoy son tres botones al pie, con cookie de un año ([theme.py](../core/theme.py)). Django Admin tiene su propio selector, y Swagger UI y ReDoc no siguen el tema | T9-03 |
-| Pantallas | Pasar a las piezas las que aún usan clases `k-*`. No se usan los iconos, el diálogo ni la navegación lateral de KDS | T9-04, T9-05 |
 | Verificación | Firefox, WebKit, zoom al 400 %, contraste forzado y lector de pantalla. Las capturas se comparan solo en un entorno fijo de la CI | T9-06 |
 | Icono de pestaña | El original vectorial | P-04 |
 

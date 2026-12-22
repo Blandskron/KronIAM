@@ -1,12 +1,2 @@
-{% extends "console/base.html" %}
-{% block title %}Enlace de acceso{% endblock %}
-{% block content %}
-<div class="app-narrow app-stack">
-  <h1>Enlace de acceso</h1>
-  <p>Envíalo solo a <strong>{{ person.email }}</strong>, por un canal de confianza: quien lo abra podrá fijar su contraseña.</p>
-  <code class="app-code app-wrap" id="link">{{ link }}</code>
-  <p class="k-alert" data-status="warning">Cópialo ahora: no se puede volver a mostrar. Sirve una vez, caduca el {{ expires_at|date:"j/n/Y" }} a las {{ expires_at|date:"H:i" }} UTC e invalida cualquier otro.</p>
-  {% if not has_base %}<p>Añádelo a la dirección con la que abres KronIAM.</p>{% endif %}
-  <p><a href="{% url 'organization' organization.pk %}">Volver a {{ organization.name }}</a></p>
-</div>
-{% endblock %}
+{% extends "console/access_link.html" %}
+{% block after %}<a href="{% url 'organization' organization.pk %}">Volver a {{ organization.name }}</a>{% endblock %}
