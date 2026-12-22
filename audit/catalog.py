@@ -36,6 +36,7 @@ ACTIONS = {
     "application.permission_revoked": "Permiso retirado a una aplicación en una organización",
     "backup.created": "Copia creada",
     "backup.restored": "Copia restaurada",
+    "database.moved": "Instalación pasada a PostgreSQL",
     "capability.activated": "Capacidad activada",
     "capability.added": "Capacidad añadida",
     "capability.changed": "Configuración de una capacidad cambiada",

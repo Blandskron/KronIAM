@@ -1,0 +1,11 @@
+{% extends "account_portal/base.html" %}
+{% block title %}Borrar tu cuenta{% endblock %}
+{% block content %}
+{% ui "header" title="Borrar tu cuenta" %}{% endui %}
+{% if error %}{% ui "alert" tone="error" %}<p>{{ error }}</p>{% endui %}{% endif %}
+{% url 'account-data' as cancel %}
+{% ui "confirm" label="Borrar mi cuenta" name="confirmed" value="1" cancel=cancel %}
+  <p>Se borran tu correo, tu nombre, tus cuentas vinculadas, tus passkeys y tus roles. Se cierran tus sesiones y se retiran los permisos que diste a aplicaciones. <strong>No se puede deshacer.</strong></p>
+  <p>Queda un identificador sin tu nombre ni tu correo, con el registro de actividad, hasta que venza su plazo. Lo que guarde cada aplicación se pide en ella.</p>
+{% endui %}
+{% endblock %}

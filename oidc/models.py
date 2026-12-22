@@ -10,10 +10,21 @@ from applications.models import Client
 from organizations.models import Organization, OrganizationManager
 
 
+class Digest(str):
+    """Un resumen leído de la base. Lo que llega de fuera es ``str`` y nunca se toma por uno."""
+
+    __slots__ = ()
+
+
 class DigestField(models.CharField):
     """Guarda y busca por el SHA-256 de lo que recibe. Basta: el código es aleatorio."""
 
+    def from_db_value(self, value: str | None, *args: Any) -> Digest | None:
+        return None if value is None else Digest(value)
+
     def get_prep_value(self, value: Any) -> Any:
+        if isinstance(value, Digest):
+            return str(value)
         value = super().get_prep_value(value)
         return value and hashlib.sha256(value.encode()).hexdigest()
 
@@ -21,8 +32,7 @@ class DigestField(models.CharField):
 class AuthorizationCode(AbstractGrant):  # type: ignore[misc]
     """El «Grant» de DOT, que guardaría el código tal cual.
 
-    Se crea y después solo se actualiza con ``update``: guardarlo calcularía el resumen del
-    resumen. Al canjearlo se marca, y la limpieza lo borra cuando caduca.
+    Al canjearlo se marca, y la limpieza lo borra cuando caduca.
     """
 
     objects: ClassVar[models.Manager[Self]] = models.Manager()

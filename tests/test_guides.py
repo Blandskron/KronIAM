@@ -173,3 +173,34 @@ def test_milestone_following_the_guides(
         assert response.status == 404
     log_in()
     page.close()
+
+
+def test_moving_to_postgresql_and_back(lab: Lab, chrome: Browser, tmp_path: Path) -> None:
+    reader = Reader(lab, tmp_path)
+    reader.follow("instalar.md", "1. Arranca KronIAM")
+    wait_healthy(reader.prefix)
+    docker("exec", "-i", reader.prefix, "sh", "-c", "cat > /tmp/p", stdin=PASSWORD)
+    owner = ("create-owner", "--email", EMAIL, "--password-file", "/tmp/p")
+    docker("exec", reader.prefix, "kroniam", *owner)
+    page = chrome.new_page()
+    page.goto(f"{ORIGIN}/login/")
+    page.get_by_label("Correo").fill(EMAIL)
+    page.get_by_label("Contraseña").fill(PASSWORD)
+    page.keyboard.press("Enter")
+    expect(page.get_by_role("heading", level=1)).to_have_text("Hola")
+
+    def uses(engine: str) -> None:
+        """Con la misma sesión: nadie vuelve a entrar."""
+        wait_healthy(reader.prefix)
+        page.goto(f"{ORIGIN}/console/system/")
+        expect(page.get_by_role("row", name="Base de datos")).to_contain_text(engine)
+
+    uses("SQLite")
+    reader.write_files("instalar.md", "Con PostgreSQL", key=lab.prefix.replace("-", ""))
+    reader.follow("postgresql.md", "1. Prepara la base")
+    assert "Copiadas y comprobadas" in reader.follow("postgresql.md", "2. Pasa los datos")
+    reader.follow("postgresql.md", "3. Arranca con PostgreSQL")
+    uses("PostgreSQL")
+    reader.follow("postgresql.md", "Volver atrás")
+    uses("SQLite")
+    page.close()

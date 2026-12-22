@@ -38,7 +38,7 @@ Cada módulo es una carpeta en la raíz del repositorio. `config/` los compone: 
 | `accounts` | Usuario, correo, sesiones y segundo factor | core, audit, capabilities |
 | `organizations` | Organización y membresía; invitación en E5 | core, accounts, audit |
 | `authorization` | Permisos, roles, asignaciones, decisión | core, accounts, organizations, audit |
-| `installation` | Estado de instalación, código de arranque, recuperación | todos los anteriores |
+| `installation` | Estado de instalación, código de arranque, recuperación, copia y paso a PostgreSQL | todos los anteriores |
 | `email_access` | Recuperar, verificar, registrarse y entrar con lo que llega al correo. Sus tablas están en `accounts` | core, audit, capabilities, accounts, organizations, installation |
 | `social_access` | Entrar, vincular y desvincular con Google, Microsoft, GitHub y OpenID Connect. Sus tablas son las de allauth | core, audit, capabilities, accounts, authorization, installation, email_access |
 | `passkeys` | Crear, usar y retirar passkeys. Se guardan en la tabla de allauth | core, audit, capabilities, accounts, authorization, installation, email_access |

@@ -5,6 +5,7 @@ dependencias de cada ejemplo. KronIAM atiende en ``localhost`` y, para los servi
 contenedor, en la dirección interna ``http://kroniam:8000``.
 """
 
+import contextlib
 import json
 import os
 import re
@@ -224,7 +225,9 @@ def leave(page: Page, back_to: str) -> None:
     try:
         page.wait_for_url(f"{back_to}/**", timeout=5000)
     except PlaywrightTimeout:
-        page.get_by_role("link", name="Continuar").click()
+        with contextlib.suppress(PlaywrightTimeout):
+            # Pudo seguir sola justo entonces.
+            page.get_by_role("link", name="Continuar").click(timeout=2000)
         page.wait_for_url(f"{back_to}/**")
 
 

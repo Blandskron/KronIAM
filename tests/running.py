@@ -17,9 +17,13 @@ from pathlib import Path
 MANAGE = str(Path(__file__).parent.parent / "manage.py")
 SERVE = """
 import sys
-from wsgiref.simple_server import make_server
+from socketserver import ThreadingMixIn
+from wsgiref.simple_server import WSGIServer, make_server
 from config.wsgi import application
-make_server("127.0.0.1", int(sys.argv[1]), application).serve_forever()
+# Con hilos: un navegador abre conexiones por adelantado, y una sin usar bloquearía las demás.
+class Server(ThreadingMixIn, WSGIServer):
+    daemon_threads = True
+make_server("127.0.0.1", int(sys.argv[1]), application, Server).serve_forever()
 """
 
 

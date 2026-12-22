@@ -88,6 +88,12 @@ def withdraw_tokens(user: User) -> None:
     AuthorizationCode.objects.filter(user=user, used_at=None).delete()
 
 
+def forget(user: User) -> None:
+    """La baja es definitiva: tampoco queda a qué aplicaciones dio permiso."""
+    Consent.objects.filter(user=user).delete()
+    IDToken.objects.filter(user=user).delete()
+
+
 def _withdraw(refresh: Any) -> None:
     """Revoca sin borrar: si alguien presenta una, se reconoce y se revoca su familia."""
     now = timezone.now()

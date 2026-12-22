@@ -106,7 +106,7 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 
 - **Porque** elimina el segundo contenedor en la primera prueba.
 - **Coste:** toda la suite corre en ambos motores; ninguna regla de seguridad depende de funciones de PostgreSQL.
-- **Límites:** una escritura a la vez y volumen local, no sistemas de archivos de red. El paso de SQLite a PostgreSQL llega con T4-09; hasta entonces la documentación dirá que **no hay camino soportado**.
+- **Límites:** una escritura a la vez y volumen local, no sistemas de archivos de red. Se puede [pasar de SQLite a PostgreSQL](guias/postgresql.md), con el servidor parado; al revés no.
 
 ## ADR-10
 

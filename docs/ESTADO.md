@@ -4,11 +4,11 @@
 
 ## Dónde estamos
 
-- **Producto:** proveedor OpenID Connect autohospedable, con consola, cuenta personal, organizaciones, grupos, auditoría y API de solo lectura. E1, E2, E3 y la primera parte de E5 están hechas, salvo la prueba con personas (T1-16).
+- **Producto:** proveedor OpenID Connect autohospedable, con consola, cuenta personal, organizaciones, grupos, auditoría y API de solo lectura. E1 a E4, E9 y la primera parte de E5 están hechas, salvo lo que necesita a otras personas: T1-16 y T9-06.
 - **Versión:** `0.6.0.dev1`. Las publicadas están en [imagen](09-imagen-y-operacion.md#versiones-publicadas).
-- **Sin publicar:** los paquetes C y D: segundo factor, passkeys, proveedores externos, prevención de bloqueo e importación.
-- **Siguiente:** el **paquete E**, paso a PostgreSQL, datos propios, verificación visual y cierre ([roadmap](13-roadmap.md#paquetes-hasta-la-versión-10)).
-- **Del propietario:** T1-16, que necesita a 3 personas, y las decisiones P-02 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). Comprobar los proveedores reales necesita una aplicación del propietario en Google, Microsoft y GitHub.
+- **Sin publicar:** los paquetes C, D y E: segundo factor, passkeys, proveedores externos, prevención de bloqueo, importación, paso a PostgreSQL y datos propios.
+- **Siguiente:** [lo que falta para la 1.0](13-roadmap.md#paquetes-hasta-la-versión-10), que no es código. Después, las invitaciones y las políticas de E5.
+- **Del propietario:** T1-16, que necesita a 3 personas; T9-06, a una con lector de pantalla; activar los avisos privados de vulnerabilidades en GitHub; y las decisiones P-02 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). Comprobar los proveedores reales necesita una aplicación del propietario en Google, Microsoft y GitHub.
 
 ## Cómo retomar
 
@@ -22,7 +22,7 @@
 
 ## Hecho
 
-La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, Django 6; construye y prueba la imagen en `amd64` y `arm64`. En Windows se prueba con SQLite y PostgreSQL 18.
+La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, Django 6; repite los recorridos en Firefox y WebKit y compara las capturas; construye y prueba la imagen en `amd64` y `arm64`. En Windows se prueba con SQLite y PostgreSQL 18.
 
 | Área | Qué funciona | Prueba |
 |---|---|---|
@@ -44,13 +44,15 @@ La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, 
 | Peticiones salientes | Descubrimiento solo por HTTPS y a direcciones públicas, también si cambia el DNS; las privadas, por nombre desde el despliegue | [test_outbound.py](../tests/test_outbound.py) |
 | Passkeys | Crear, entrar y retirar, con verificación de la persona y contador; valen por dos factores; aviso si la URL no lo permite. Recorrido en Chrome y Edge con su dispositivo virtual | [test_passkeys.py](../tests/test_passkeys.py), [test_browser.py](../tests/test_browser.py) |
 | Importación | `import-users`: ensayo, todo o nada, repetible, conflictos juntos y correspondencia de identificadores | [test_importing.py](../tests/test_importing.py) |
+| Paso a PostgreSQL y actualización | `database from-sqlite` compara cada fila y no toca el original; desde `0.3.0.dev1` siguen la sesión, el `sub`, los secretos, los permisos y las claves | [test_moving.py](../tests/test_moving.py), [test_upgrade.py](../tests/test_upgrade.py) |
+| Datos propios | Descargarlos en JSON y borrar la cuenta, sin ver nada de otra persona; la auditoría queda con un identificador; el último propietario no puede | [test_personal_data.py](../tests/test_personal_data.py) |
 | Imagen y producción | Sin privilegios y de solo lectura; SBOM y vulnerabilidades; Compose con PostgreSQL y TLS; publicación de lo que probó la CI | [test_image.py](../tests/test_image.py), [test_production.py](../tests/test_production.py), [test_publish.py](../tests/test_publish.py) |
-| Interfaz | Recorridos en Chrome solo con teclado y sin errores de axe; firma de marca, todas las pantallas con las piezas, un solo tema también en Django Admin y Swagger UI, navegación según permisos y confirmación de lo irreversible; copia de KDS repetible | [test_browser.py](../tests/test_browser.py), [test_console.py](../tests/test_console.py), [test_pieces.py](../tests/test_pieces.py), [test_update_kds.py](../tests/test_update_kds.py) |
+| Interfaz | Recorridos en Chrome, Firefox y WebKit solo con teclado y sin errores de axe; 31 pantallas contra su captura, y todas las de dentro al 400 %, con contraste forzado y sin movimiento; firma de marca, todas las pantallas con las piezas, un solo tema también en Django Admin y Swagger UI, navegación según permisos y confirmación de lo irreversible; copia de KDS repetible | [test_browser.py](../tests/test_browser.py), [test_screens.py](../tests/test_screens.py), [test_console.py](../tests/test_console.py), [test_pieces.py](../tests/test_pieces.py), [test_update_kds.py](../tests/test_update_kds.py) |
 
 ## No verificado
 
 - M4: que otra persona instale con la guía, y cuánto tarda. M5, con una persona que siga la guía de integración; el recorrido automático tarda entre 11 y 15 s.
-- La interfaz con un lector de pantalla y en Firefox o Safari (T9-06).
+- La interfaz con un lector de pantalla (T9-06) y en el Safari de Apple: el WebKit de Playwright no es el mismo.
 - La latencia de la introspección de extremo a extremo, con red y TLS.
 - La salida pedida con `POST`: hoy solo se admite `GET`. El plan básico de conformidad no la prueba.
 - Google, Microsoft y GitHub reales: las pruebas los simulan.

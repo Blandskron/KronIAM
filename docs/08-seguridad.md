@@ -100,7 +100,7 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 
 **Registro abierto.** Hasta abrir el enlace no existe la cuenta, y nadie puede dejarle una contraseña puesta a un correo ajeno. La cuenta nace sin roles, en la organización inicial: puede entrar en todas las aplicaciones que esa organización usa. KronIAM solo les comunica que no tiene roles; limitar lo que hace es cosa de cada aplicación.
 
-**Auditoría.** Solo inserción desde la aplicación, y la única salida es vencer su plazo; no protege frente al administrador de la base ni frente a SQL directo. Conservación por defecto de 365 días, configurable con un mínimo de 30, que aplica `kroniam maintenance run`. La leen el propietario y el auditor, también por la API. Al dar de baja a un usuario se borran su correo, nombre y contraseña, y se conservan los hechos con su identificador. Nunca contiene contraseñas, tokens, códigos ni secretos.
+**Auditoría.** Solo inserción desde la aplicación, y la única salida es vencer su plazo; no protege frente al administrador de la base ni frente a SQL directo. Conservación por defecto de 365 días, configurable con un mínimo de 30, que aplica `kroniam maintenance run`. La leen el propietario y el auditor, también por la API. Al dar de baja a una persona, o si borra su cuenta, desaparecen su correo, su nombre y sus formas de entrar, se revocan sus sesiones, tokens y permisos a aplicaciones, y **los hechos se conservan con su identificador hasta que vence el plazo** (`KRONIAM_AUDIT_RETENTION_DAYS`): es un seudónimo, no un dato anónimo. Quien se lleva sus datos no recibe los de nadie más ([test_personal_data.py](../tests/test_personal_data.py)). Nunca contiene contraseñas, tokens, códigos ni secretos.
 
 ## Vinculación de cuentas externas
 
@@ -138,4 +138,4 @@ Permitir vinculación automática con un proveedor concreto es una decisión exp
 
 ## Antes de publicar una versión
 
-Modelo de amenazas revisado, pruebas de aislamiento verdes, análisis de dependencias sin hallazgos críticos sin tratar y `SECURITY.md` con canal privado. Conviene una revisión externa antes de 1.0; hasta tenerla se dirá que **no la ha habido**.
+Modelo de amenazas revisado, pruebas de aislamiento verdes, análisis de dependencias sin hallazgos críticos sin tratar y [SECURITY.md](../SECURITY.md) con canal privado. Conviene una revisión externa antes de 1.0; hasta tenerla se dice que **no la ha habido**.

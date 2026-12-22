@@ -1,6 +1,6 @@
 # 12. Interfaces, identidad visual y documentación
 
-Estado: funcionan la consola (Inicio, Aplicaciones, Personas, Organizaciones, Auditoría, Capacidades y Sistema), la cuenta personal, Django Admin, la API y la base visual. La verificación que falta de la [evolución visual](#evolución-visual) llega con el paquete E.
+Estado: funcionan la consola (Inicio, Aplicaciones, Personas, Organizaciones, Auditoría, Capacidades y Sistema), la cuenta personal, Django Admin, la API y la base visual. De la [evolución visual](#evolución-visual) falta la revisión con lector de pantalla.
 
 ## Tres superficies
 
@@ -108,15 +108,24 @@ Sistema, claro u oscuro, en el pie de cada pantalla. Son botones de un formulari
 
 ### Accesibilidad
 
-Teclado completo, foco visible, errores asociados a su campo, contraste AA, respeto a movimiento reducido, claro y oscuro según el sistema con selección manual. [test_browser.py](../tests/test_browser.py) recorre la instalación, la consola, las personas y la recuperación en Chrome solo con teclado, pasa axe en ambos temas y comprueba 320 y 1280 px. No se declara conformidad WCAG: las pruebas no la certifican.
+Teclado completo, foco visible, errores asociados a su campo, contraste AA, respeto a movimiento reducido, claro y oscuro según el sistema con selección manual. [test_browser.py](../tests/test_browser.py) recorre la instalación, la consola, las personas y la recuperación solo con teclado, pasa axe en ambos temas y comprueba 320 y 1280 px, en Chrome, Firefox y WebKit. [test_screens.py](../tests/test_screens.py) comprueba en cada pantalla el zoom al 400 %, el contraste forzado y el movimiento reducido. No se declara conformidad WCAG: las pruebas no la certifican.
+
+### Capturas de referencia
+
+[tests/screens](../tests/screens) guarda cada pantalla en ambos temas, en móvil (375 px) y escritorio (1280 px). La CI las compara y falla si algo cambia. Una pantalla enlazada que no esté en la lista también la rompe. Las hace siempre el Chromium de la imagen de Playwright, para que el sistema no influya; hace falta Docker:
+
+```bash
+KRONIAM_TEST_SCREENS=1 uv run pytest tests/test_screens.py       # comparar
+KRONIAM_TEST_SCREENS=accept uv run pytest tests/test_screens.py  # aceptar lo nuevo y revisar el diff
+```
 
 ### Evolución visual
 
-Hechos la firma, las piezas, el tema y todas las pantallas. Lo que falta, con sus criterios en el [roadmap](13-roadmap.md#e9-evolución-visual):
+Hechos la firma, las piezas, el tema, todas las pantallas y su verificación automática. Lo que falta, con sus criterios en el [roadmap](13-roadmap.md#e9-evolución-visual):
 
 | Tema | Falta | Tarea |
 |---|---|---|
-| Verificación | Firefox, WebKit, zoom al 400 %, contraste forzado y lector de pantalla. Las capturas se comparan solo en un entorno fijo de la CI | T9-06 |
+| Verificación | Una persona con un lector de pantalla | T9-06 |
 | Icono de pestaña | El original vectorial | P-04 |
 
 **Fuera de alcance:** marca por organización o aplicación, porque mostrar logotipos ajenos en el acceso facilita la suplantación; guardar el tema en la cuenta, que se recuerda por navegador; rediseñar Django Admin, Swagger UI o ReDoc, que solo seguirán el tema y mostrarán el nombre.

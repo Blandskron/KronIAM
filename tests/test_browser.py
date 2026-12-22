@@ -1,8 +1,13 @@
 """Recorrido completo en Chrome, contra un servidor real y solo con teclado."""
 
+import http.client
 import os
 import re
+import threading
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
@@ -23,13 +28,25 @@ WCAG = {"runOnly": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "bes
 pytestmark = pytest.mark.skipif(TEST_DB != "sqlite", reason="independiente del motor")
 
 
+# Lo que añade el motor y no la página: WebKit informa de una cabecera opcional, y Firefox, de
+# una fuente que dejó a medias al pasar a otra página (NS_BINDING_ABORTED).
+NOISE = re.compile(r"not cross-origin isolated|downloadable font: download failed.*2152398850")
+# En WebKit, cada captura de Playwright inyecta un estilo que la CSP bloquea. Uno de la página lo
+# descubren Chrome y Firefox, que hacen los mismos recorridos.
+if os.environ.get("KRONIAM_TEST_ENGINE") == "webkit":
+    NOISE = re.compile(f"{NOISE.pattern}|Refused to apply a stylesheet")
+
+
 def watch(page: Page, origin: str) -> list[str]:
     """Reúne errores de consola, infracciones de CSP y peticiones a otros sitios."""
     problems: list[str] = []
-    page.on(
-        "console", lambda m: problems.append(m.text) if m.type in {"error", "warning"} else None
-    )
-    page.on("pageerror", lambda error: problems.append(str(error)))
+
+    def note(text: str) -> None:
+        if not NOISE.search(text):
+            problems.append(text)
+
+    page.on("console", lambda m: note(m.text) if m.type in {"error", "warning"} else None)
+    page.on("pageerror", lambda error: note(str(error)))
     page.on(
         "request",
         lambda r: None if r.url.startswith((origin, "data:")) else problems.append(r.url),
@@ -50,7 +67,8 @@ def assert_accessible(page: Page, shots: Path) -> None:
             )
             assert overflow <= 0, f"{page.url} se desborda a {width} px: {wide(page)}"
             name = re.sub(r"\W+", "-", page.title())
-            page.screenshot(path=shots / f"{name}-{theme}-{width}.png", full_page=True)
+            shot = shots / f"{name}-{theme}-{width}.png"
+            page.screenshot(path=shot, full_page=True)
 
 
 def wide(page: Page) -> object:
@@ -68,9 +86,26 @@ def focused(page: Page) -> str:
     )
 
 
+# Firefox pone el foco automático un poco después de cargar: antes, el tabulador se cruzaría.
+SETTLED = """
+new Promise((done) => {
+  const until = Date.now() + 3000;
+  const look = () => {
+    const ready = document.readyState === "complete" &&
+      (!document.querySelector("[autofocus]") || document.activeElement !== document.body);
+    if (ready || Date.now() > until) done(); else setTimeout(look, 20);
+  };
+  look();
+})
+"""
+
+
 def tab_to(page: Page, name: str) -> None:
-    for _ in range(30):
-        page.keyboard.press("Tab")
+    page.evaluate(SETTLED)
+    for step in range(31):
+        # Puede tener ya el foco al abrir la página.
+        if step:
+            page.keyboard.press("Tab")
         if focused(page) == name:
             outline = page.evaluate("getComputedStyle(document.activeElement).outlineStyle")
             assert outline != "none" or name == "confirm_url", f"{name} sin foco visible"
@@ -350,6 +385,35 @@ def test_audit_and_api_documentation(chrome: Browser, tmp_path: Path) -> None:
         page.close()
 
 
+@contextmanager
+def application() -> Iterator[tuple[str, list[dict[str, str]]]]:
+    """Una aplicación en otro origen: su dirección de vuelta y lo que le llega."""
+    arrived: list[dict[str, str]] = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            parts = urlsplit(self.path)
+            if parts.path == "/callback":
+                query = parse_qs(parts.query)
+                arrived.append({name: values[0] for name, values in query.items()})
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.end_headers()
+            self.wfile.write(b"<!DOCTYPE html><title>Notas</title>")
+
+        def log_message(self, *args: object) -> None:
+            pass
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as found:
+        thread = threading.Thread(target=found.serve_forever)
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{found.server_address[1]}/callback", arrived
+        finally:
+            found.shutdown()
+            thread.join()
+
+
 def test_entering_an_application(chrome: Browser, tmp_path: Path) -> None:
     data = {"KRONIAM_DATA_DIR": str(tmp_path)}
     assert migrate(**data).returncode == 0
@@ -360,10 +424,8 @@ def test_entering_an_application(chrome: Browser, tmp_path: Path) -> None:
     )
     assert created.returncode == 0, created.stderr
 
-    with server(tmp_path / "log", **data) as port:
+    with server(tmp_path / "log", **data) as port, application() as (callback, arrived):
         origin = f"http://127.0.0.1:{port}"
-        # Otro origen, donde no hay nadie: basta con ver que Chrome intenta llegar.
-        callback = f"http://127.0.0.1:{free_port()}/callback"
         code = REGISTER.format(origin=origin, callback=callback)
         registered = kroniam("shell", "--command", code, **data)
         assert registered.returncode == 0, registered.stderr
@@ -381,14 +443,6 @@ def test_entering_an_application(chrome: Browser, tmp_path: Path) -> None:
         )
         page = chrome.new_page(reduced_motion="reduce")
         problems = watch(page, origin)
-        arrived: list[dict[str, str]] = []
-
-        def application(route: Route) -> None:
-            query = parse_qs(urlsplit(route.request.url).query)
-            arrived.append({name: values[0] for name, values in query.items()})
-            route.fulfill(body="<title>Notas</title>", content_type="text/html")
-
-        page.route(callback + "**", application)
 
         # Contraseña, permiso y vuelta, sin que la CSP corte el camino.
         page.goto(address)
@@ -439,7 +493,7 @@ def test_entering_an_application(chrome: Browser, tmp_path: Path) -> None:
         expect(page.get_by_text("Permiso retirado")).to_be_visible()
         expect(page.get_by_role("heading", name="Aplicaciones con permiso")).to_have_count(0)
 
-        assert [problem for problem in problems if not problem.startswith(callback)] == []
+        assert [problem for problem in problems if not problem.startswith(callback[:-9])] == []
         page.close()
 
 
@@ -745,6 +799,18 @@ def test_joining_and_entering_by_email_with_the_keyboard(chrome: Browser, tmp_pa
     assert not problems, problems
 
 
+def destination(page: Page, url: str) -> str:
+    """A dónde redirige esa dirección, con la sesión del navegador y sin seguirla."""
+    parts = urlsplit(url)
+    cookies = "; ".join(f"{c['name']}={c['value']}" for c in page.context.cookies())
+    connection = http.client.HTTPConnection("127.0.0.1", parts.port or 80, timeout=20)
+    try:
+        connection.request("GET", parts.path, headers={"Host": parts.netloc, "Cookie": cookies})
+        return connection.getresponse().getheader("Location") or ""
+    finally:
+        connection.close()
+
+
 def test_second_factor_and_google_with_the_keyboard(chrome: Browser, tmp_path: Path) -> None:
     """Activarlo, entrar con él, exigirlo a todos y salir hacia Google, que aquí es simulado."""
     port = free_port()
@@ -795,7 +861,7 @@ def test_second_factor_and_google_with_the_keyboard(chrome: Browser, tmp_path: P
         page.goto(f"{origin}/console/capabilities/google/")
         tab_to(page, "Añadir")
         page.keyboard.press("Enter")
-        page.wait_for_url("**/google/configure/")
+        expect(title).to_have_text("Configurar Google")
         expect(page.get_by_text(f"{origin}/login/with/google/callback/")).to_be_visible()
         assert_accessible(page, tmp_path)
         fill(page, client_id="1-a.apps.googleusercontent.com", client_secret="GOCSPX-prueba")  # noqa: S106
@@ -804,11 +870,19 @@ def test_second_factor_and_google_with_the_keyboard(chrome: Browser, tmp_path: P
         assert_accessible(page, tmp_path)
         assert not problems, problems
 
-        # Sin salir a la red: 204 deja la página en la que lleva a Google.
-        page.route("**/leave/*/", lambda route: route.fulfill(status=204))
+        # Sin salir a la red: donde iría Google hay una página vacía.
+        left: list[Route] = []
+        page.route("**/leave/*/", left.append)
         tab_to(page, "Probar")
         page.keyboard.press("Enter")
-        address = page.get_by_role("link", name="Continuar").get_attribute("href") or ""
+        for _ in range(200):
+            if left:
+                break
+            page.wait_for_timeout(50)
+        assert left, page.inner_text("main")
+        address = destination(page, left[0].request.url)
+        left[0].fulfill(body="<!DOCTYPE html><title>Google</title>", content_type="text/html")
+        expect(page).to_have_title("Google")
         assert address.startswith("https://accounts.google.com/o/oauth2/v2/auth?")
         # Vuelve como si la persona cancelara allí.
         back = {"state": parse_qs(urlsplit(address).query)["state"][0], "error": "access_denied"}

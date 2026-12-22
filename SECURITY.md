@@ -1,0 +1,21 @@
+# Seguridad
+
+## Avisar de un fallo
+
+**No abras una incidencia pública.** Usa el formulario privado de GitHub: [avisar de una vulnerabilidad](https://github.com/Blandskron/KronIAM/security/advisories/new).
+
+Cuenta qué versión usas, cómo reproducirlo y qué permitiría hacer. No incluyas datos de personas reales, claves ni contraseñas.
+
+KronIAM lo mantiene una sola persona: no hay un plazo de respuesta garantizado. Se publicará un aviso cuando haya corrección, y se citará a quien lo encontró si lo desea.
+
+## Versiones con soporte
+
+| Versión | Correcciones de seguridad |
+|---|---|
+| La última publicada | Sí |
+| Las anteriores | No: hay que actualizar |
+| Las `.devN` | Solo la última. Son para integrar, no para producción |
+
+## Revisión externa
+
+**Ninguna persona ajena al proyecto ha revisado su seguridad.** Lo que hay son pruebas propias y la suite de conformidad de OpenID Connect, con [sus resultados y sus fallos](docs/conformidad/README.md). Las amenazas consideradas y los límites conocidos están en [seguridad](docs/08-seguridad.md).

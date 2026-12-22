@@ -1,7 +1,9 @@
+import os
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
 
+import engines
 import pytest
 from containers import Lab
 from django.http import HttpResponseBase
@@ -70,7 +72,13 @@ def playwright() -> Iterator[Playwright]:
 
 @pytest.fixture(scope="module")
 def chrome(playwright: Playwright) -> Iterator[Browser]:
-    # El Chrome instalado: no descarga otro.
+    """El Chrome instalado, o con ``KRONIAM_TEST_ENGINE`` otro motor, en contenedor."""
+    if engine := os.environ.get("KRONIAM_TEST_ENGINE"):
+        with engines.running() as address:
+            browser = engines.connect(playwright, engine, address)
+            yield browser
+            browser.close()
+        return
     browser = playwright.chromium.launch(channel="chrome")
     yield browser
     browser.close()

@@ -87,4 +87,7 @@
   {% endfor %}
 {% endui %}
 {% endif %}
+{% ui "card" title="Tus datos" id="my-data-title" %}
+  <p><a href="{% url 'account-data' %}">Descargar mis datos o borrar mi cuenta</a></p>
+{% endui %}
 {% endblock %}

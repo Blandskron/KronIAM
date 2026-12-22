@@ -1,0 +1,14 @@
+{% extends "account_portal/base.html" %}
+{% block title %}Tus datos{% endblock %}
+{% block content %}
+{% ui "header" title="Tus datos" %}{% endui %}
+{% ui "card" title="Llevártelos" id="export-title" %}
+  <p>Un archivo JSON con lo que KronIAM guarda de ti: cuenta, organizaciones, roles, permisos dados a aplicaciones, cuentas vinculadas, sesiones y actividad. No incluye contraseñas ni claves, ni lo que guarde cada aplicación.</p>
+  {% url 'account-data-download' as download %}
+  {% ui "post" action=download %}{% ui "button" label="Descargar mis datos" variant="secondary" %}{% endui %}
+{% endui %}
+{% ui "card" title="Borrar tu cuenta" id="delete-title" %}
+  <p>Se borran tus datos personales y dejas de poder entrar en KronIAM y en sus aplicaciones. No se puede deshacer.</p>
+  <p><a href="{% url 'account-delete' %}">Borrar mi cuenta</a></p>
+{% endui %}
+{% endblock %}

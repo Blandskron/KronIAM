@@ -17,10 +17,12 @@ class OidcConfig(AppConfig):
 
 def _withdraw_tokens(sender: Any, instance: Any, **kwargs: Any) -> None:
     """Suspender o dar de baja revoca lo emitido, en la misma transacción."""
-    from oidc.services import withdraw_tokens
+    from oidc.services import forget, withdraw_tokens
 
     if instance.status != instance.Status.ACTIVE and not kwargs.get("created"):
         withdraw_tokens(instance)
+    if instance.status == instance.Status.DELETED:
+        forget(instance)
 
 
 def _reset_access(sender: Any, user: Any, **kwargs: Any) -> None:

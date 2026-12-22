@@ -18,5 +18,9 @@ class KronForm(forms.Form):
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
-            check = isinstance(field.widget, forms.CheckboxInput)
-            field.widget.attrs["class"] = "k-check" if check else "k-input"
+            name = "k-input"
+            if isinstance(field.widget, forms.CheckboxInput):
+                name = "k-check"
+            elif isinstance(field.widget, forms.RadioSelect):
+                name = "app-choices"
+            field.widget.attrs["class"] = name

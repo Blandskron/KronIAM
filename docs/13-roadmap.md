@@ -25,27 +25,29 @@ flowchart LR
 | E2 | Gestionar personas y roles que se aplican en el servidor | 0.2 | hecho |
 | E3 | Usar KronIAM como inicio de sesión de otra aplicación | 0.3 | hecho |
 | E5, primera parte | Separar organizaciones, delegar su administración y consultar sus miembros | 0.4 | hecho |
-| E4 | Activar correo, Google y MFA desde la consola | 0.5 → 1.0 | 10 pendientes de 71 |
+| E4 | Activar correo, Google y MFA desde la consola | 0.5 → 1.0 | hecho |
 | E5, segunda parte | Invitar y fijar políticas por organización | 1.1 | 10 |
 | E6 | Dar identidad a servicios y agentes, y proteger un servidor MCP | 1.2 | 43 |
 | E7 | Delegar en un agente con aprobación humana | 1.3 | 34 |
 | E8 | Operar con réplicas, SSO empresarial y SCIM | 1.4+ | 74 |
-| E9, transversal | Ver un solo producto, con su identidad, en todas las pantallas | 0.4 → 1.0 | 7 pendientes de 30 |
+| E9, transversal | Ver un solo producto, con su identidad, en todas las pantallas | 0.4 → 1.0 | 1 pendiente de 30 |
 
-E9 no va al final: se reparte entre las demás y termina en el [paquete E](#paquetes-hasta-la-versión-10).
+De E1 a E4 y E9 solo queda lo que necesita a otras personas: T1-16 y T9-06.
 
 **Regla de salida común:** suite verde en SQLite y PostgreSQL, sin regresiones, documentación y [estado](ESTADO.md) actualizados y recorrido demostrado con la imagen, no solo en desarrollo.
 
 ## Paquetes hasta la versión 1.0
 
-Se trabaja por paquetes desde el 2026-12-22, en el orden de la tabla. Sustituyen a los bloques 18 a 21 y 24. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit, y las suites completas se ejecutan una vez, al final del paquete.
+Se trabaja por paquetes desde el 2026-12-22. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit, y las suites completas se ejecutan una vez, al final del paquete.
 
-| Paquete | Entrega | Tareas | Puntos | Versión al cerrarlo |
-|---|---|---|---|---|
-| E | Paso a PostgreSQL, datos propios, verificación visual y cierre | T4-09, T4-10, T9-06, T9-07, T9-08 | 17 | `0.6.0`, después `1.0.0` |
-| — | Prueba con personas; la organiza el propietario y no bloquea lo demás | T1-16 | 1 | — |
+Los paquetes A a E están hechos. Queda:
 
-- El paso a PostgreSQL y las capturas van al final: así cubren todas las tablas y pantallas.
+| Qué falta para la 1.0 | Quién | Puntos |
+|---|---|---|
+| T1-16, prueba con 3 personas | El propietario la organiza | 1 |
+| T9-06, revisión con lector de pantalla | Una persona con NVDA | 1 |
+| Activar los avisos privados de vulnerabilidades en GitHub, que es a donde lleva [SECURITY.md](../SECURITY.md) | Propietario | — |
+| Autorizar la versión estable | Propietario | — |
 
 ### Versiones de la imagen
 
@@ -57,10 +59,10 @@ Se trabaja por paquetes desde el 2026-12-22, en el orden de la tabla. Sustituyen
 | `0.4.0` | 14 a 17, 22 y 23 | Lo anterior como versión estable, cuando el propietario la autorice |
 | `0.5.0.dev1`, publicada | A | Configurar, probar y activar el correo desde la consola |
 | `0.5.0.dev2`, publicada | B | Recuperar la contraseña, verificar el correo, registrarse y entrar con un código, todo por correo |
-| `0.6.0.dev1`, sin publicar | C y D | Segundo factor, también obligatorio, passkeys, entrar con Google, Microsoft, GitHub u OpenID Connect, `restore-local` e `import-users`. Sustituye a `0.5.0.dev3`, que no se publicó |
+| `0.6.0.dev1`, sin publicar | C, D y E | Segundo factor, también obligatorio, passkeys, entrar con Google, Microsoft, GitHub u OpenID Connect, `restore-local`, `import-users`, paso a PostgreSQL y datos propios. Sustituye a `0.5.0.dev3`, que no se publicó |
 | `0.5.0` | A a C | Correo, recuperación, registro opcional, Google y MFA, cuando el propietario la autorice |
-| `0.6.0` | D y E | Passkeys, otros proveedores, importación de cuentas, exportación y paso a PostgreSQL |
-| `1.0.0` | E | [Condiciones del roadmap](#e4-capacidades-progresivas-y-versión-10) |
+| `0.6.0` | D y E | Lo anterior como versión estable, cuando el propietario la autorice |
+| `1.0.0` | A a E | [Condiciones del roadmap](#e4-capacidades-progresivas-y-versión-10) |
 | `1.2.0` | E6 | Servidores MCP |
 
 - Publicar una estable exige autorización; las `dev` la tienen.
@@ -86,15 +88,9 @@ E1 está hecha salvo T1-16. E2, E3 y la primera parte de E5 también lo están; 
 - **Objetivo observable:** desde la consola se activa Google en pasos guiados, con prueba previa; un error de configuración no deja fuera al administrador.
 - **Excluye:** SAML, SCIM, SMS, Facebook, enlaces mágicos.
 - **Depende de:** E3.
-- **Ya hecho:** la prueba de allauth ([ADR-06](06-decisiones.md#adr-06)), el [centro de configuración](04-capacidades-y-configuracion.md#centro-de-configuración) y el correo SMTP con prueba, y lo que depende de él: recuperación, verificación, código y registro abierto ([guía](guias/correo.md)); el segundo factor, las passkeys, los proveedores externos y la prevención de bloqueo ([guía](guias/acceso.md)); la importación ([guía](guias/importar.md)).
+- **Ya hecho:** la prueba de allauth ([ADR-06](06-decisiones.md#adr-06)), el [centro de configuración](04-capacidades-y-configuracion.md#centro-de-configuración) y el correo SMTP con prueba, y lo que depende de él: recuperación, verificación, código y registro abierto ([guía](guias/correo.md)); el segundo factor, las passkeys, los proveedores externos y la prevención de bloqueo ([guía](guias/acceso.md)); la importación ([guía](guias/importar.md)); el [paso a PostgreSQL](guias/postgresql.md); y [llevarse o borrar los datos propios](guias/personas.md#tus-datos).
 - **Riesgos:** cuentas externas de prueba necesarias (se piden al propietario); vinculación insegura (reglas fijas y pruebas).
 - **Credenciales:** cada proveedor se activa en cada instalación con las credenciales que su operador obtiene y entrega a su KronIAM ([ADR-22](06-decisiones.md#adr-22)). Ninguno viene activado ni con credenciales, tampoco de prueba; las pruebas automáticas usan proveedores simulados.
-- **Documentación:** migración a PostgreSQL.
-
-| ID | Tarea y resultado | Depende | Componentes | Criterios de aceptación | Est. |
-|---|---|---|---|---|---|
-| T4-09 | Paso de SQLite a PostgreSQL | — | operación | Mismos recuentos y `sub`; clientes siguen funcionando; vuelta atrás documentada | 5 |
-| T4-10 | Exportar y anonimizar la propia cuenta | — | account_portal | Exportación completa; auditoría seudonimizada; el último propietario no puede borrarse. Anonimizar revoca sesiones, tokens y permisos dados a aplicaciones; una cuenta no ve ni exporta datos de otra; la retención de la auditoría (`KRONIAM_AUDIT_RETENTION_DAYS`) queda documentada como límite | 5 |
 
 **Para llamar 1.0:** E1-E4, E9 y la primera parte de E5 cerradas, conformidad OIDC publicada, actualización 0.3 → 1.0 probada con datos, licencia y `SECURITY.md`, y estado de la revisión externa declarado.
 
@@ -178,6 +174,4 @@ Criterio común: ninguna prueba de recorrido, permiso o CSP se relaja, y todo fo
 
 | ID | Tarea y resultado | Depende | Componentes | Criterios de aceptación | Est. |
 |---|---|---|---|---|---|
-| T9-06 | Verificación visual y accesible | — | operación | Recorridos en Chrome, Firefox y WebKit en la CI; capturas de referencia de cada pantalla en ambos temas y en móvil y escritorio, que fallan si cambian sin aceptarlo; zoom al 400 %, contraste forzado y movimiento reducido; revisión manual con NVDA registrada, con sus fallos. **No se declara conformidad WCAG** | 5 |
-| T9-07 | `SECURITY.md` | — | operación | Canal privado para avisar de un fallo, versiones con soporte y estado de la revisión externa | 1 |
-| T9-08 | Actualización de 0.3 a 1.0 con datos | T4-09 | operación | Con la imagen y en ambos motores: cuentas, `sub`, clientes, consentimientos y claves siguen valiendo | 1 |
+| T9-06 | Revisión con lector de pantalla | — | operación | Una persona recorre KronIAM con NVDA y anota los fallos en el [informe](15-pruebas-y-compatibilidad.md#lector-de-pantalla); los graves se corrigen. **No se declara conformidad WCAG** | 1 |

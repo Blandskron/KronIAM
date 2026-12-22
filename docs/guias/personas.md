@@ -28,9 +28,18 @@ Cada persona cambia su nombre y su contraseña en **Tu cuenta** (`/account/`), d
 
 La consola vuelve a pedirte la contraseña tras 30 minutos sin usarla, y antes de repartir roles, crear enlaces o dar de baja si hace más de 10 minutos que la escribiste. El correo todavía no se puede cambiar.
 
+## Tus datos
+
+En **Tu cuenta → Tus datos** cada persona puede, sin pedirlo a nadie:
+
+- **Descargar mis datos:** un JSON con su cuenta, organizaciones, grupos, roles, permisos dados a aplicaciones, cuentas vinculadas, passkeys, sesiones y actividad. No lleva contraseñas ni claves, ni dice sobre quién actuó o quién le concedió algo.
+- **Borrar mi cuenta:** lo mismo que darla de baja. El último propietario no puede: nombra antes a otro.
+
+Al borrarla quedan los hechos de la auditoría, con un identificador en lugar de su nombre y su correo, hasta que [vence su plazo](auditoria.md). Si la cuenta se [importó](importar.md), queda también su identificador en el sistema de origen. Tampoco cambian las copias ya hechas ni lo que guarde cada aplicación, que se pide en ella.
+
 ## Suspender o dar de baja
 
 - **Suspender** cierra sus sesiones y le impide entrar. Es reversible y conserva sus roles.
-- **Dar de baja** borra su correo, su nombre, su contraseña y sus roles. **No se puede deshacer.** La auditoría conserva los hechos con un identificador.
+- **Dar de baja** borra su correo, su nombre, su contraseña, sus roles, sus cuentas vinculadas y los permisos que dio a aplicaciones. **No se puede deshacer.** La auditoría conserva los hechos con un identificador.
 
 Si nadie puede entrar como propietario, sigue [Recuperar el acceso](recuperar.md).

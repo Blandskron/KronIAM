@@ -55,3 +55,11 @@ header > form { min-inline-size: 0; max-inline-size: 100%; }
 .app-picker { max-inline-size: 100%; }
 .app-scroll { overflow-x: auto; max-inline-size: 100%; }
 .app-header { justify-content: space-between; flex-wrap: wrap; }
+
+/* Opciones: cada botón junto a su texto. */
+div.app-choices { display: grid; gap: 0.75rem; }
+div.app-choices label { display: flex; gap: 0.5rem; align-items: baseline; font-weight: inherit; }
+input.app-choices { flex: none; }
+/* Un estado no se parte: la tabla se desplaza antes. */
+.k-badge { white-space: nowrap; }
+.k-alert > * + * { margin-block-start: 0.75rem; }

@@ -72,4 +72,4 @@ docker run -d --name kroniam-db --network kroniam-red --env-file db.env -v kroni
 docker run -d --name kroniam --network kroniam-red --env-file app.env -p 8080:8000 -v kroniam-data:/data blandskron/kroniam:0.6.0.dev1
 ```
 
-Sigue con el paso 2. El volumen `kroniam-data` sigue siendo necesario: guarda las claves.
+Sigue con el paso 2. El volumen `kroniam-data` sigue siendo necesario: guarda las claves. Si ya usas KronIAM con SQLite, [pasa tus datos](postgresql.md).

@@ -33,7 +33,8 @@ Todo informe indica tipo, versión, motor y entorno.
 | 14 | Cliente MCP oficial sin Agnara | Integración | T6-08 |
 | 15 | Cliente A2A oficial | Integración | T7-04 |
 | 16 | OpenAPI coincide con la API real | Integración | Hecho |
-| 17 | Actualizar con datos de la versión anterior | Manual, imagen | En cada versión. `0.3.0.dev1` → `0.4.0.dev1` en SQLite, el 2026-12-21: siguen el acceso, la aplicación, las claves de firma y el issuer, y la versión antigua se niega a abrir la base. `0.4.0.dev1` → `0.4.0.dev2`, el 2026-12-22, igual, salvo que el esquema no cambia y se puede volver atrás. `0.4.0.dev2` → `0.5.0.dev1`, el 2026-12-22, en SQLite y PostgreSQL 18: siguen la cuenta, su `sub`, la contraseña y la clave de firma, y la versión anterior se niega a abrir la base. `0.5.0.dev1` → `0.5.0.dev2` y `0.5.0.dev2` → `0.6.0.dev1`, el 2026-12-22, igual en ambos motores. No se probó con aplicaciones registradas. Falta automatizarlo (T9-08) |
+| 17 | Actualizar con datos de la versión anterior | Integración, imagen, dos motores | Hecho desde `0.3.0.dev1`, la primera publicada: siguen la sesión, la contraseña, el `sub`, la aplicación con su secreto, el permiso, la renovación y las claves de firma ([test_upgrade.py](../tests/test_upgrade.py)). Entre versiones seguidas se probó a mano hasta `0.6.0.dev1`; la anterior se niega a abrir una base más nueva |
+| 17b | Pasar de SQLite a PostgreSQL | Integración, imagen | Hecho: mismas filas, `sub`, secretos y tokens, y vuelta atrás ([test_moving.py](../tests/test_moving.py), [test_upgrade.py](../tests/test_upgrade.py), [test_guides.py](../tests/test_guides.py)) |
 | 18 | Restaurar en una instalación vacía | Integración, imagen | Hecho |
 | 19 | Google, GitHub y Microsoft reales | **Manual**, cuentas de prueba | Simulados ([test_social_access.py](../tests/test_social_access.py), [test_providers.py](../tests/test_providers.py)); con los reales, falta |
 
@@ -49,6 +50,13 @@ Todo informe indica tipo, versión, motor y entorno.
 - Partes independientes en paralelo: SQLite, PostgreSQL, navegador, imagen.
 - Rápidas en cada cambio; imagen y navegador antes de integrar; conformidad y proveedores reales antes de publicar.
 - Una prueba inestable se corrige o se aparta con tarea y motivo; no se repite hasta que pase.
+
+### Lector de pantalla
+
+La hace una persona con [NVDA](https://www.nvaccess.org/download/) y Firefox o Chrome. Recorre, sin mirar la pantalla: instalar, entrar con segundo factor, añadir a una persona, registrar una aplicación y borrar la propia cuenta. Se anotan también los fallos.
+
+| Fecha | Versión de NVDA y navegador | Recorrido | Qué falló o costó |
+|---|---|---|---|
 
 ## Medición de tiempos
 
@@ -97,7 +105,7 @@ Solo pasa a "Probado" con enlace a su ejecución.
 | Agnara | 1.0.4 | Metadatos compatibles; sin integrar |
 | MCP | 2026-07-28 | Especificación leída |
 | A2A | 1.0 | Especificación leída, subconjunto definido |
-| Navegadores | Dos últimas versiones de Chrome, Firefox, Safari y Edge | Chrome actual, probado; Edge, solo passkeys; Firefox y WebKit, T9-06 |
+| Navegadores | Dos últimas versiones de Chrome, Firefox, Safari y Edge | Chrome actual y los Firefox y WebKit de Playwright 1.66.1, todos los recorridos salvo passkeys; Edge, solo passkeys. WebKit no es Safari: el de Apple no se ha probado |
 
 ## Especificaciones de referencia
 

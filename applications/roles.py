@@ -192,6 +192,11 @@ def codes(user: User, application: Application, organization: Organization) -> l
     return sorted(found)
 
 
+def forget(user: User) -> None:
+    """Baja definitiva de la persona, en la transacción de quien la da."""
+    ApplicationRoleAssignment.objects.across_organizations().filter(user=user).delete()
+
+
 def _record(action: str, actor: User, assignment: ApplicationRoleAssignment) -> None:
     record(
         action,

@@ -24,6 +24,9 @@ ROOT = Path(__file__).parent.parent
 
 # Únicos archivos que pueden cruzar organizaciones, y por qué.
 CROSSING = {
+    "installation/moving.py": "el paso a PostgreSQL copia la instancia entera",
+    "account_portal/personal_data.py": "una persona se lleva lo suyo de todas sus organizaciones",
+    "applications/roles.py": "la baja borra los roles de la persona en todas",
     "applications/services.py": "basta con que una organización de la persona la use",
     "applications/manifest.py": "el código de una aplicación es único en toda la instancia",
     "authorization/services.py": "la decisión mira a la vez la plataforma y la organización",

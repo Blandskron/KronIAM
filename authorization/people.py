@@ -178,22 +178,38 @@ def delete(actor: User, person: User) -> None:
     with _changing(actor, Permission.USERS_MANAGE):
         user = _current(person, Status.INVITED, Status.ACTIVE, Status.SUSPENDED)
         _refuse_own_account(actor, user)
-        user.status = Status.DELETED
-        # «.invalid» está reservado: nunca será el correo de nadie, y el suyo queda libre.
-        user.email = f"{user.pk}@deleted.invalid"
-        user.display_name = ""
-        user.email_verified_at = None
-        user.is_superuser = False
-        user.set_unusable_password()
-        user.save()
-        _close_access(user)
-        second_factor.clear(user)
-        SocialAccount.objects.filter(user=user).delete()
-        RoleAssignment.objects.across_organizations().filter(user=user).delete()
-        Membership.objects.across_organizations().filter(user=user).update(
-            status=Membership.Status.REVOKED
-        )
+        _anonymize(user)
         record("user.deleted", actor=Actor.user(actor.pk), subject_id=user.pk)
+
+
+def delete_own(person: User) -> None:
+    """La baja que pide la propia persona. No la puede dar el último propietario."""
+    with transaction.atomic(), keeping_reachable_owner(LastOwnerError):
+        user = _current(person, Status.ACTIVE)
+        _anonymize(user)
+        by = Actor.user(user.pk)
+        record("user.deleted", actor=by, subject_id=user.pk, metadata={"via": "account"})
+
+
+def _anonymize(user: User) -> None:
+    user.status = Status.DELETED
+    # «.invalid» está reservado: nunca será el correo de nadie, y el suyo queda libre.
+    user.email = f"{user.pk}@deleted.invalid"
+    user.display_name = ""
+    user.email_verified_at = None
+    user.last_login = None
+    user.is_superuser = False
+    user.set_unusable_password()
+    # Al guardarlo, ``oidc`` y ``applications`` retiran lo suyo.
+    user.save()
+    _close_access(user)
+    second_factor.clear(user)
+    SocialAccount.objects.filter(user=user).delete()
+    RoleAssignment.objects.across_organizations().filter(user=user).delete()
+    GroupMember.objects.across_organizations().filter(user=user).delete()
+    Membership.objects.across_organizations().filter(user=user).update(
+        status=Membership.Status.REVOKED
+    )
 
 
 # Roles
