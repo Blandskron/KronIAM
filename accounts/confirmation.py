@@ -52,13 +52,30 @@ def recent_password_required(view: View) -> View:
 
     @wraps(view)
     def wrapper(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponseBase:
-        age = time.time() - request.session.get(AUTHENTICATED_AT, 0)
-        stale = request.method == "POST" and age > RECENT.total_seconds()
+        stale = request.method == "POST" and _is_stale(request)
         if stale and (response := confirm(request)):
             return response
         return view(request, *args, **kwargs)
 
     return wrapper
+
+
+def recent_password_to_open(view: View) -> View:
+    """Como la anterior, pero también al abrir la página: para formularios con secretos, que
+    no se conservan si hay que confirmar al enviarlos."""
+
+    @wraps(view)
+    def wrapper(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponseBase:
+        if _is_stale(request) and (response := confirm(request)):
+            return response
+        return view(request, *args, **kwargs)
+
+    return wrapper
+
+
+def _is_stale(request: HttpRequest) -> bool:
+    age: float = time.time() - request.session.get(AUTHENTICATED_AT, 0)
+    return age > RECENT.total_seconds()
 
 
 def confirm(request: HttpRequest, then: str | None = None) -> HttpResponse | None:
@@ -87,6 +104,9 @@ def confirm(request: HttpRequest, then: str | None = None) -> HttpResponse | Non
         if name not in own
         for value in values
     ]
+    if any("password" in name for name, _ in pending):
+        # Un secreto no vuelve en la página: se abre otra vez el formulario, vacío.
+        method, pending = "GET", []
     context = {"form": form, "method": method, "pending": pending}
     response = render(request, "accounts/confirm.html", context, status=status)
     if retry_after:

@@ -145,6 +145,7 @@ def values(alfa: Side, organization: Organization, session: str, consent: str) -
         "uuid:session_id": session,
         "uuid:consent_id": consent,
         "str:code": "editor",
+        "slug:capability": "email",
         "str:token": "x",
         "str:key": "x",
     }

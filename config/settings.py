@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "core",
     "audit",
+    "capabilities",
     "accounts",
     "organizations",
     "authorization",

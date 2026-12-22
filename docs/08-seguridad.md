@@ -76,6 +76,8 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 
 **Secretos.** Clave maestra en `/data/keys` o montada. Cifrado AES-256-GCM de `cryptography`, con identificador de clave en cada valor y ligado a su campo: copiado a otro, no se descifra ([crypto.py](../core/crypto.py)). De un secreto de cliente solo se guarda el hash, y se ve una vez; son 128 caracteres aleatorios, así que el hash es rápido ([hashers.py](../applications/hashers.py)). De las claves de API, el hash y un prefijo visible. Las claves de API son aleatorias de 256 bits, así que basta un hash rápido; las contraseñas no.
 
+**Configuración con secretos.** El formulario pide la contraseña al abrirlo si hace más de 10 minutos que se escribió, y un envío tardío no devuelve en la página lo que llevaba ([confirmation.py](../accounts/confirmation.py)). La prueba de correo escribe solo a quien la pide, con 10 intentos cada 15 minutos, comprueba el certificado y muestra un motivo propio, nunca la respuesta del servidor ([email.py](../capabilities/email.py)). El propietario puede apuntar a servidores de la red privada: es lo normal en un relé de correo.
+
 **MFA.** Alta con reautenticación. Diez códigos de recuperación de un uso, mostrados una vez. Un administrador puede retirar el MFA de otro: cierra sus sesiones, le avisa y queda auditado. Un TOTP no se acepta dos veces; el registro está en la base, no en la memoria del proceso.
 
 **Recuperación y verificación.** Enlace aleatorio de un uso, guardado como hash: 15 minutos desde el servidor, 48 horas el que un propietario entrega en mano y 30 minutos por correo (E4). Respuesta idéntica exista o no la cuenta. Recuperar no inicia sesión, no salta el MFA y cierra las demás sesiones.

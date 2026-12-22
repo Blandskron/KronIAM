@@ -14,6 +14,7 @@ class Permission(StrEnum):
     """Código estable ``aplicación:recurso:acción``."""
 
     SYSTEM_READ = "kroniam:system:read"
+    SYSTEM_MANAGE = "kroniam:system:manage"
     AUDIT_READ = "kroniam:audit:read"
     USERS_READ = "kroniam:users:read"
     USERS_MANAGE = "kroniam:users:manage"

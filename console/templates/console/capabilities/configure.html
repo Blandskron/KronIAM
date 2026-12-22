@@ -1,0 +1,13 @@
+{% extends "console/base.html" %}
+{% block title %}Configurar {{ capability.name }}{% endblock %}
+{% block content %}
+<div class="app-narrow app-stack">
+  {% ui "header" title="Configurar "|add:capability.name lead="Guardar no cambia lo que se usa ahora: después se prueba y se activa." %}{% endui %}
+  {% if managed %}{% ui "alert" %}<p>Lo que no aparece aquí lo fija el despliegue.</p>{% endui %}{% endif %}
+  {% ui "post" layout="card" %}
+    {{ form }}
+    {% ui "button" label="Guardar" %}
+  {% endui %}
+  <p><a href="{% url 'capability' capability.code %}">Volver sin guardar</a></p>
+</div>
+{% endblock %}

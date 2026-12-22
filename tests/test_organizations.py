@@ -327,7 +327,8 @@ def test_the_navigation_shows_only_what_is_allowed(client: Client, owner: User, 
         assert '<a href="/console/applications/" aria-current="page">' in nav
         return re.findall(r">([^<>]+)</a>", nav)
 
-    every = ["Inicio", "Organizaciones", "Aplicaciones", "Personas", "Auditoría", "Sistema"]
+    every = ["Inicio", "Organizaciones", "Aplicaciones", "Personas", "Auditoría"]
+    every += ["Capacidades", "Sistema"]
     assert sections(owner) == every
     assert sections(boss) == ["Organizaciones", "Aplicaciones"]
 

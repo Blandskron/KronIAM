@@ -10,8 +10,11 @@ from relying import App
 from accounts.models import User
 from applications import roles
 from audit.models import AuditEvent
+from audit.services import CLI
 from authorization import groups
 from authorization.models import RoleAssignment
+from capabilities import services as capabilities
+from capabilities.email import EMAIL
 from console.admin import site
 from core import signing
 from core.models import SigningKey
@@ -82,6 +85,7 @@ def test_django_admin_is_read_only(owner_client: Client, owner: User) -> None:
     groups.grant(owner, team, "org.admin")
     editor = roles.define(owner, application.application, "editor", "Editor")
     roles.grant_to_group(owner, editor, team)
+    capabilities.add(EMAIL, CLI)
     events = AuditEvent.objects.count()
     for model in site._registry:
         base = f"/django-admin/{model._meta.app_label}/{model._meta.model_name}/"

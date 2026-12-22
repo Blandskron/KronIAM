@@ -12,9 +12,12 @@ from accounts.models import User
 from applications.models import Application
 from applications.models import Client as OAuthClient
 from audit.models import AuditEvent
+from audit.services import CLI
 from authorization.catalog import SYSTEM_ROLES, Permission
 from authorization.models import Group, RoleAssignment, Scope
 from authorization.services import system_role
+from capabilities import services as capabilities
+from capabilities.email import EMAIL
 from console.admin import site
 from core.access import APPLICATION, PUBLIC, SESSION
 from organizations.models import Organization
@@ -37,6 +40,7 @@ SAMPLES = {
     "uuid:group_id": PERSON,
     "uuid:grant_id": PERSON,
     "str:code": "org.admin",
+    "slug:capability": "email",
 }
 
 
@@ -132,6 +136,7 @@ def test_endpoints_with_each_role(client: Client, person: User, role: str | None
         algorithm=OAuthClient.RS256_ALGORITHM,
         redirect_uris="https://c.example.org/",
     )
+    capabilities.add(EMAIL, CLI)
     client.force_login(person)
 
     # Lo de las aplicaciones no se abre con ninguna sesión (test_directory.py).

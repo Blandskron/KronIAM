@@ -1,0 +1,29 @@
+{% extends "console/base.html" %}
+{% block title %}Capacidades{% endblock %}
+{% block content %}
+{% ui "header" title="Capacidades" id="capabilities-title" lead="Lo que puedes añadir a esta instancia. Nada se activa solo: se configura, se prueba y se activa." %}{% endui %}
+{% if used %}
+{% ui "table" labelledby="capabilities-title" %}
+  <thead><tr><th scope="col">Capacidad</th><th scope="col">Estado</th></tr></thead>
+  <tbody>
+    {% for item in used %}
+    <tr>
+      <td><a href="{% url 'capability' item.status.capability.code %}">{{ item.status.capability.name }}</a></td>
+      <td>{% ui "status" label=item.status.state.value tone=item.tone %}{% if item.status.pending %} Con cambios sin activar{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+{% endui %}
+{% endif %}
+{% if available %}
+{% ui "card" title="Añadir capacidad" id="available-title" %}
+  {% for item in available %}
+  {% url 'capability-add' item.status.capability.code as add %}
+  {% ui "post" action=add layout="row" %}
+    <span><a href="{% url 'capability' item.status.capability.code %}">{{ item.status.capability.name }}</a>. {{ item.status.capability.summary }}</span>
+    {% if can_manage %}{% ui "button" label="Añadir" variant="secondary" aria="Añadir "|add:item.status.capability.name %}{% endif %}
+  {% endui %}
+  {% endfor %}
+{% endui %}
+{% endif %}
+{% endblock %}

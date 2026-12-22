@@ -1,6 +1,6 @@
 from django.urls import include, path
 
-from console import applications, audit, organizations, people, views
+from console import applications, audit, capabilities, organizations, people, views
 
 # Dentro de una organización.
 organization_routes = [
@@ -51,6 +51,32 @@ urlpatterns = [
     path("console/system/", views.system_page, name="console-system"),
     path("console/audit/", audit.index, name="audit"),
     path("console/audit/<uuid:event_id>/", audit.detail, name="audit-event"),
+    path("console/capabilities/", capabilities.index, name="capabilities"),
+    path("console/capabilities/<slug:capability>/", capabilities.detail, name="capability"),
+    path("console/capabilities/<slug:capability>/add/", capabilities.add, name="capability-add"),
+    path(
+        "console/capabilities/<slug:capability>/configure/",
+        capabilities.configure,
+        name="capability-configure",
+    ),
+    path(
+        "console/capabilities/<slug:capability>/check/", capabilities.check, name="capability-check"
+    ),
+    path(
+        "console/capabilities/<slug:capability>/activate/",
+        capabilities.activate,
+        name="capability-activate",
+    ),
+    path(
+        "console/capabilities/<slug:capability>/deactivate/",
+        capabilities.deactivate,
+        name="capability-deactivate",
+    ),
+    path(
+        "console/capabilities/<slug:capability>/restore/",
+        capabilities.restore,
+        name="capability-restore",
+    ),
     path("console/applications/", applications.index, name="applications"),
     path("console/applications/new/", applications.new, name="applications-new"),
     path("console/applications/<uuid:application_id>/", applications.detail, name="application"),

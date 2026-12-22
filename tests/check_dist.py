@@ -15,6 +15,7 @@ PACKAGES = {
     "applications",
     "audit",
     "authorization",
+    "capabilities",
     "config",
     "console",
     "core",

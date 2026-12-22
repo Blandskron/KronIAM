@@ -19,6 +19,7 @@ from applications.models import (
 from audit.models import AuditEvent
 from authorization.models import Group, GroupMember, GroupRole, Role, RoleAssignment
 from authorization.services import is_platform_owner
+from capabilities.models import CapabilityRevision, CapabilityState
 from core.access import public
 from core.http import local_path
 from core.models import SigningKey
@@ -114,6 +115,11 @@ show(
 )
 show(Consent, "user", "client", "scope", "granted_at")
 show(SigningKey, "kid", "signs_from", "created_at")
+show(CapabilityState, "code", "switch", "latest", "active", "changed_at")
+show(
+    CapabilityRevision,
+    *("code", "created_at", "created_by", "checked_at", "worked_at", "failure", "failing_since"),
+)
 show(
     AuditEvent,
     *("created_at", "action", "outcome", "actor_type", "actor_id", "subject_id"),

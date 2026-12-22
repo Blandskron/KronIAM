@@ -34,13 +34,13 @@ Cada módulo es una carpeta en la raíz del repositorio. `config/` los compone: 
 |---|---|---|
 | `core` | Configuración, reloj, cifrado, claves de firma, límites de intentos, errores, plantilla base y estáticos | — |
 | `audit` | Eventos | core |
+| `capabilities` | Centro de configuración y correo SMTP. Quien lo llama comprueba el permiso: está por debajo de `authorization` | core, audit |
 | `accounts` | Usuario, correo y sesiones; identidad externa en E4 | core, audit |
 | `organizations` | Organización y membresía; invitación en E5 | core, accounts, audit |
 | `authorization` | Permisos, roles, asignaciones, decisión | core, accounts, organizations, audit |
 | `installation` | Estado de instalación, código de arranque, recuperación | todos los anteriores |
 | `applications` | Aplicación, cliente OAuth y qué organizaciones la usan | core, accounts, organizations, authorization, audit |
 | `oidc` | Integración con DOT: autorización, tokens, claims, descubrimiento, consentimiento | core, accounts, organizations, applications, authorization, installation, audit |
-| `capabilities` (E4) | Centro de configuración | core, audit |
 | `machine` (E6) | Cuentas de servicio, agentes, claves de API | applications, authorization |
 | `delegation` (E7) | Delegación y aprobaciones | machine, authorization |
 | `console`, `account_portal`, `api` | Presentación | servicios de los anteriores |
@@ -60,7 +60,7 @@ Reglas:
 | Python | 3.14 | [Correcciones activas, soporte hasta 2030-10](https://devguide.python.org/versions/); Agnara exige ≥ 3.14 | En uso |
 | Django | 5.2 LTS (5.2.20 al consultar) | [Soporte hasta abril de 2028](https://www.djangoproject.com/download/); [Python 3.14 desde 5.2.8](https://docs.djangoproject.com/en/5.2/faq/install/) | En uso |
 | Proveedor OIDC | django-oauth-toolkit 3.4.2 | [Cambios 3.4](https://raw.githubusercontent.com/django-oauth/django-oauth-toolkit/3.4.2/CHANGELOG.md) | En uso, con `oauthlib` 4.0 y `jwcrypto` 1.6. Lo que se le cambia está en [ADR-03](06-decisiones.md#adr-03) |
-| Cuentas, MFA, social | django-allauth 65.23.2 | [MFA](https://docs.allauth.org/en/latest/mfa/introduction.html) | T4-01 |
+| Cuentas, MFA, social | django-allauth 65.23.2 | [MFA](https://docs.allauth.org/en/latest/mfa/introduction.html) | Probada ([ADR-06](06-decisiones.md#adr-06)); se instala con T4-05 |
 | API | DRF 3.18.3 y drf-spectacular 0.30.0 con *sidecar* | Sin su explorador: sus estáticos no se publican | En uso |
 | Contraseñas | Argon2id (`argon2-cffi` 25.1.0) | OWASP | En uso |
 | Cifrado | `cryptography` 51 (AES-256-GCM) | Biblioteca establecida | En uso |

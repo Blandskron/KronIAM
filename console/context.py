@@ -18,6 +18,7 @@ SECTIONS = (
     ("Aplicaciones", "applications", Permission.APPLICATIONS_READ, True),
     ("Personas", "people", Permission.USERS_READ, False),
     ("Auditoría", "audit", Permission.AUDIT_READ, False),
+    ("Capacidades", "capabilities", Permission.SYSTEM_READ, False),
     ("Sistema", "console-system", Permission.SYSTEM_READ, False),
 )
 

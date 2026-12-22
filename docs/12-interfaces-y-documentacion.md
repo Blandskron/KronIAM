@@ -1,6 +1,6 @@
 # 12. Interfaces, identidad visual y documentación
 
-Estado: funcionan la consola (Inicio, Aplicaciones, Personas, Organizaciones, Auditoría y Sistema), la cuenta personal, Django Admin, la API y la base visual. Capacidades llega con E4 y la verificación que falta de la [evolución visual](#evolución-visual), con el bloque 24.
+Estado: funcionan la consola (Inicio, Aplicaciones, Personas, Organizaciones, Auditoría, Capacidades y Sistema), la cuenta personal, Django Admin, la API y la base visual. La verificación que falta de la [evolución visual](#evolución-visual) llega con el paquete E.
 
 ## Tres superficies
 
@@ -20,7 +20,7 @@ Un usuario normal que abre `/console/` recibe 404. Cada vista declara su acceso 
 - **Personas:** alta, suspensión, baja, roles y cierre de sesiones ([guía](guias/personas.md)).
 - **Organizaciones** ([código](../console/organizations.py)): la plataforma las crea y suspende; quien administra una ve solo las suyas, con sus miembros, roles y grupos. El selector de la cabecera aparece si la persona administra más de una. La navegación, lateral, muestra solo los apartados permitidos; uno nuevo es una línea en [context.py](../console/context.py).
 - **Auditoría** y **Sistema:** versión, base, URL pública, copia y mantenimiento.
-- **Capacidades** (E4, `PROPUESTA`): activas arriba; el resto tras "Añadir capacidad".
+- **Capacidades:** las añadidas arriba, con su estado; el resto tras "Añadir capacidad".
 
 ### Lo irreversible
 

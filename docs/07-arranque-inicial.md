@@ -17,7 +17,7 @@ docker exec kroniam kroniam setup-code
 
 Todo va en una sola página. Los errores conservan lo escrito, salvo el código y las contraseñas.
 
-La consola muestra el estado real: "Sin correo configurado", "Conexión HTTP local", "Base SQLite de un solo nodo".
+La consola muestra el estado real: "Recuperar el acceso", "Conexión HTTP local", "Base SQLite de un solo nodo".
 
 ## Máquina de estados
 
@@ -94,6 +94,6 @@ Quien accede al servidor controla la instancia; los comandos parten de ese hecho
 | `kroniam recover grant-owner --email …` | Da el rol a un usuario existente, solo si no queda ningún propietario activo |
 | `kroniam recover reset-installation` | Solo en estado bloqueado y con la base vacía: olvida la instancia anterior del volumen. Pide escribir su identificador, o `--confirm` |
 | `kroniam auth restore-local` (E4) | Reactiva el acceso con contraseña si se dejó solo SSO |
-| `kroniam config rollback` (E4) | Vuelve a la revisión anterior de una capacidad |
+| `kroniam config rollback <capacidad>` | Vuelve a la última configuración que funcionó. `kroniam config list` dice el estado de cada una |
 
 Ninguno reabre `/setup/` en una instancia inicializada, crea cuentas ni quita MFA en silencio: retirar MFA es una opción explícita. Todos quedan auditados con `actor=cli`.

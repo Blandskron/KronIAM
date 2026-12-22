@@ -51,6 +51,10 @@ Cada una admite también la forma `*_FILE`, con la ruta de un archivo montado. D
 | `KRONIAM_PORT` | `8000` | Puerto interno. Sin `_FILE` en la imagen: la sonda de salud lee la variable |
 | `KRONIAM_AUTO_MIGRATE` | `true` | `false` para migrar aparte con `kroniam migrate` |
 | `KRONIAM_AUDIT_RETENTION_DAYS` | `365` | Días que se conserva la auditoría, entre 30 y 36500 |
+| `KRONIAM_SMTP_HOST` | Sin definir | Servidor de correo. Si se define, toda la conexión es del despliegue y la consola no la cambia |
+| `KRONIAM_SMTP_PORT`, `KRONIAM_SMTP_SECURITY` | `587`, `starttls` | `starttls`, `tls` (puerto 465) o `none`, que no admite contraseña |
+| `KRONIAM_SMTP_USERNAME`, `KRONIAM_SMTP_PASSWORD` | Sin definir | Los dos o ninguno. La contraseña, mejor montada con `_FILE` |
+| `KRONIAM_SMTP_SENDER` | Sin definir | Remitente. Se puede fijar solo |
 | `KRONIAM_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` o `ERROR` |
 
 El arranque informa de todos los problemas juntos y no repite los valores.

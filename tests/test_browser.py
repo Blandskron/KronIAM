@@ -10,6 +10,7 @@ from kroniam_test_settings import TEST_DB
 from playwright.sync_api import Browser, Page, Route, expect
 from relying import REGISTER, VERIFIER, challenge
 from running import free_port, kroniam, migrate, server
+from smtp_box import mailbox
 
 PASSWORD = "caballo grapa correcto bateria"
 WCAG = {"runOnly": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]}
@@ -566,4 +567,56 @@ def test_running_organizations_with_the_keyboard(chrome: Browser, tmp_path: Path
         tab_to(page, "confirmed")
         page.keyboard.press("Enter")
         expect(page.get_by_text("Grupo eliminado")).to_be_visible()
+    assert not problems, problems
+
+
+def test_setting_up_email_with_the_keyboard(chrome: Browser, tmp_path: Path) -> None:
+    data = {"KRONIAM_DATA_DIR": str(tmp_path)}
+    assert migrate(**data).returncode == 0
+    secret_file = tmp_path / "password"
+    secret_file.write_text(PASSWORD, encoding="utf-8")
+    created = kroniam(
+        *("create-owner", "--email", "ana@x.org", "--password-file", str(secret_file)), **data
+    )
+    assert created.returncode == 0, created.stderr
+
+    with mailbox() as box, server(tmp_path / "log", **data) as port:
+        origin = f"http://127.0.0.1:{port}"
+        page = chrome.new_page(reduced_motion="reduce")
+        problems = watch(page, origin)
+        page.goto(f"{origin}/console/capabilities/")
+        fill(page, email="ana@x.org", password=PASSWORD)
+        page.keyboard.press("Enter")
+        expect(page.get_by_role("heading", level=1)).to_have_text("Capacidades")
+        assert_accessible(page, tmp_path)
+
+        tab_to(page, "Añadir")
+        page.keyboard.press("Enter")
+        page.wait_for_url("**/email/configure/")
+        assert_accessible(page, tmp_path)
+        fill(page, host="127.0.0.1", port=str(box.port))
+        tab_to(page, "security")
+        page.keyboard.type("Sin")
+        fill(page, sender="iam@example.org")
+        page.keyboard.press("Enter")
+        expect(page.get_by_text("Falta probarla")).to_be_visible()
+        assert_accessible(page, tmp_path)
+
+        tab_to(page, "Probar")
+        page.keyboard.press("Enter")
+        expect(page.get_by_text("Mira el mensaje en ana@x.org")).to_be_visible()
+        assert [to for to, _ in box.messages] == ["ana@x.org"]
+        tab_to(page, "Activar")
+        page.keyboard.press("Enter")
+        expect(page.get_by_text("Activada.")).to_be_visible()
+        assert_accessible(page, tmp_path)
+        box.refuse = "MAIL"
+        tab_to(page, "Probar")
+        page.keyboard.press("Enter")
+        expect(page.get_by_text("Error de conexión")).to_be_visible()
+        assert_accessible(page, tmp_path)
+        tab_to(page, "Desactivar")
+        page.keyboard.press("Enter")
+        expect(page.get_by_role("heading", level=1)).to_have_text("Desactivar Correo SMTP")
+        assert_accessible(page, tmp_path)
     assert not problems, problems

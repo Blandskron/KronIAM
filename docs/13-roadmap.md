@@ -25,43 +25,44 @@ flowchart LR
 | E2 | Gestionar personas y roles que se aplican en el servidor | 0.2 | hecho |
 | E3 | Usar KronIAM como inicio de sesión de otra aplicación | 0.3 | hecho |
 | E5, primera parte | Separar organizaciones, delegar su administración y consultar sus miembros | 0.4 | hecho |
-| E4 | Activar correo, Google y MFA desde la consola | 0.5 → 1.0 | 71 |
+| E4 | Activar correo, Google y MFA desde la consola | 0.5 → 1.0 | 57 pendientes de 71 |
 | E5, segunda parte | Invitar y fijar políticas por organización | 1.1 | 10 |
 | E6 | Dar identidad a servicios y agentes, y proteger un servidor MCP | 1.2 | 43 |
 | E7 | Delegar en un agente con aprobación humana | 1.3 | 34 |
 | E8 | Operar con réplicas, SSO empresarial y SCIM | 1.4+ | 74 |
-| E9, transversal | Ver un solo producto, con su identidad, en todas las pantallas | 0.4 → 1.0 | 5 pendientes de 28 |
+| E9, transversal | Ver un solo producto, con su identidad, en todas las pantallas | 0.4 → 1.0 | 7 pendientes de 30 |
 
-E9 no va al final: se reparte entre las demás y termina en el [bloque 24](#bloques-hasta-la-versión-10).
+E9 no va al final: se reparte entre las demás y termina en el [paquete E](#paquetes-hasta-la-versión-10).
 
 **Regla de salida común:** suite verde en SQLite y PostgreSQL, sin regresiones, documentación y [estado](ESTADO.md) actualizados y recorrido demostrado con la imagen, no solo en desarrollo.
 
-## Bloques hasta la versión 1.0
+## Paquetes hasta la versión 1.0
 
-Se trabaja por bloques desde el 2026-12-20. Las 16 tareas pendientes (77 puntos) caben en 6 bloques, **en el orden de la tabla** y sin romper dependencias; el número solo identifica al bloque. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit. Un bloque se separa si crece demasiado para revisarse de una vez.
+Se trabaja por paquetes desde el 2026-12-22, en el orden de la tabla. Sustituyen a los bloques 18 a 21 y 24. Cada tarea conserva sus criterios; se comparte la entrega, la verificación y el commit, y las suites completas se ejecutan una vez, al final del paquete.
 
-Desde el 2026-12-21, a petición del propietario, varios bloques sin dependencias entre sí pueden ir en un mismo **paquete**: se revisa el código junto y las suites completas se ejecutan una vez, al final del paquete.
+| Paquete | Entrega | Tareas | Puntos | Versión al cerrarlo |
+|---|---|---|---|---|
+| B | Todo lo que usa correo: recuperación, registro y código | T4-04, T4-12, T4-13 | 13 | `0.5.0.dev2` |
+| C | Google, MFA y prevención de bloqueo | T4-05, T4-06, T4-11 | 16 | `0.5.0` |
+| D | Otros proveedores, passkeys e importación | T4-07, T4-08, T4-14 | 18 | `0.6.0.dev1` |
+| E | Paso a PostgreSQL, datos propios, verificación visual y cierre | T4-09, T4-10, T9-06, T9-07, T9-08 | 17 | `0.6.0`, después `1.0.0` |
+| — | Prueba con personas; la organiza el propietario y no bloquea lo demás | T1-16 | 1 | — |
 
-| Bloque | Etapa | Entrega | Tareas | Puntos | Versión al cerrarlo |
-|---|---|---|---|---|---|
-| 5 | E1 | Prueba con personas; la organiza el propietario y no bloquea lo demás | T1-16 | 1 | — |
-| 18 | E4 | Capacidades, correo y registro | T4-02, T4-03, T4-04, T4-13 | 21 | — |
-| 19 | E4 | Google e importación | T4-01, T4-06, T4-14 | 19 | `0.5.0` |
-| 20 | E4 | MFA y passkeys | T4-05, T4-08, T4-11, T4-12 | 16 | — |
-| 21 | E4 | Otros proveedores, datos y migración | T4-07, T4-09, T4-10 | 15 | `0.6.0` |
-| 24 | E9 | Verificación visual y accesible | T9-06 | 5 | — |
+- La prevención de bloqueo (T4-11) va con Google y MFA: sin ella, `0.5.0` podría dejar fuera al último propietario.
+- El paso a PostgreSQL y las capturas van al final: así cubren todas las tablas y pantallas.
 
 ### Versiones de la imagen
 
-| Versión | Bloques | Qué puede hacer el consumidor |
+| Versión | Bloques o paquetes | Qué puede hacer el consumidor |
 |---|---|---|
 | `0.3.0.dev1`, publicada | 11 a 13 | Empezar a integrar: inicio de sesión, tokens, roles, registro por terminal y red interna |
 | `0.4.0.dev1`, publicada | 14 a 17 y 22 | Varias organizaciones con la elegida en el token, grupos, directorio de miembros, conformidad publicada con sus correcciones, firma visual y licencia, en `amd64` y `arm64`. Sustituye a `0.3.0.dev2`, que no se publicó |
 | `0.4.0.dev2`, publicada | 23 | El tema elegido en todas las pantallas, la consola con navegación lateral y confirmación de lo irreversible |
 | `0.4.0` | 14 a 17, 22 y 23 | Lo anterior como versión estable, cuando el propietario la autorice |
-| `0.5.0` | 18 y 19 | Correo, recuperación, registro opcional, Google e importación de cuentas |
-| `0.6.0` | 20 y 21 | MFA, passkeys, otros proveedores, exportación y paso a PostgreSQL |
-| `1.0.0` | 24 | [Condiciones del roadmap](#e4-capacidades-progresivas-y-versión-10) |
+| `0.5.0.dev1`, sin publicar | A | Configurar, probar y activar el correo desde la consola |
+| `0.5.0` | A a C | Correo, recuperación, registro opcional, Google y MFA |
+| `0.6.0` | D y E | Passkeys, otros proveedores, importación de cuentas, exportación y paso a PostgreSQL |
+| `1.0.0` | E | [Condiciones del roadmap](#e4-capacidades-progresivas-y-versión-10) |
 | `1.2.0` | E6 | Servidores MCP |
 
 - Publicar una estable exige autorización; las `dev` la tienen.
@@ -87,18 +88,16 @@ E1 está hecha salvo T1-16. E2, E3 y la primera parte de E5 también lo están; 
 - **Objetivo observable:** desde la consola se activa Google en pasos guiados, con prueba previa; un error de configuración no deja fuera al administrador.
 - **Excluye:** SAML, SCIM, SMS, Facebook, enlaces mágicos.
 - **Depende de:** E3.
+- **Ya hecho:** la prueba de allauth ([ADR-06](06-decisiones.md#adr-06)), el [centro de configuración](04-capacidades-y-configuracion.md#centro-de-configuración) y el correo SMTP con prueba.
 - **Riesgos:** cuentas externas de prueba necesarias (se piden al propietario); vinculación insegura (reglas fijas y pruebas).
 - **Credenciales:** cada proveedor se activa en cada instalación con las credenciales que su operador obtiene y entrega a su KronIAM ([ADR-22](06-decisiones.md#adr-22)). Ninguno viene activado ni con credenciales, tampoco de prueba; las pruebas automáticas usan proveedores simulados.
 - **Documentación:** guías de proveedor, correo, MFA y migración a PostgreSQL.
 
 | ID | Tarea y resultado | Depende | Componentes | Criterios de aceptación | Est. |
 |---|---|---|---|---|---|
-| T4-01 | Prueba de allauth: `account`, `mfa` y `socialaccount` | — | accounts | Informe: convivencia con el acceso propio, cifrado del TOTP, repetición entre procesos, vinculación | 3 |
-| T4-02 | Motor de capacidades: estados, revisiones, precedencia | — | capabilities | Los siete estados se calculan; volver atrás funciona; ningún secreto en respuestas, registros ni auditoría | 8 |
-| T4-03 | Correo SMTP con prueba | T4-02 | capabilities | Prueba solo al correo del administrador que la pide; fallo mostrado sin credenciales | 3 |
-| T4-04 | Verificación y recuperación | T4-03 | accounts | Un uso, caducidad, respuesta idéntica, no salta el MFA | 5 |
-| T4-05 | TOTP y códigos de recuperación | T4-01, T4-02 | accounts | Código no reutilizable entre procesos; códigos de respaldo de un solo uso; política obligatoria sin bloquear a nadie. La aplicación lo comprueba con `amr` (`pwd`, `otp`) y `acr` en el ID Token, además de `auth_time`, `max_age` y `prompt=login`, que ya existen. Perder el factor y recuperarse revoca sesiones y tokens; suspender lo corta todo | 5 |
-| T4-06 | Google con asistente y vinculación segura | T4-01, T4-02 | accounts, console | Correo coincidente **no** vincula; la prueba no crea usuario; se identifica por `sub` | 8 |
+| T4-04 | Verificación y recuperación | — | accounts | Un uso, caducidad, respuesta idéntica, no salta el MFA | 5 |
+| T4-05 | TOTP y códigos de recuperación | — | accounts | Código no reutilizable entre procesos; códigos de respaldo de un solo uso; política obligatoria sin bloquear a nadie. La aplicación lo comprueba con `amr` (`pwd`, `otp`) y `acr` en el ID Token, además de `auth_time`, `max_age` y `prompt=login`, que ya existen. Perder el factor y recuperarse revoca sesiones y tokens; suspender lo corta todo | 5 |
+| T4-06 | Google con asistente y vinculación segura | — | accounts, console | Correo coincidente **no** vincula; la prueba no crea usuario; se identifica por `sub` | 8 |
 | T4-07 | GitHub, Microsoft y OIDC genérico | T4-06 | accounts | Alcances mínimos; descubrimiento protegido contra SSRF | 5 |
 | T4-08 | Passkeys | T4-05 | accounts | Alta y acceso en dos navegadores; aviso si la URL no lo permite | 5 |
 | T4-09 | Paso de SQLite a PostgreSQL | — | operación | Mismos recuentos y `sub`; clientes siguen funcionando; vuelta atrás documentada | 5 |
@@ -106,7 +105,7 @@ E1 está hecha salvo T1-16. E2, E3 y la primera parte de E5 también lo están; 
 | T4-11 | Prevención de bloqueo y `restore-local` | T4-05, T4-06 | capabilities | Se rechaza todo cambio que deje sin acceso al último propietario | 3 |
 | T4-12 | Código por correo | T4-04 | accounts | Límite de envíos; no se presenta como segundo factor si el correo permite recuperar la contraseña | 3 |
 | T4-13 | Registro abierto opcional | T4-04 | accounts, capabilities | Apagado por defecto; exige correo verificado; respuesta idéntica exista o no la cuenta; límite de altas; nunca concede roles de plataforma ni de administración | 5 |
-| T4-14 | Importar identidades desde la terminal | T4-01, T4-04, T4-06 | accounts, organizations, installation | `kroniam import-users` con un JSONL neutro: personas, organizaciones, membresías y vínculos (emisor, `sub`). Ensayo sin escribir; todo o nada; repetible; informa de cada conflicto y el resultado de cada registro; devuelve la correspondencia de identificadores. Rechaza contraseñas y secretos. Las personas entran pendientes o suspendidas y se activan con un enlace; un correo ya existente es un conflicto, nunca una vinculación; no da de baja a quien falte salvo que se pida | 8 |
+| T4-14 | Importar identidades desde la terminal | T4-04, T4-06 | accounts, organizations, installation | `kroniam import-users` con un JSONL neutro: personas, organizaciones, membresías y vínculos (emisor, `sub`). Ensayo sin escribir; todo o nada; repetible; informa de cada conflicto y el resultado de cada registro; devuelve la correspondencia de identificadores. Rechaza contraseñas y secretos. Las personas entran pendientes o suspendidas y se activan con un enlace; un correo ya existente es un conflicto, nunca una vinculación; no da de baja a quien falte salvo que se pida | 8 |
 
 **Para llamar 1.0:** E1-E4, E9 y la primera parte de E5 cerradas, conformidad OIDC publicada, actualización 0.3 → 1.0 probada con datos, licencia y `SECURITY.md`, y estado de la revisión externa declarado.
 
@@ -121,19 +120,19 @@ Solo quedan las invitaciones y las políticas:
 
 | ID | Tarea y resultado | Depende | Criterios de aceptación | Est. |
 |---|---|---|---|---|
-| T5-02 | Invitaciones | T4-03 | Hash, caducidad, un uso, correo coincidente; pasa la batería de T5-06 | 5 |
+| T5-02 | Invitaciones | — | Hash, caducidad, un uso, correo coincidente; pasa la batería de T5-06 | 5 |
 | T5-05 | Políticas por organización | T4-05 | Solo restringen; nunca relajan la instancia | 5 |
 
 ## E6. Servicios, agentes y MCP
 
 - **Objetivo observable:** un cliente MCP que no usa Agnara obtiene un token de KronIAM para un servidor MCP de ejemplo, y otro servidor lo rechaza.
-- **Depende de:** E3 y T4-02 (activación).
+- **Depende de:** E3.
 - **Riesgos:** especificación MCP y CIMD en cambio (versión fijada, etiqueta experimental); dependencia de Agnara (solo T6-07).
 - **Documentación:** proteger un servidor MCP; cuentas de servicio.
 
 | ID | Tarea y resultado | Depende | Criterios de aceptación | Est. |
 |---|---|---|---|---|
-| T6-01 | Cuentas de servicio | T4-02 | `client_credentials`, alcance y audiencia limitados; caducidad; rotar el secreto y revocar son inmediatos; un token para un recurso se rechaza en otro; ejemplo documentado | 5 |
+| T6-01 | Cuentas de servicio | — | `client_credentials`, alcance y audiencia limitados; caducidad; rotar el secreto y revocar son inmediatos; un token para un recurso se rechaza en otro; ejemplo documentado | 5 |
 | T6-02 | Autenticación asimétrica de cliente | T6-01 | Confirmada en versión publicada de DOT, o informe de aplazamiento | 5 |
 | T6-03 | Claves de API | T6-01 | Hash, prefijo, caducidad, rotación; autentican de verdad; limitadas a un recurso; revocar conserva el rastro | 5 |
 | T6-04 | Identidades de agente | T6-01 | Responsable activo obligatorio; al desactivarlo, el agente se suspende | 5 |
@@ -191,3 +190,5 @@ Criterio común: ninguna prueba de recorrido, permiso o CSP se relaja, y todo fo
 | ID | Tarea y resultado | Depende | Componentes | Criterios de aceptación | Est. |
 |---|---|---|---|---|---|
 | T9-06 | Verificación visual y accesible | — | operación | Recorridos en Chrome, Firefox y WebKit en la CI; capturas de referencia de cada pantalla en ambos temas y en móvil y escritorio, que fallan si cambian sin aceptarlo; zoom al 400 %, contraste forzado y movimiento reducido; revisión manual con NVDA registrada, con sus fallos. **No se declara conformidad WCAG** | 5 |
+| T9-07 | `SECURITY.md` | — | operación | Canal privado para avisar de un fallo, versiones con soporte y estado de la revisión externa | 1 |
+| T9-08 | Actualización de 0.3 a 1.0 con datos | T4-09 | operación | Con la imagen y en ambos motores: cuentas, `sub`, clientes, consentimientos y claves siguen valiendo | 1 |

@@ -71,7 +71,20 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 
 - **Porque** cubre los flujos con mantenimiento activo y trae desactivada la autenticación social por correo (`SOCIALACCOUNT_EMAIL_AUTHENTICATION`).
 - **Descartado:** Authlib con vínculo propio, como en `auth-google-django`; MFA propio, como en `auth-1`.
-- **Por confirmar en T4-01:** que el secreto TOTP pueda guardarse cifrado con nuestra clave.
+- **Confirmada** en T4-01, el 2026-12-22, con allauth 65.23.2 sobre los modelos y claves de KronIAM, en SQLite. Se usarán sus modelos, su lógica de MFA y sus proveedores; las páginas y rutas son propias, como con DOT.
+
+| Pregunta | Resultado | Qué exige |
+|---|---|---|
+| ¿Convive con el acceso propio? | Sí. No pide migrar `User`, y el acceso propio sigue registrando sesión y auditoría | `account` queda instalado con su tabla de correos vacía. Sus rutas no se montan |
+| ¿Cifra el TOTP? | Sí, con `encrypt` y `decrypt` de su adaptador; también la semilla de los códigos de respaldo | Esos métodos no reciben a la persona: el contexto de cifrado es común a todas |
+| ¿Un TOTP vale dos veces? | Con la caché de serie, **sí: una vez por proceso** (8 de 8). Con caché en la base, 1 de 8 | Anotar el uso en la base (T4-05) |
+| ¿Un código de respaldo vale dos veces? | No: 1 de 8 a la vez | Repetirlo en PostgreSQL al implementarlo |
+| ¿Vincula por correo? | No, aunque el proveedor lo dé por verificado | Mantener `SOCIALACCOUNT_EMAIL_AUTHENTICATION` apagado, con prueba |
+| ¿Crea cuentas? | **Sí, por defecto**, en estado `invited` y sin sesión | Cerrar el alta en el adaptador salvo registro abierto (T4-06) |
+| ¿Deja entrar a quien está suspendido? | No | — |
+| ¿Audita? | No: con un vínculo abre sesión, que se registra, pero sin evento | Pasar por `accounts.services.start_session` (T4-06) |
+
+- **Trae:** `requests`, `pyjwt`, `fido2` y `qrcode`. Se añaden en T4-05 y T4-06, no antes.
 
 ## ADR-07
 

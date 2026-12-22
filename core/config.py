@@ -4,7 +4,6 @@ Cada dato admite ``KRONIAM_X`` o ``KRONIAM_X_FILE``, nunca ambos. Los mensajes d
 error nombran la variable y no repiten su valor, que puede contener secretos.
 """
 
-import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -15,13 +14,15 @@ from urllib.parse import parse_qsl, unquote, urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 
+from core import smtp
+from core.hosts import HOSTNAME
+
 type Network = IPv4Network | IPv6Network
 
 LOCAL_HOSTS = ("localhost", "127.0.0.1", "[::1]")
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
 DEFAULT_PORTS = {"http": 80, "https": 443}
 POSTGRES_OPTIONS = {"sslmode", "sslrootcert", "sslcert", "sslkey", "connect_timeout"}
-HOSTNAME = re.compile(r"(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))*", re.ASCII)
 
 
 class ConfigurationError(ImproperlyConfigured):
@@ -55,6 +56,8 @@ class Config:
     # Para otros contenedores (ADR-16). Solo atiende lo que va de servidor a servidor.
     internal_url: str | None = None
     internal_host: str | None = None
+    # Lo que el despliegue fija del correo: manda sobre la consola.
+    smtp: Mapping[str, str] = field(default_factory=dict, repr=False)
 
 
 def _read(env: Mapping[str, str], name: str) -> str | None:
@@ -215,6 +218,38 @@ def _database(value: str | None, data_dir: Path) -> dict[str, Any]:
     }
 
 
+def _smtp(env: Mapping[str, str], problems: list[str]) -> dict[str, str]:
+    """Con servidor, toda la conexión es del despliegue: la consola no puede enviar su
+    contraseña a otro sitio ni quitarle el cifrado. El remitente se puede fijar solo.
+    """
+    found: dict[str, str] = {}
+    wrong = len(problems)
+    for name, clean in smtp.FIELDS.items():
+        variable = f"KRONIAM_SMTP_{name.upper()}"
+        try:
+            value = _read(env, variable)
+        except ValueError as error:
+            problems.append(str(error))
+            continue
+        if value is not None:
+            try:
+                found[name] = clean(value)
+            except ValueError as error:
+                problems.append(f"{variable} {error}.")
+    if len(problems) > wrong:
+        return {}
+    if "host" not in found:
+        if found.keys() - {"sender"}:
+            problems.append("Las variables KRONIAM_SMTP_* de conexión exigen KRONIAM_SMTP_HOST.")
+        return found
+    security = found.setdefault("security", "starttls")
+    found = {"port": smtp.PORTS[security], "username": "", "password": ""} | found
+    problems.extend(
+        f"KRONIAM_SMTP_{name.upper()}: {text}." for name, text in smtp.problems(found).items()
+    )
+    return found
+
+
 def load(env: Mapping[str, str]) -> Config:
     """Valida todo el entorno y, si algo falla, informa de todos los problemas juntos."""
     problems: list[str] = []
@@ -244,6 +279,7 @@ def load(env: Mapping[str, str]) -> Config:
     master_key = get("KRONIAM_MASTER_KEY", lambda v: v, None)
     secret_key = get("KRONIAM_SECRET_KEY", lambda v: v, None)
     setup_code = get("KRONIAM_SETUP_CODE", lambda v: v, None)
+    mail = _smtp(env, problems)
 
     if profile is Profile.PRODUCTION:
         if url_is_valid and not (public_url or "").startswith("https://"):
@@ -274,6 +310,7 @@ def load(env: Mapping[str, str]) -> Config:
         setup_code=setup_code,
         internal_url=internal_url,
         internal_host=internal_host,
+        smtp=mail,
     )
 
 

@@ -6,13 +6,14 @@
 
 - **Producto:** proveedor OpenID Connect autohospedable, con consola, cuenta personal, organizaciones, grupos, auditoría y API de solo lectura. E1, E2, E3 y la primera parte de E5 están hechas, salvo la prueba con personas (T1-16).
 - **Versión:** `0.4.0.dev2`. Las publicadas están en [imagen](09-imagen-y-operacion.md#versiones-publicadas).
-- **Siguiente:** el **bloque 18**, capacidades, correo y registro ([roadmap](13-roadmap.md#bloques-hasta-la-versión-10)).
-- **Del propietario:** T1-16, que necesita a 3 personas, y las decisiones P-02 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). Ninguna bloquea el bloque 18.
+- **Sin publicar:** el paquete A, con el centro de configuración y el correo SMTP. Por ahora el correo solo envía la prueba.
+- **Siguiente:** el **paquete B**, recuperación, registro y código por correo ([roadmap](13-roadmap.md#paquetes-hasta-la-versión-10)).
+- **Del propietario:** T1-16, que necesita a 3 personas, y las decisiones P-02 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). Ninguna bloquea el paquete B.
 
 ## Cómo retomar
 
 1. Leer [AGENTS.md](../AGENTS.md) y este archivo.
-2. Tomar el primer bloque pendiente del [roadmap](13-roadmap.md). **Uno solo**, salvo que el propietario pida un paquete de bloques independientes.
+2. Tomar el primer paquete pendiente del [roadmap](13-roadmap.md). **Uno solo.**
 3. Leer sus fichas y los documentos que enlaza.
 4. Confirmar versiones de dependencias: los datos externos de este plan son del 2026-12-20.
 5. Implementar con pruebas, en ambos motores cuando afecte a datos.
@@ -36,6 +37,7 @@ La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, 
 | Aplicaciones | Registro en la consola o con un manifiesto repetible, roles con caducidad, dirección interna | [test_applications.py](../tests/test_applications.py), [test_console_applications.py](../tests/test_console_applications.py), [test_manifest.py](../tests/test_manifest.py), [test_internal.py](../tests/test_internal.py) |
 | Organizaciones | Grupos, administración delegada, organización elegida en el token y directorio de miembros; ninguna ruta deja ver ni cambiar lo de otra | [test_organizations.py](../tests/test_organizations.py), [test_directory.py](../tests/test_directory.py), [test_crossing.py](../tests/test_crossing.py), [test_isolation.py](../tests/test_isolation.py) |
 | Integración | Cuatro ejemplos seguidos en Chrome contra la imagen: Django, FastAPI, frontend y Node | [test_examples.py](../tests/test_examples.py) |
+| Capacidades y correo | Siete estados calculados, prueba antes de activar, vuelta a lo último que funcionó, dependencias, secretos cifrados y precedencia del despliegue; SMTP con STARTTLS o TLS y prueba a quien la pide | [test_capabilities.py](../tests/test_capabilities.py), [test_browser.py](../tests/test_browser.py) |
 | Imagen y producción | Sin privilegios y de solo lectura; SBOM y vulnerabilidades; Compose con PostgreSQL y TLS; publicación de lo que probó la CI | [test_image.py](../tests/test_image.py), [test_production.py](../tests/test_production.py), [test_publish.py](../tests/test_publish.py) |
 | Interfaz | Recorridos en Chrome solo con teclado y sin errores de axe; firma de marca, todas las pantallas con las piezas, un solo tema también en Django Admin y Swagger UI, navegación según permisos y confirmación de lo irreversible; copia de KDS repetible | [test_browser.py](../tests/test_browser.py), [test_console.py](../tests/test_console.py), [test_pieces.py](../tests/test_pieces.py), [test_update_kds.py](../tests/test_update_kds.py) |
 
@@ -45,6 +47,7 @@ La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, 
 - La interfaz con un lector de pantalla y en Firefox o Safari (T9-06).
 - La latencia de la introspección de extremo a extremo, con red y TLS.
 - La salida pedida con `POST`: hoy solo se admite `GET`. El plan básico de conformidad no la prueba.
-- Que el secreto TOTP se pueda guardar cifrado en allauth (T4-01) y la compatibilidad real con Agnara (T6-07).
+- El correo con un proveedor real: las pruebas usan un servidor simulado.
+- La compatibilidad real con Agnara (T6-07).
 - Uso real de la clave de Identity Bridge ([seguridad](08-seguridad.md#clave-comprometida-de-las-referencias)).
 - Productos comparados: solo documentación, sin instalarlos.

@@ -1,6 +1,6 @@
 # 04. Capacidades base, opcionales y configuración progresiva
 
-Estado: la base obligatoria y las organizaciones múltiples están [hechas](ESTADO.md#hecho). El resto de las capacidades opcionales y el centro de configuración son `PROPUESTA`.
+Estado: la base obligatoria, las organizaciones múltiples, el centro de configuración y el correo SMTP están [hechos](ESTADO.md#hecho). El resto de las capacidades opcionales es `PROPUESTA`.
 
 ## Dos preguntas distintas
 
@@ -22,7 +22,7 @@ Una capacidad puede ser estructural y estar oculta: la clave de cifrado de los s
 | Consola | Interfaz | No | Activa | No | I | Roles | No | Exposición pública | E1 |
 | Panel personal | Interfaz | No | Activa | No | I | Sesiones | No | — | E2 |
 | Django Admin | Técnica | No | Activa, solo propietarios | Sí | I | Consola | Reinicio | Saltarse servicios | E1 |
-| OpenAPI, Swagger UI y ReDoc | API | No | Activa, con sesión | Con T4-02 | I | API | Reinicio | Revelar superficie | E2 |
+| OpenAPI, Swagger UI y ReDoc | API | No | Activa, con sesión | Todavía no | I | API | — | Revelar superficie | E2 |
 | Configuración inicial y persistencia | Operación | Sí | Activa | No | I | Volumen o PostgreSQL | — | Pérdida de claves | E1 |
 | Auditoría esencial | Seguridad | Sí | Activa | No | I, O | — | No | Datos personales | E1, E2 |
 | Controles mínimos (CSRF, límites, cookies, cabeceras) | Seguridad | Sí | Activa | **No, tampoco en modo simple** | I | — | — | Bloqueo legítimo | E1 |
@@ -89,13 +89,17 @@ Todas nacen **desactivadas**. Las organizaciones múltiples son la excepción: y
 
 ## Centro de configuración
 
+Está en la consola, en **Capacidades** ([services.py](../capabilities/services.py), [test_capabilities.py](../tests/test_capabilities.py)). Lo ve quien tiene `kroniam:system:read`; lo cambia quien tiene `kroniam:system:manage`, que solo da el rol de propietario. Una capacidad nueva se declara en [catalog.py](../capabilities/catalog.py) con sus campos, su prueba y sus dependencias.
+
+Lo guardado no se usa hasta probarlo y activarlo. Mientras tanto sigue en uso la configuración anterior.
+
 ### Estados
 
 | Estado | Significado | Cómo se llega |
 |---|---|---|
 | Disponible | Incluida en esta versión, sin tocar | Instalación |
 | Sin configurar | Se eligió, falta todo | "Añadir" |
-| Configuración incompleta | Faltan datos o una dependencia | Validación local |
+| Configuración incompleta | Faltan datos, una dependencia o la prueba | Validación local |
 | Lista para activar | Datos válidos y prueba correcta | Prueba |
 | Activa | En uso | Acción explícita |
 | Error de conexión | Activa, pero falla la última comprobación | Uso o prueba |
@@ -103,7 +107,7 @@ Todas nacen **desactivadas**. Las organizaciones múltiples son la excepción: y
 
 El estado se calcula de los datos reales; no se escribe a mano. Una capacidad no compilada en la versión no aparece como disponible. **Error de conexión** no apaga la capacidad: muestra desde cuándo y qué falla.
 
-### Ejemplo: añadir Google
+### Ejemplo: añadir Google (T4-06)
 
 1. Se explica qué hará y qué pasos ocurren fuera de KronIAM.
 2. Se muestra la URL de retorno exacta, calculada desde la URL pública configurada, con botón de copia.
@@ -133,10 +137,10 @@ Si coinciden archivo y variable para el mismo dato, el arranque **falla con mens
 ### Reglas
 
 - **Ámbito:** lo global fija máximos; organización y aplicación solo pueden restringir. Una organización puede exigir MFA; no puede eliminar el de la instancia.
-- **Secretos:** se cifran al guardar, nunca se devuelven. La consola muestra "configurado el [fecha]" y permite reemplazar. No aparecen en respuestas, errores, registros ni auditoría.
-- **Auditoría:** quién, cuándo, qué campo y, si no es secreto, valor anterior y nuevo.
-- **Recuperación:** cada cambio crea una revisión; se puede volver a la última que funcionó, también con `kroniam config rollback`.
-- **Prevención de bloqueo:** antes de desactivar un método, exigir MFA o activar solo SSO, se comprueba que al menos un propietario activo podrá entrar **sin depender de ese cambio**. Si no, se rechaza. `kroniam auth restore-local` devuelve el acceso local desde el servidor.
+- **Secretos:** se cifran al guardar, nunca se devuelven. La consola muestra "Configurada el [fecha]" y permite reemplazar. No aparecen en respuestas, errores, registros ni auditoría. Uno guardado solo vale para la conexión con la que se escribió: si cambia el servidor, hay que escribirlo otra vez.
+- **Auditoría:** quién, cuándo, qué campo y, si no es secreto ni puede ser un correo, valor anterior y nuevo.
+- **Recuperación:** cada cambio crea una revisión; se puede volver a la última que pasó la prueba, también con `kroniam config rollback email`. Se conservan las 10 últimas y la que esté en uso.
+- **Prevención de bloqueo (T4-11):** antes de desactivar un método, exigir MFA o activar solo SSO, se comprueba que al menos un propietario activo podrá entrar **sin depender de ese cambio**. Si no, se rechaza. `kroniam auth restore-local` devuelve el acceso local desde el servidor.
 - **Vinculación de cuentas:** [reglas de seguridad](08-seguridad.md#vinculación-de-cuentas-externas).
 
 ### Modo simple

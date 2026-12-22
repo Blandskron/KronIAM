@@ -8,6 +8,8 @@ from django.conf import settings
 from django.db import connection
 
 from audit.models import AuditEvent
+from capabilities import services as capabilities
+from capabilities.email import EMAIL
 from core.config import Profile
 from installation.models import InstallationState
 from installation.services import public_url
@@ -32,7 +34,7 @@ def facts() -> list[tuple[str, str]]:
         ("Última copia", _last_backup()),
         ("Último mantenimiento", _last("maintenance.completed")),
         ("Auditoría", f"Se conserva {config.audit_retention_days} días"),
-        ("Correo", "Sin configurar"),
+        ("Correo", _email()),
         ("Django", django.get_version()),
         ("Inicializada", f"{state.initialized_at:%Y-%m-%d %H:%M} UTC"),
         ("Identificador", str(state.instance_id)),
@@ -43,8 +45,8 @@ def notices() -> list[Notice]:
     """Limitaciones que conviene conocer, según la configuración actual."""
     found = [
         Notice(
-            "Sin correo configurado",
-            "KronIAM todavía no envía mensajes. Para recuperar tu acceso, "
+            "Recuperar el acceso",
+            "KronIAM todavía no envía enlaces por correo. Para recuperar tu acceso, "
             "ejecuta «kroniam recover owner» en el servidor.",
         )
     ]
@@ -69,6 +71,11 @@ def notices() -> list[Notice]:
             )
         )
     return found
+
+
+def _email() -> str:
+    state = capabilities.status(EMAIL).state
+    return "Sin configurar" if state is capabilities.State.AVAILABLE else state.value
 
 
 def _last_backup() -> str:
