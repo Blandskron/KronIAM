@@ -6,7 +6,7 @@
 
 - **Producto:** proveedor OpenID Connect autohospedable, con consola, cuenta personal, organizaciones, grupos, auditoría y API de solo lectura. Todo lo previsto para la 1.0 está hecho.
 - **Versión:** `1.0.1`, publicada el 2026-12-23. Las novedades, en el [registro de cambios](../CHANGELOG.md).
-- **Siguiente:** T1-18, con lo que encuentren KronFlow y KronDocs. Después, E6: cuentas de servicio (T6-01).
+- **Siguiente:** T1-18, con lo que encuentren KronFlow y KronDocs. Después, E6, empezando por lo `P0`: cuentas de servicio (T6-01). La [auditoría del 2026-12-23](13-roadmap.md#prioridades) ordenó lo pendiente para agentes.
 - **Del propietario:** lanzar T1-18 en KronFlow y KronDocs, y las decisiones P-03 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). Comprobar los proveedores reales necesita una aplicación del propietario en Google, Microsoft y GitHub.
 
 ## Cómo retomar
@@ -25,14 +25,14 @@ La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, 
 
 | Área | Qué funciona | Prueba |
 |---|---|---|
-| Base | Dependencias entre módulos, configuración validada, registros JSON, salud, claves de instancia y cifrado con rotación | [test_architecture.py](../tests/test_architecture.py), [test_config.py](../tests/test_config.py), [test_logs.py](../tests/test_logs.py), [test_keys.py](../tests/test_keys.py) |
+| Base | Dependencias entre módulos, configuración validada, registros JSON sin secretos ni correos y con la traza de quien llama, salud, claves de instancia y cifrado con rotación | [test_architecture.py](../tests/test_architecture.py), [test_config.py](../tests/test_config.py), [test_logs.py](../tests/test_logs.py), [test_http.py](../tests/test_http.py), [test_keys.py](../tests/test_keys.py) |
 | Arranque y recuperación | Un solo propietario aunque haya 20 intentos en 4 procesos; portada, enlace del arranque local, `setup-code`, `create-owner` y `recover` | [test_installation.py](../tests/test_installation.py), [test_setup_page.py](../tests/test_setup_page.py), [test_recovery.py](../tests/test_recovery.py) |
 | Límites de intentos | De 50 simultáneos pasan 10, con hilos y con procesos | [test_limits.py](../tests/test_limits.py) |
 | Copia | Cifrada con el servidor en marcha, comprobación y restauración en vacío; guía de PostgreSQL | [test_backup.py](../tests/test_backup.py), [test_guides.py](../tests/test_guides.py) |
 | Permisos | Una sola decisión que deniega por defecto; una ruta sin clasificar rompe la suite | [test_authorization.py](../tests/test_authorization.py), [test_contract.py](../tests/test_contract.py) |
 | Personas y cuenta | Alta con enlace de un uso, suspensión, baja y roles; siempre queda un propietario; sesiones revocables y contraseña reciente antes de lo sensible | [test_people.py](../tests/test_people.py), [test_account.py](../tests/test_account.py) |
 | Auditoría y API | Filtros, conservación y `maintenance run`; cada respuesta contra su esquema; Swagger UI y ReDoc locales | [test_audit.py](../tests/test_audit.py), [test_auditing.py](../tests/test_auditing.py), [test_api.py](../tests/test_api.py) |
-| OpenID Connect | Código con PKCE, consentimiento, renovación con rotación, revocación, introspección, salida y rotación de la clave de firma en marcha | [test_oidc.py](../tests/test_oidc.py), [test_tokens.py](../tests/test_tokens.py), [conformidad](15-pruebas-y-compatibilidad.md#conformidad-openid-connect) |
+| OpenID Connect | Código con PKCE, consentimiento, renovación con rotación, aviso en la auditoría si un código o una renovación vuelve, revocación, introspección, salida y rotación de la clave de firma en marcha | [test_oidc.py](../tests/test_oidc.py), [test_tokens.py](../tests/test_tokens.py), [conformidad](15-pruebas-y-compatibilidad.md#conformidad-openid-connect) |
 | Aplicaciones | Registro en la consola o con un manifiesto repetible, roles con caducidad, dirección interna | [test_applications.py](../tests/test_applications.py), [test_console_applications.py](../tests/test_console_applications.py), [test_manifest.py](../tests/test_manifest.py), [test_internal.py](../tests/test_internal.py) |
 | Aplicaciones propias | Quien entra ve el nombre de la aplicación, sin KronIAM ni permiso; vuelve a ella al recuperar la contraseña y al salir; solo las marca quien gestiona toda la plataforma | [test_own_applications.py](../tests/test_own_applications.py) |
 | Organizaciones | Grupos, administración delegada, organización elegida en el token y directorio de miembros; ninguna ruta deja ver ni cambiar lo de otra | [test_organizations.py](../tests/test_organizations.py), [test_directory.py](../tests/test_directory.py), [test_crossing.py](../tests/test_crossing.py), [test_isolation.py](../tests/test_isolation.py) |

@@ -59,7 +59,7 @@ Quien pregunta se identifica con el identificador y el secreto de un cliente con
 | `iss` | La URL pública |
 | `sub` | UUID del usuario |
 | `aud` | Recursos registrados para los que vale |
-| `client_id`, `scope`, `exp` | Los del token |
+| `client_id`, `scope`, `iat`, `exp` | Los del token. `iat`, cuándo se emitió, desde la versión siguiente a la 1.0.1 |
 | `organization` | UUID de la organización elegida al entrar ([ADR-23](../06-decisiones.md#adr-23)). El ID Token y `userinfo` la dicen también |
 | `roles` | Códigos de los roles del usuario **en la aplicación de `aud` y esa organización**. Se calculan al preguntar |
 
@@ -76,6 +76,28 @@ El ID Token dice cómo entró la persona, para que la aplicación decida ([test_
 `acr_values` en la petición no obliga a nada: la aplicación debe mirar el `acr` que recibe.
 
 **Varios servicios por petición.** Cada servicio valida el token que recibe y puede guardar la respuesta un máximo de 60 s y nunca más allá de `exp`, con el SHA-256 del token como clave. Ese es el retraso con que notará una suspensión. Las respuestas `active: false` no hace falta guardarlas. Los servicios de una misma aplicación comparten audiencia; si deben aislarse entre sí, son aplicaciones distintas.
+
+### No reenvíes el token
+
+El token de una persona vale para **la aplicación de su audiencia y nada más**. No lo envíes a otra aplicación, a un servidor MCP ajeno, a un proveedor de modelos ni a un modelo: quien lo recibe puede usarlo contra tu API como si fuera esa persona.
+
+- **KronIAM lo impide solo en parte:** otra aplicación que pregunte por él recibe `active: false`. Pero quien lo recibe ya lo tiene, y los servicios de tu misma aplicación sí lo aceptan.
+- **Hoy, para llamar a otra aplicación,** usa una credencial propia de tu servicio, comprueba antes el permiso en tu servidor y envía solo la persona y la organización que devolvió la introspección. El destino confía entonces en tu servicio, no en la persona: dale el mínimo.
+- **Aún no existe** el canje por un token de otra audiencia. Está en el [roadmap](../13-roadmap.md#t6-09--canje-de-tokens-entre-servicios).
+
+### Filtrar documentos y herramientas
+
+Con lo que devuelve la introspección, tu servidor puede decidir qué documentos se buscan o qué herramientas se ofrecen:
+
+| Para | Usa | Cuidado |
+|---|---|---|
+| Separar empresas | `organization` | Siempre, y antes que nada |
+| Lo de una persona | `sub` | Nunca el correo |
+| Lo de un perfil, o una herramienta | `roles` | Solo dentro de esa `organization`. Una herramienta sin rol declarado se deniega |
+
+- Los principales de una consulta salen de esta respuesta, en el servidor. Nunca del navegador, del cuerpo de la petición ni del modelo.
+- El filtro va **dentro de la consulta**, no sobre los resultados.
+- KronIAM no conoce tus documentos: qué puede ver cada principal lo guarda tu aplicación. Los grupos no se comunican todavía ([roadmap](../13-roadmap.md#t6-11--contrato-de-permisos-para-el-ecosistema)); un rol de aplicación concedido a un grupo sí llega en `roles`.
 
 **Cómo se pide.** La aplicación pide `resource` con su identificador de recurso al autorizar o al canjear; solo admite el suyo. Sin él, el token sirve para `userinfo` pero ninguna API lo acepta. Un token de renovación o desconocido responde `active: false`. Sin identificarse, o con un cliente sin secreto, la respuesta es 401.
 

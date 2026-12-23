@@ -35,7 +35,7 @@ Registrar un agente crea una **identidad**; no implementa A2A.
 | Permiso efectivo | Los del agente | **Intersección** de persona, agente, aplicación y delegación |
 | Renovación | No | Limitada por la delegación |
 
-El permiso delegado se recalcula al emitir y al introspeccionar. Las cadenas de varios agentes quedan **fuera** hasta que una biblioteca establecida ofrezca el intercambio de tokens (RFC 8693).
+El permiso delegado se recalcula al emitir y al introspeccionar. Llamar a otro servicio en nombre de la persona necesita el canje de tokens (RFC 8693), que ni DOT 3.4.2 ni oauthlib 4 traen: lo resuelve [T6-09](13-roadmap.md#t6-09--canje-de-tokens-entre-servicios). Las cadenas de varios agentes quedan **fuera** hasta entonces.
 
 ## Delegación y aprobación (E7)
 
@@ -53,8 +53,8 @@ El permiso delegado se recalcula al emitir y al introspeccionar. Las cadenas de 
 |---|---|
 | Metadatos RFC 8414 o descubrimiento OIDC, `iss` (RFC 9207) y PKCE S256 | Hecho |
 | `resource` en autorización y token (RFC 8707) | Hecho para el recurso de la propia aplicación; falta exigirlo en recursos MCP |
-| Registro de clientes | Preregistro. CIMD opcional, `EXPERIMENTAL`, con lista de dominios: es un borrador y descargar documentos ajenos abre SSRF. **Registro dinámico desactivado**: la especificación lo declara obsoleto |
-| Metadatos del recurso (RFC 9728) | Los publica **cada servidor MCP**, no KronIAM |
+| Registro de clientes | Preregistro. CIMD opcional, `EXPERIMENTAL`, con lista de dominios: es un borrador (`-03`, noviembre de 2026) y descargar documentos ajenos abre SSRF. **Registro dinámico desactivado**: la especificación lo declara obsoleto |
+| Metadatos del recurso (RFC 9728) | Los publica **cada servidor MCP**. KronIAM solo debe publicar los de su propia API, `/api/v1/`, que hoy no tiene (T6-05) |
 
 Un servidor MCP no reenvía a otra API el token que recibe: pide el suyo para esa audiencia.
 

@@ -144,6 +144,7 @@ def introspect(value: str, caller: Client) -> dict[str, Any]:
         "aud": token.resource,
         "client_id": token.application.client_id,
         "scope": token.scope,
+        "iat": int(token.created.timestamp()),
         "exp": int(token.expires.timestamp()),
         "organization": str(organization.pk),
         "roles": roles.codes(user, application, organization),
