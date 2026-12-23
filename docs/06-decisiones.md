@@ -256,7 +256,7 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 
 | ID | Decisión | Recomendación | Bloquea |
 |---|---|---|---|
-| P-02 | Registro y nombre de la imagen | Docker Hub, `blandskron/kroniam`: el propietario publicó ahí la primera imagen el 2026-12-21. Falta decidir si también GHCR | Nada |
+| P-02 | Publicar también en GitHub Packages. El [flujo](09-imagen-y-operacion.md#publicar) está listo desde el 2026-12-23 | Docker Hub sigue siendo el registro principal, el de las guías. GitHub Packages, como copia con la procedencia firmada. Falta lanzarlo y hacer público el paquete | Nada |
 | P-03 | ¿Se usó alguna vez la clave de Identity Bridge? | Tratarla como comprometida | Nada del producto |
 | P-04 | Original vectorial de los logotipos de BLANDSKRON y KronIAM. Las [variantes en WebP](12-interfaces-y-documentacion.md#logotipos-recibidos) ya están en las pantallas | Entregar el original en SVG y confirmar que el símbolo del círculo de KronIAM sirve de icono. La marca queda fuera de la licencia del código | El icono de pestaña; nada más |
 | P-05 | PKCE opcional para clientes con secreto. Hoy se exige a todos; el plan básico de la [suite de conformidad](15-pruebas-y-compatibilidad.md#conformidad-openid-connect) solo lo envía en una prueba y 28 de 35 fallan por eso | Mantenerlo obligatorio por defecto (RFC 9700 lo recomienda) y, si se quiere el plan entero, un ajuste por cliente confidencial, apagado de serie, con `nonce` obligatorio | Que el plan básico pase entero |

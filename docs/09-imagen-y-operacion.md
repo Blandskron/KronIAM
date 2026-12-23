@@ -79,11 +79,24 @@ Con `--latest`, el commit tiene que ser el último de `main` en GitHub. Sin ella
 3. Enseña el plan y **solo sigue si se escribe la etiqueta completa**, o si ya se dio con `--confirm <etiqueta>`. Sin terminal ni `--confirm`, o con el árbol cambiado, no publica.
 4. Sube `<etiqueta>-amd64` y `<etiqueta>-arm64`, con el SBOM de BuildKit adjunto, y crea el índice `<etiqueta>`.
 
-Necesita `gh`, haber entrado con `docker login` y el almacén de imágenes de containerd, que conserva el SBOM adjunto; Docker Desktop lo usa por defecto. Lo prueba [test_publish.py](../tests/test_publish.py) con las órdenes simuladas. Firma y procedencia, pendientes. Publicar exige autorización del propietario; desde el 2026-12-22 la tiene `latest`, que el agente confirma con `--confirm` tras cada subida con la CI en verde. Las estables siguen pidiéndola cada vez.
+Necesita `gh`, haber entrado con `docker login` y el almacén de imágenes de containerd, que conserva el SBOM adjunto; Docker Desktop lo usa por defecto. Lo prueba [test_publish.py](../tests/test_publish.py) con las órdenes simuladas. Publicar exige autorización del propietario; desde el 2026-12-22 la tiene `latest`, que el agente confirma con `--confirm` tras cada subida con la CI en verde. Las estables siguen pidiéndola cada vez.
+
+**Desde GitHub.** El flujo [publish.yml](../.github/workflows/publish.yml), que solo se lanza a mano y desde `main`, ejecuta ese mismo guion y firma la procedencia: qué commit y qué flujo la publicaron. **Todavía no se ha ejecutado.** Se elige el registro:
+
+| Registro | Qué necesita |
+|---|---|
+| GitHub Packages, `ghcr.io/blandskron/kroniam` | Nada: usa el token del propio flujo. La primera vez el paquete nace privado y el propietario lo hace público en sus ajustes |
+| Docker Hub | El secreto `DOCKERHUB_TOKEN` en el entorno `docker-hub` del repositorio |
+
+Lo publicado así se comprueba con `gh attestation verify oci://ghcr.io/blandskron/kroniam:latest --repo Blandskron/KronIAM`. Demuestra de dónde sale la imagen, no que sea segura.
+
+### Ficha de Docker Hub
+
+El texto es [dockerhub.md](dockerhub.md) y la descripción corta está en [update_dockerhub.py](../deploy/update_dockerhub.py). El flujo [dockerhub.yml](../.github/workflows/dockerhub.yml) los sube al cambiar en `main`, con el mismo secreto; sin él, avisa y no hace nada. La categoría se elige a mano en Docker Hub. No hacen falta *webhooks*: avisan a otro servicio cuando se sube una etiqueta, y ninguno lo espera.
 
 ### Versiones publicadas
 
-En [Docker Hub](https://hub.docker.com/r/blandskron/kroniam/tags), sin firma ni procedencia. En producción fija siempre un número. `latest` cambia sin aviso y dice la versión del paquete que lleva; el commit exacto está en su etiqueta `org.opencontainers.image.revision`. Las `.devN` son anteriores a la 1.0, no se usan y no habrá más.
+En [Docker Hub](https://hub.docker.com/r/blandskron/kroniam/tags). Las publicadas hasta ahora no llevan firma ni procedencia. En producción fija siempre un número. `latest` cambia sin aviso y dice la versión del paquete que lleva; el commit exacto está en su etiqueta `org.opencontainers.image.revision`. Las `.devN` son anteriores a la 1.0, no se usan y no habrá más.
 
 | Etiqueta | Arquitecturas | Commit |
 |---|---|---|

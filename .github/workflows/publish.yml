@@ -1,0 +1,85 @@
+# Publica la imagen que ya probó la CI, sin construir otra, y firma de dónde sale.
+# Solo a mano, desde main: publicar lo decide el propietario (AGENTS.md).
+name: Publicar la imagen
+
+on:
+  workflow_dispatch:
+    inputs:
+      registry:
+        description: Dónde
+        type: choice
+        options: [ghcr.io, docker.io]
+      tag:
+        description: Etiqueta. «estable» es la versión de pyproject.toml y no se podrá cambiar
+        type: choice
+        options: [latest, estable]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: ${{ inputs.registry == 'docker.io' && 'docker-hub' || 'github-packages' }}
+    permissions:
+      contents: read
+      # Leer los artefactos de la CI.
+      actions: read
+      packages: write
+      # Firmar la procedencia con la identidad de este flujo.
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.12.8"
+      # Conserva el SBOM adjunto al cargar la imagen.
+      - name: Almacén de containerd
+        run: |
+          echo '{"features": {"containerd-snapshotter": true}}' | sudo tee /etc/docker/daemon.json
+          sudo systemctl restart docker
+      - name: Entrar en GitHub Packages
+        if: inputs.registry == 'ghcr.io'
+        env:
+          TOKEN: ${{ github.token }}
+        run: echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - name: Entrar en Docker Hub
+        if: inputs.registry == 'docker.io'
+        env:
+          TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: echo "$TOKEN" | docker login --username blandskron --password-stdin
+      - name: Publicar
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ inputs.registry == 'ghcr.io' && 'ghcr.io/blandskron/kroniam' || 'blandskron/kroniam' }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [ "$TAG" = latest ]; then
+            set -- --latest --confirm "$REPOSITORY:latest"
+          else
+            version=$(uv version --short)
+            set -- --confirm "$REPOSITORY:$version"
+            TAG=$version
+          fi
+          uv run --no-project --python 3.14 deploy/publish_image.py --repository "$REPOSITORY" "$@"
+          digest=$(docker buildx imagetools inspect "$REPOSITORY:$TAG" --format '{{json .Manifest}}' | jq -er .digest)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ inputs.registry }}/blandskron/kroniam
+          subject-digest: ${{ steps.publish.outputs.digest }}
+          push-to-registry: true
+          # Solo existe para organizaciones.
+          create-storage-record: false
+      - name: Salir del registro
+        if: always()
+        run: docker logout ${{ inputs.registry == 'ghcr.io' && 'ghcr.io' || '' }}
