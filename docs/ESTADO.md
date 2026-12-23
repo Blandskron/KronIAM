@@ -1,13 +1,13 @@
 # Estado de KronIAM
 
-**Última actualización:** 2026-12-22. El detalle de cada tarea terminada está en el historial de Git; aquí queda lo que existe y qué lo prueba.
+**Última actualización:** 2026-12-23. El detalle de cada tarea terminada está en el historial de Git; aquí queda lo que existe y qué lo prueba.
 
 ## Dónde estamos
 
 - **Producto:** proveedor OpenID Connect autohospedable, con consola, cuenta personal, organizaciones, grupos, auditoría y API de solo lectura. Todo lo previsto para la 1.0 está hecho.
-- **Versión:** `1.0.0`, la primera estable. `latest` lleva además lo que está [sin publicar](../CHANGELOG.md#sin-publicar) en una versión estable.
-- **Siguiente:** la 1.0.1, cuando la pida el propietario, y T1-18, con lo que encuentren KronFlow y KronDocs. Después, E6: cuentas de servicio (T6-01).
-- **Del propietario:** pedir la 1.0.1, lanzar T1-18 en KronFlow y KronDocs, y las decisiones P-02 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). Comprobar los proveedores reales necesita una aplicación del propietario en Google, Microsoft y GitHub.
+- **Versión:** `1.0.1`, preparada y sin publicar; la última publicada es la `1.0.0`. Las novedades, en el [registro de cambios](../CHANGELOG.md).
+- **Siguiente:** publicar la 1.0.1, con el permiso del propietario, y T1-18, con lo que encuentren KronFlow y KronDocs. Después, E6: cuentas de servicio (T6-01).
+- **Del propietario:** autorizar la publicación de la 1.0.1, lanzar T1-18 en KronFlow y KronDocs, y las decisiones P-02 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). Comprobar los proveedores reales necesita una aplicación del propietario en Google, Microsoft y GitHub.
 
 ## Cómo retomar
 

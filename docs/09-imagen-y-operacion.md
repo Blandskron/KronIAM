@@ -81,12 +81,12 @@ Con `--latest`, el commit tiene que ser el último de `main` en GitHub. Sin ella
 
 Necesita `gh`, haber entrado con `docker login` y el almacén de imágenes de containerd, que conserva el SBOM adjunto; Docker Desktop lo usa por defecto. Lo prueba [test_publish.py](../tests/test_publish.py) con las órdenes simuladas. Publicar exige autorización del propietario; desde el 2026-12-22 la tiene `latest`, que el agente confirma con `--confirm` tras cada subida con la CI en verde. Las estables siguen pidiéndola cada vez.
 
-**Desde GitHub.** El flujo [publish.yml](../.github/workflows/publish.yml), que solo se lanza a mano y desde `main`, ejecuta ese mismo guion y firma la procedencia: qué commit y qué flujo la publicaron. **Todavía no se ha ejecutado.** Se elige el registro:
+**Desde GitHub.** El flujo [publish.yml](../.github/workflows/publish.yml), ejecuta ese mismo guion y firma la procedencia: qué commit y qué flujo la publicaron. Tras cada subida a `main` con la CI en verde mueve `latest` en los dos registros. Una versión estable solo sale si el propietario lo lanza a mano y elige `estable` y el registro:
 
 | Registro | Qué necesita |
 |---|---|
 | GitHub Packages, `ghcr.io/blandskron/kroniam` | Nada: usa el token del propio flujo. La primera vez el paquete nace privado y el propietario lo hace público en sus ajustes |
-| Docker Hub | El secreto `DOCKERHUB_TOKEN` en el entorno `docker-hub` del repositorio |
+| Docker Hub | El secreto `DOCKERHUB_TOKEN` en el entorno `docker-hub` del repositorio. Sin él, avisa y no publica ahí |
 
 Lo publicado así se comprueba con `gh attestation verify oci://ghcr.io/blandskron/kroniam:latest --repo Blandskron/KronIAM`. Demuestra de dónde sale la imagen, no que sea segura.
 

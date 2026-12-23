@@ -50,7 +50,7 @@ Las claves del archivo están en la [referencia](referencia.md#manifiesto-de-una
 
 ## Que tus usuarios no vean KronIAM
 
-Marca la aplicación como **propia**: en la consola, al registrarla o en su página; o en el manifiesto, con `first_party = true`. Lo decide solo quien gestiona las aplicaciones de toda la plataforma. Desde la versión siguiente a la 1.0.0.
+Marca la aplicación como **propia**: en la consola, al registrarla o en su página; o en el manifiesto, con `first_party = true`. Lo decide solo quien gestiona las aplicaciones de toda la plataforma. Desde la 1.0.1.
 
 | Momento | Qué ve la persona |
 |---|---|

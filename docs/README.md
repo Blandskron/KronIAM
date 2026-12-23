@@ -1,6 +1,6 @@
 # Documentación de KronIAM
 
-Índice único. La versión estable es la **1.0.0**; lo que cambia en cada una está en el [registro de cambios](../CHANGELOG.md).
+Índice único. La versión estable es la **1.0.1**; lo que cambia en cada una está en el [registro de cambios](../CHANGELOG.md).
 
 ## Para usarlo
 

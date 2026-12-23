@@ -4,19 +4,23 @@ Versiones `MAYOR.MENOR.PARCHE`. Qué se mantiene entre ellas está en el [contra
 
 ## Sin publicar
 
-Se puede probar con la imagen `blandskron/kroniam:latest`, que sigue a `main`. En producción, fija el número de una versión estable.
+Nada todavía. La imagen `blandskron/kroniam:latest` sigue a `main`; en producción, fija el número de una versión estable.
+
+## 1.0.1 (2026-12-23)
+
+**Corrige un fallo de seguridad: actualiza si usas la 1.0.0.** Haz antes una [copia](docs/guias/copia.md). La base se migra sola al arrancar y no hay vuelta atrás salvo restaurarla.
 
 - **Seguridad:** quien demuestra por primera vez que un correo es suyo, con un código o al recuperar la contraseña, se queda la cuenta para él solo. El primer código pide fijar una contraseña nueva si la cuenta ya tenía otra forma de entrar; al guardarla se cierran las sesiones y se retiran las passkeys y los proveedores anteriores. A quien no haya verificado su correo se le pide una vez.
 - **[Desde el código](docs/guias/codigo.md), sin la imagen publicada:** `docker compose up -d --build` en el repositorio, o `kroniam local` sin Docker, también en Windows. Un `docker build .` corriente ya funciona.
 - Los enlaces ya no van subrayados: el subrayado aparece al pasar el cursor, como en la navegación y los botones de KronDesignSystem.
-- django-allauth 65.23.3, con correcciones de seguridad.
+- django-allauth 65.23.3 y Pillow 13.0.0, con correcciones de seguridad.
 - **Portada** en `/` con enlaces a la consola, Swagger, ReDoc y las guías. La documentación de la API y su esquema ya no piden sesión; los datos, sí.
 - **Crear al administrador es abrir un enlace:** en una prueba local, el arranque lo escribe en los registros. Siguen `setup-code` y `create-owner`. Con `KRONIAM_PUBLIC_URL`, el asistente no pregunta la dirección.
 - **[Aplicaciones propias](docs/guias/integrar.md#que-tus-usuarios-no-vean-kroniam):** tus usuarios ven el nombre de tu aplicación, sin KronIAM ni página de permiso. Se marca en la consola o con `first_party` en el manifiesto; las que ya existen no cambian.
 - Tras recuperar la contraseña o crear la cuenta se vuelve a la aplicación desde la que se vino.
 - El remitente del correo admite un nombre: `KronFlow <hola@example.org>`.
 - El logotipo de KronIAM en la cabecera y en la firma de todas las pantallas.
-- [Guía para agentes de código](docs/guias/agente.md): un texto que se pega y [los archivos](deploy/local) que instalan KronIAM y registran una aplicación con una orden. Sirven con la imagen 1.0.0. Hay también un [llms.txt](llms.txt).
+- [Guía para agentes de código](docs/guias/agente.md): un texto que se pega y [los archivos](deploy/local) que instalan KronIAM y registran una aplicación con una orden. Hay también un [llms.txt](llms.txt).
 - [Referencia](docs/guias/referencia.md) única de variables, órdenes y manifiesto; la introspección está ahora en el [contrato](docs/guias/contrato.md#introspección).
 - El [contrato](docs/guias/contrato.md) aclara hasta dónde vale un rol, qué comprobar sin biblioteca y para qué sirve `client_credentials`; la guía de [importación](docs/guias/importar.md), cómo traer a quien ya estaba activo.
 

@@ -64,7 +64,7 @@ def test_schema_is_valid_and_matches_its_copy() -> None:
 
     validate_schema(schema)  # type: ignore[no-untyped-call]
     assert not GENERATOR_STATS, "drf-spectacular no entiende alguna vista"
-    assert schema["info"]["version"] == "1.0.0"
+    assert schema["info"]["version"] == "1.0.1"
     assert all(path.startswith("/api/v1/") for path in schema["paths"])
     assert COPY.read_text(encoding="utf-8") == text(), "Ejecuta: uv run python tests/openapi.py"
 
