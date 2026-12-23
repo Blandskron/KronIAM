@@ -1,0 +1,25 @@
+# KronIAM construido desde este código, para probarlo o cambiarlo en este equipo.
+# Guía: docs/guias/codigo.md. En producción, deploy/production.
+#
+#   docker compose up -d --build
+#   docker compose logs kroniam
+name: kroniam-codigo
+
+services:
+  kroniam:
+    build: .
+    image: kroniam:codigo
+    environment:
+      KRONIAM_PUBLIC_URL: http://localhost:${KRONIAM_PORT:-8080}
+    ports:
+      - "127.0.0.1:${KRONIAM_PORT:-8080}:8000"
+    volumes:
+      - data:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+volumes:
+  data:

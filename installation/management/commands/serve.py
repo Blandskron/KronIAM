@@ -29,7 +29,17 @@ class Command(BaseCommand):
 
     def handle(self, *args: Any, **options: Any) -> None:
         if sys.platform == "win32":
-            raise CommandError("Gunicorn no funciona en Windows: usa 'kroniam runserver'.")
+            raise CommandError("Gunicorn no funciona en Windows: usa 'kroniam local' o Docker.")
+        self.prepare()
+        logger.info("Sirviendo", extra={"port": settings.KRONIAM.port})
+        # Sustituye a este proceso: Gunicorn recibe directamente las señales de parada.
+        os.execv(  # noqa: S606
+            sys.executable,
+            [sys.executable, "-m", "gunicorn", "-c", "python:config.gunicorn", "config.wsgi"],
+        )
+
+    def prepare(self, port: int = 8080) -> None:
+        """Deja la base lista y enseña el enlace del administrador, si toca."""
         try:
             startup.wait_for_database()
             if settings.KRONIAM.auto_migrate:
@@ -40,13 +50,7 @@ class Command(BaseCommand):
             raise CommandError(str(error)) from None
         if settings.KRONIAM_KEYS is None:
             raise CommandError(keys.MISSING)
-        if link := services.invitation():
+        if link := services.invitation(port):
             # Fuera de los registros JSON, para leerlo de un vistazo en la terminal.
             self.stderr.write(WELCOME.format(line="─" * 78, link=link))
         connection.close()
-        logger.info("Sirviendo", extra={"port": settings.KRONIAM.port})
-        # Sustituye a este proceso: Gunicorn recibe directamente las señales de parada.
-        os.execv(  # noqa: S606
-            sys.executable,
-            [sys.executable, "-m", "gunicorn", "-c", "python:config.gunicorn", "config.wsgi"],
-        )

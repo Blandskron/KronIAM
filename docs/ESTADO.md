@@ -39,6 +39,7 @@ La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, 
 | Invitaciones | Un uso, 7 días y solo para ese correo, con cuenta o creándola; por correo o con enlace copiado; anular, repetir y desactivar las invalida; de otra organización no se ven | [test_invitations.py](../tests/test_invitations.py), [test_crossing.py](../tests/test_crossing.py), [test_browser.py](../tests/test_browser.py) |
 | Políticas por organización | Segundo factor y antigüedad del acceso; en la consola, al entrar en una aplicación y en los tokens ya emitidos; nunca relajan la instancia | [test_policies.py](../tests/test_policies.py) |
 | Integración | Cuatro ejemplos seguidos en Chrome contra la imagen: Django, FastAPI, frontend y Node | [test_examples.py](../tests/test_examples.py) |
+| Desde el código | Sin la imagen publicada: Compose que la construye, `kroniam local` en Windows y Linux y `serve` en Linux; [guía](guias/codigo.md) | [test_source.py](../tests/test_source.py) |
 | Añadirlo con un agente | [Guía](guias/agente.md) y [archivos](../deploy/local) que instalan, registran la aplicación y escriben su configuración con una orden, en `sh` y PowerShell; repetible y sin contraseñas de serie | [test_local_kit.py](../tests/test_local_kit.py) |
 | Documentación | Todo enlace y apartado existe | [test_docs.py](../tests/test_docs.py) |
 | Capacidades y correo | Siete estados calculados, prueba antes de activar, vuelta a lo último que funcionó, dependencias, secretos cifrados y precedencia del despliegue; SMTP con STARTTLS o TLS y prueba a quien la pide | [test_capabilities.py](../tests/test_capabilities.py), [test_browser.py](../tests/test_browser.py) |
@@ -55,6 +56,7 @@ La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, 
 
 ## No verificado
 
+- KronIAM desde el código, sin Docker, en macOS.
 - Que un agente ajeno siga la [guía](guias/agente.md) de principio a fin en un proyecto suyo: lo prueba T1-18.
 - M4: que otra persona instale con la guía, y cuánto tarda. M5, con una persona que siga la guía de integración; el recorrido automático tarda entre 11 y 15 s.
 - La interfaz con un lector de pantalla (T9-06) y en el Safari de Apple: el WebKit de Playwright no es el mismo.

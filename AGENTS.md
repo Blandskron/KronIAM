@@ -35,7 +35,8 @@ uv run ruff format && uv run ruff check && uv run mypy
 # Imagen, con Docker en marcha. Publicarla exige autorización.
 uv run python deploy/build_image.py
 KRONIAM_TEST_IMAGE=kroniam:<versión> uv run pytest tests/test_image.py tests/test_guides.py \
-  tests/test_production.py tests/test_upgrade.py tests/test_examples.py tests/test_local_kit.py   # Chrome y Node
+  tests/test_production.py tests/test_upgrade.py tests/test_examples.py tests/test_local_kit.py \
+  tests/test_source.py   # Chrome y Node
 
 # Otros navegadores y capturas de referencia, con Docker en marcha.
 KRONIAM_TEST_ENGINE=firefox uv run pytest tests/test_browser.py   # o webkit
@@ -47,13 +48,13 @@ uv run python deploy/publish_image.py --repository blandskron/kroniam   # la ver
 ```
 
 - La dirección de las dependencias entre módulos está en `tests/architecture.py`. `config/` compone la aplicación y ningún módulo lo importa. Un módulo nuevo se añade allí, en `pyproject.toml`, en `.dockerignore` y en `tests/check_dist.py`; un paquete externo, allí y en `docs/05-arquitectura-y-dominio.md`.
-- El servidor exige claves: `KRONIAM_DATA_DIR=<carpeta existente> uv run kroniam migrate` las crea junto con la base. Las pruebas usan un directorio temporal.
+- El servidor exige claves: `uv run kroniam migrate` las crea junto con la base, en `data/` o en la carpeta existente que diga `KRONIAM_DATA_DIR`. Las pruebas usan un directorio temporal.
 - Django Admin es de solo lectura: cada modelo y campo visible se decide en `console/admin.py`. No existe `create_superuser`: el propietario solo nace en `installation.services`, con `kroniam create-owner` o un código de instalación: el de `kroniam setup-code`, uno montado o, solo en una prueba local, el del enlace del arranque.
 
 - Toda vista lleva `public`, `session_required` o `permission_required(...)`, y una ruta pública nueva se añade a `tests/test_contract.py`. Se decide con `authorization.services.is_allowed`, nunca con `has_perm` ni `is_superuser`. Una operación sensible añade `recent_password_required`.
 - Lo que se guarde de una persona sale en `account_portal.personal_data.export` y se retira en `authorization.people._anonymize`, o al recibir la baja.
 - Todo modelo con `organization` usa `OrganizationManager` y se consulta con `in_organization(...)`.
-- Para verlo: `kroniam migrate` y `kroniam runserver`, con la misma `KRONIAM_DATA_DIR`. `runserver` es solo para desarrollo.
+- Para verlo: `uv run kroniam local`, que guarda sus datos en `data/`. Con recarga al cambiar el código, `kroniam migrate` y `kroniam runserver`. Ninguno sirve para producción.
 - API: una vista hereda de `api.base.ApiView` y declara `access`. Si cambia el esquema, `uv run python tests/openapi.py` actualiza su copia. Una acción de auditoría nueva se nombra en `audit/catalog.py`.
 - OAuth: `oidc/server.py` lista los flujos que existen; no se montan las rutas de DOT. Las claves de firma salen de `core.signing`, nunca de un ajuste. Una vista que pueda acabar en otro sitio tras un formulario declara `leaves_site`.
 - Interfaz: colores y componentes de `core/static/kds`, que no se edita y se rehace con `deploy/update_kds.py`. Las pantallas usan las piezas `{% ui "…" %}` de `core/templates/ui`, nunca clases `k-*`. Las plantillas no llevan estilos, guiones ni URL externas: la CSP los bloquea. Si cambia una pantalla, se aceptan sus capturas de `tests/screens` y se revisan; una pantalla nueva se añade a `tests/test_screens.py`. La marca está en `core/static/brand` y `core/templates/brand`.

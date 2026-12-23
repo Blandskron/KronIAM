@@ -2,7 +2,7 @@
 
 Necesitas [Docker](https://docs.docker.com/get-started/get-docker/) en marcha y el puerto 8080 libre. Las órdenes sirven en Bash y PowerShell.
 
-> Así se prueba en tu equipo. Para personas reales, [producción con TLS](produccion.md). Si quieres añadirlo a un proyecto y no sabes cómo, [pídeselo a tu agente de código](agente.md).
+> Así se prueba en tu equipo. Para personas reales, [producción con TLS](produccion.md). Si quieres añadirlo a un proyecto y no sabes cómo, [pídeselo a tu agente de código](agente.md). ¿Prefieres el código a la imagen? [Levántalo desde él](codigo.md).
 
 ## 1. Arranca KronIAM
 

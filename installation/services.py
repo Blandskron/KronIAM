@@ -129,12 +129,12 @@ def prepare() -> Status:
     return current
 
 
-def setup_link(code: str) -> str:
+def setup_link(code: str, port: int = 8080) -> str:
     """El asistente con el código puesto. Sin URL pública, el puerto de los ejemplos."""
-    return f"{settings.KRONIAM.public_url or 'http://localhost:8080'}/setup/?code={code}"
+    return f"{settings.KRONIAM.public_url or f'http://localhost:{port}'}/setup/?code={code}"
 
 
-def invitation() -> str | None:
+def invitation(port: int = 8080) -> str | None:
     """El enlace para crear al propietario que enseña el arranque, o ``None`` si no toca.
 
     Solo en una prueba local. En producción los registros suelen acabar en otro sitio y un
@@ -147,7 +147,7 @@ def invitation() -> str | None:
     if status() is not Status.UNINITIALIZED or configuration.setup_code or exposed:
         return None
     code, _ = issue_code()
-    return setup_link(code)
+    return setup_link(code, port)
 
 
 # Código de instalación

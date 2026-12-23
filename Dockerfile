@@ -16,8 +16,9 @@ COPY . .
 RUN uv sync --locked --no-default-groups --no-editable
 # jwcrypto instala sus pruebas, con claves privadas de ejemplo.
 RUN find /opt/kroniam -path '*/jwcrypto/*' -name 'tests*' -delete
-ARG VERSION
-RUN test "$VERSION" = "$(/opt/kroniam/bin/python -c 'from importlib.metadata import version; print(version("kroniam"))')"
+# Sin ella, con un «docker build» corriente, no hay nada que comprobar.
+ARG VERSION=unknown
+RUN test "$VERSION" = unknown || test "$VERSION" = "$(/opt/kroniam/bin/python -c 'from importlib.metadata import version; print(version("kroniam"))')"
 
 FROM python:3.14.11-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76
 # En producción no se instala nada: sin pip hay menos que vigilar.
@@ -29,7 +30,7 @@ COPY --from=build /opt/kroniam /opt/kroniam
 ENV PATH=/opt/kroniam/bin:/usr/local/bin:/usr/bin:/bin \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
-ARG VERSION
+ARG VERSION=unknown
 ARG REVISION=unknown
 ARG CREATED=1970-01-01T00:00:00Z
 LABEL org.opencontainers.image.title="KronIAM" \

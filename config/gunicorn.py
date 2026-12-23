@@ -15,7 +15,8 @@ threads = 8
 # Al parar, termina lo que está en curso. Deja margen a los 30 s de los orquestadores.
 graceful_timeout = 25
 # La raíz puede ser de solo lectura, y /tmp puede estar en disco y retrasar el latido.
-worker_tmp_dir = "/dev/shm"  # noqa: S108
+# macOS no la tiene.
+worker_tmp_dir = "/dev/shm" if os.path.isdir("/dev/shm") else None  # noqa: S108
 control_socket_disable = True
 
 # Sin registro de accesos: las rutas de /recover/ son secretas. Ya lo hace RequestLogMiddleware.

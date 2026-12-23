@@ -61,6 +61,23 @@ Tú gestionas personas, empresas y permisos en la consola. Tus usuarios entran e
 
 `latest` es para probar. Para personas reales, fija una versión estable y sigue la guía de [producción](docs/guias/produccion.md).
 
+## Desde el código, sin la imagen
+
+Si haces un *fork* o prefieres descargar el código, clónalo y levántalo con Docker, que construye la imagen en tu equipo:
+
+```bash
+docker compose up -d --build
+docker compose logs kroniam
+```
+
+O sin Docker, solo con [uv](https://docs.astral.sh/uv/getting-started/installation/), en Windows, macOS o Linux:
+
+```bash
+uv run --no-dev kroniam local
+```
+
+La [guía](docs/guias/codigo.md) cuenta también cómo llevarlo a producción y qué cambiar en un *fork*.
+
 ## Pantallas
 
 Con personas inventadas. [Todas, en claro y en oscuro](https://blandskron.github.io/KronIAM/#pantallas).
@@ -78,7 +95,7 @@ Con personas inventadas. [Todas, en claro y en oscuro](https://blandskron.github
 | Quiero… | Guía |
 |---|---|
 | Añadirlo a mi aplicación | [Con un agente](docs/guias/agente.md) · [a mano, con ejemplos](docs/guias/integrar.md) · [contrato](docs/guias/contrato.md) |
-| Instalarlo | [En mi equipo](docs/guias/instalar.md) · [en producción con TLS](docs/guias/produccion.md) |
+| Instalarlo | [En mi equipo](docs/guias/instalar.md) · [desde el código](docs/guias/codigo.md) · [en producción con TLS](docs/guias/produccion.md) |
 | Mantenerlo | [Copiar y actualizar](docs/guias/copia.md) · [recuperar el acceso](docs/guias/recuperar.md) · [variables y órdenes](docs/guias/referencia.md) |
 | Gestionarlo | [Personas y roles](docs/guias/personas.md) · [organizaciones](docs/guias/organizaciones.md) · [formas de entrar](docs/guias/acceso.md) |
 | Avisar de un fallo de seguridad | [SECURITY.md](SECURITY.md) |

@@ -8,7 +8,7 @@
 |---|---|
 | Que un agente de código lo añada a mi proyecto | [Agente](guias/agente.md) |
 | Integrar una aplicación | [Integrar, con cuatro ejemplos](guias/integrar.md) · [contrato](guias/contrato.md) |
-| Instalarlo | [En mi equipo](guias/instalar.md) · [en producción con TLS](guias/produccion.md) |
+| Instalarlo | [En mi equipo](guias/instalar.md) · [desde el código](guias/codigo.md) · [en producción con TLS](guias/produccion.md) |
 | Consultar una variable, una orden o el manifiesto | [Referencia](guias/referencia.md) |
 | Copiar, restaurar y actualizar | [Copia](guias/copia.md) · [pasar a PostgreSQL](guias/postgresql.md) |
 | Volver a entrar como administrador | [Recuperar](guias/recuperar.md) |

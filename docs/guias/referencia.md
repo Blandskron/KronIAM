@@ -12,7 +12,7 @@ Cada una admite también la forma `*_FILE`, con la ruta de un archivo montado. D
 | `KRONIAM_PUBLIC_URL` | Sin definir | Esquema, host y puerto, sin ruta. Obligatoria en producción |
 | `KRONIAM_INTERNAL_URL` | Sin definir | Dirección para otros contenedores, por ejemplo `http://kroniam:8000`. Admite HTTP y un nombre distinto del público. Por ella solo responden los extremos entre servidores |
 | `KRONIAM_DATABASE_URL` | SQLite en el directorio de datos | `postgresql://usuario:clave@host:puerto/base`. Admite `sslmode`, `sslrootcert`, `sslcert`, `sslkey` y `connect_timeout` |
-| `KRONIAM_DATA_DIR` | `/data` | Directorio persistente |
+| `KRONIAM_DATA_DIR` | `/data` | Directorio persistente. [Desde el código](codigo.md), la carpeta `data/` del repositorio |
 | `KRONIAM_TRUSTED_PROXIES` | Ninguno | IP o redes CIDR separadas por comas |
 | `KRONIAM_MASTER_KEY` | Archivo del volumen | Clave maestra: 32 bytes en base64 (`openssl rand -base64 32`). Mejor montada con `_FILE` |
 | `KRONIAM_SECRET_KEY` | Archivo del volumen | Clave de Django: 50 caracteres o más (`openssl rand -base64 48`). Mejor montada con `_FILE` |
@@ -43,6 +43,7 @@ Se ejecutan en el servidor, con `docker exec kroniam kroniam …`. Quien puede h
 | `kroniam maintenance run` | Borra lo caducado. [Prográmala](auditoria.md#programar-el-mantenimiento) una vez al día |
 | `kroniam keys list`, `rotate` | [Claves de firma](../09-imagen-y-operacion.md#claves-de-firma) |
 | `kroniam migrate`, `serve` | Las ejecuta la imagen al arrancar |
+| `kroniam local` | Prepara y levanta KronIAM [desde el código](codigo.md), solo para probar en tu equipo. `--port` cambia el 8080 |
 | `kroniam recover owner --email …` | Enlace de un uso, 15 minutos, para que un propietario **existente** fije contraseña. Al usarlo se cierran sus sesiones y se desbloquea el acceso |
 | `kroniam recover grant-owner --email …` | Da el rol a un usuario existente, solo si no queda ningún propietario activo |
 | `kroniam recover reset-installation` | Solo en estado bloqueado y con la base vacía: olvida la instancia anterior del volumen. Pide escribir su identificador, o `--confirm` |
