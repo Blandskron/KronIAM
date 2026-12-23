@@ -25,6 +25,12 @@ SENT = "Mira tu correo"
 ASK_AGAIN = "Si no llega en unos minutos, mira el correo no deseado y vuelve a pedirlo."
 
 
+FIRST_TIME = (
+    "Es la primera vez que demuestras que este correo es tuyo. Fija una contraseña nueva: "
+    "lo que hubiera antes para entrar en la cuenta dejará de valer."
+)
+
+
 class AddressForm(KronForm):
     email = EmailField(
         label="Correo",
@@ -132,13 +138,16 @@ def enter_code(request: HttpRequest) -> HttpResponse:
     status, retry_after = 200, 0
     if form.is_valid():
         try:
-            services.log_in_with_code(request, flow, form.cleaned_data["code"])
+            link = services.log_in_with_code(request, flow, form.cleaned_data["code"])
         except InvalidCodeError as error:
             form.add_error("code", str(error))
         except TooManyLoginsError as error:
             form.add_error(None, "Demasiados intentos. Pide otro código.")
             status, retry_after = 429, error.retry_after
         else:
+            if link:
+                messages.info(request, FIRST_TIME)
+                return redirect("set-password", link)
             return entered(request, flow.target)
     return _page(request, "enter_code", {"form": form, "again": ASK_AGAIN}, status, retry_after)
 

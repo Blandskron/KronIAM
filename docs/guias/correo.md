@@ -18,7 +18,7 @@ Con el correo activo, cada persona puede verificar el suyo en **Tu cuenta**. Lo 
 | Capacidad | Qué permite | Antes de activarla |
 |---|---|---|
 | Recuperación por correo | «He olvidado la contraseña» en la página de acceso. El enlace vale 30 minutos | Quien lea el correo de una persona podrá entrar como ella |
-| Código por correo | Entrar con un código de 8 cifras en vez de la contraseña | No es un [segundo factor](acceso.md): a quien lo tiene también se le pide. La consola pide la contraseña para lo sensible |
+| Código por correo | Entrar con un código de 8 cifras en vez de la contraseña | No es un [segundo factor](acceso.md): a quien lo tiene también se le pide. La consola pide la contraseña para lo sensible. Quien no haya verificado su correo fija una contraseña nueva la primera vez, y vuelve a crear sus passkeys y a vincular sus proveedores |
 | Registro abierto | «Crear una cuenta», para cualquiera que reciba el correo | Entra sin roles en la organización inicial. **Revisa antes qué aplicaciones usa**: podrá entrar en todas. KronIAM les dice que no tiene roles, y cada una decide qué le deja hacer |
 
 A una misma dirección se envían como mucho 5 mensajes por hora. Si alguien no recibe nada, comprueba que su cuenta existe y no está suspendida: la página no lo dice.

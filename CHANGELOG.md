@@ -6,6 +6,8 @@ Versiones `MAYOR.MENOR.PARCHE`. Qué se mantiene entre ellas está en el [contra
 
 Se puede probar con la imagen `blandskron/kroniam:latest`, que sigue a `main`. En producción, fija el número de una versión estable.
 
+- **Seguridad:** quien demuestra por primera vez que un correo es suyo, con un código o al recuperar la contraseña, se queda la cuenta para él solo. El primer código pide fijar una contraseña nueva si la cuenta ya tenía otra forma de entrar; al guardarla se cierran las sesiones y se retiran las passkeys y los proveedores anteriores. A quien no haya verificado su correo se le pide una vez.
+- django-allauth 65.23.3, con correcciones de seguridad.
 - **Portada** en `/` con enlaces a la consola, Swagger, ReDoc y las guías. La documentación de la API y su esquema ya no piden sesión; los datos, sí.
 - **Crear al administrador es abrir un enlace:** en una prueba local, el arranque lo escribe en los registros. Siguen `setup-code` y `create-owner`. Con `KRONIAM_PUBLIC_URL`, el asistente no pregunta la dirección.
 - **[Aplicaciones propias](docs/guias/integrar.md#que-tus-usuarios-no-vean-kroniam):** tus usuarios ven el nombre de tu aplicación, sin KronIAM ni página de permiso. Se marca en la consola o con `first_party` en el manifiesto; las que ya existen no cambian.

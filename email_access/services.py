@@ -15,6 +15,7 @@ from django.http import HttpRequest
 from django.utils import timezone
 
 from accounts.models import LoginCode, SignupLink, User, VerificationLink
+from accounts.reach import has_other_ways
 from accounts.services import (
     AccessError,
     InvalidLinkError,
@@ -24,6 +25,7 @@ from accounts.services import (
     issue_password_link,
     logged_in,
     mark_email_verified,
+    prove_email,
     spend_attempt,
 )
 from audit.services import ANONYMOUS, Actor, Outcome, record
@@ -252,8 +254,12 @@ def pending_code(request: HttpRequest) -> Flow | None:
     return Flow(found["id"], found["target"]) if found else None
 
 
-def log_in_with_code(request: HttpRequest, flow: Flow, code: str) -> User:
-    """Gasta el código y entra. Solo vale en el navegador que lo pidió."""
+def log_in_with_code(request: HttpRequest, flow: Flow, code: str) -> str:
+    """Gasta el código y entra. Solo vale en el navegador que lo pidió.
+
+    Si el correo no estaba verificado y la cuenta ya tenía otra forma de entrar, pudo
+    prepararla otra persona: no entra, y devuelve el enlace para fijar otra contraseña.
+    """
     spend_attempt(CLIENT_LIMIT, client_address(request))
     spend_attempt(GUESS_LIMIT, flow.id)
     digits = "".join(code.split())
@@ -267,9 +273,11 @@ def log_in_with_code(request: HttpRequest, flow: Flow, code: str) -> User:
         ).delete()
         if used and sent:
             request.session.pop(FLOW, None)
+            if sent.user.email_verified_at is None and has_other_ways(sent.user):
+                return prove_email(request, sent.user)
             enter(request, sent.user, via="email_code")
             mark_email_verified(sent.user, Actor.user(sent.user.pk))
-            return sent.user
+            return ""
         subject = sent.user_id if sent else None
         record(
             "session.started",

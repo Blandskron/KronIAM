@@ -4,6 +4,7 @@ from allauth.mfa.models import Authenticator
 from allauth.socialaccount.models import SocialAccount
 
 from accounts.models import User
+from audit.services import ANONYMOUS, record
 from capabilities.catalog import CATALOG, OIDC, PASSKEYS, PROVIDERS
 from capabilities.services import current, in_use
 
@@ -28,6 +29,24 @@ def providers(user: User) -> list[str]:
 
 def passkeys(user: User) -> int:
     return int(Authenticator.objects.filter(user=user, type=Authenticator.Type.WEBAUTHN).count())
+
+
+def has_other_ways(user: User) -> bool:
+    """Alguien dejó puesta otra forma de entrar además del correo."""
+    return user.has_usable_password() or bool(providers(user)) or passkeys(user) > 0
+
+
+def forget_other_ways(user: User) -> None:
+    """Retira passkeys y proveedores. Va en la transacción de quien llama.
+
+    El segundo factor se queda: quitarlo aquí dejaría saltárselo a quien lea el correo.
+    """
+    for code in providers(user):
+        record("external.unlinked", actor=ANONYMOUS, subject_id=user.pk, target=("provider", code))
+    SocialAccount.objects.filter(user=user).delete()
+    for _ in range(passkeys(user)):
+        record("passkey.removed", actor=ANONYMOUS, subject_id=user.pk)
+    Authenticator.objects.filter(user=user, type=Authenticator.Type.WEBAUTHN).delete()
 
 
 def provider_name(code: str) -> str:

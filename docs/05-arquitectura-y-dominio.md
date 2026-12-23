@@ -74,7 +74,7 @@ Reglas:
 | Python | 3.14 | [Correcciones activas, soporte hasta 2030-10](https://devguide.python.org/versions/); Agnara exige ≥ 3.14 |
 | Django | 5.2 LTS | [Soporte hasta abril de 2028](https://www.djangoproject.com/download/); [Python 3.14 desde 5.2.8](https://docs.djangoproject.com/en/5.2/faq/install/) |
 | Proveedor OIDC | django-oauth-toolkit 3.4.2 | Con `oauthlib` 4.0 y `jwcrypto` 1.6. Lo que se le cambia está en [ADR-03](06-decisiones.md#adr-03) |
-| MFA y proveedores | django-allauth 65.23.2, sin sus páginas; `qrcode` para el código QR; `requests` y `urllib3` para salir | [ADR-06](06-decisiones.md#adr-06) |
+| MFA y proveedores | django-allauth 65.23.3, sin sus páginas; `qrcode` para el código QR; `requests` y `urllib3` para salir | [ADR-06](06-decisiones.md#adr-06) |
 | Passkeys | `fido2` 2.3 | [Biblioteca de Yubico](https://github.com/Yubico/python-fido2), usada directamente |
 | API | DRF 3.18.3 y drf-spectacular 0.30.0 con *sidecar* | Sin su explorador: sus estáticos no se publican |
 | Contraseñas | Argon2id (`argon2-cffi` 25.1.0) | OWASP |

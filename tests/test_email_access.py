@@ -8,6 +8,8 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
+from allauth.mfa.models import Authenticator
+from allauth.socialaccount.models import SocialAccount
 from conftest import PASSWORD
 from django.contrib.sessions.models import Session
 from django.db import connection
@@ -368,6 +370,10 @@ def test_an_account_created_meanwhile_is_not_touched(box: Mailbox, owner: User) 
 # Código
 
 
+def verified(email: str) -> None:
+    User.objects.filter(email=email).update(email_verified_at=timezone.now())
+
+
 def ask_code(box: Mailbox, email: str = "eva@x.org", target: str = "/") -> tuple[Client, str]:
     client = visitor()
     response = client.post("/login/code/", {"email": email, "next": target})
@@ -376,6 +382,7 @@ def ask_code(box: Mailbox, email: str = "eva@x.org", target: str = "/") -> tuple
 
 
 def test_entering_with_a_code(box: Mailbox, person: User) -> None:
+    verified("eva@x.org")
     client, code = ask_code(box, target="/account/")
     assert code not in read(box.messages[-1][1])[0]
     plain = code.replace(" ", "")
@@ -389,14 +396,95 @@ def test_entering_with_a_code(box: Mailbox, person: User) -> None:
     assert client.post("/login/code/enter/", {"code": code})["Location"] == "/account/"
     assert client.get("/account/").status_code == 200
     assert not Session.objects.filter(pk=anonymous).exists()
-    person.refresh_from_db()
-    assert person.email_verified_at
     started = AuditEvent.objects.get(action="session.started", outcome="success")
     assert started.metadata == {"via": "email_code"}
     assert LoginCode.objects.count() == 1
 
 
+def prepared_by_another(user: User) -> Client:
+    """Alguien creó la cuenta con un correo ajeno y dejó otras formas de entrar."""
+    intruder = visitor()
+    assert log_in(intruder, user.email, PASSWORD)
+    Authenticator.objects.create(user=user, type=Authenticator.Type.WEBAUTHN, data={})
+    SocialAccount.objects.create(user=user, provider="google", uid="intruso")
+    return intruder
+
+
+def assert_only_the_mailbox_owner_enters(user: User, intruder: Client) -> None:
+    assert intruder.get("/account/").status_code == 302
+    assert not log_in(visitor(), user.email, PASSWORD)
+    assert not Authenticator.objects.filter(user=user, type="webauthn").exists()
+    assert not SocialAccount.objects.filter(user=user).exists()
+    assert log_in(visitor(), user.email, NEW)
+    user.refresh_from_db()
+    assert user.email_verified_at
+    removed = AuditEvent.objects.filter(action__in=("passkey.removed", "external.unlinked"))
+    assert removed.count() == 2
+
+
+def test_the_first_code_takes_the_account_from_who_prepared_it(box: Mailbox, person: User) -> None:
+    # Sin la recuperación activa: el enlace lo da el código.
+    capabilities.deactivate(CATALOG[RECOVERY], CLI)
+    intruder = prepared_by_another(person)
+    client, code = ask_code(box)
+
+    url = client.post("/login/code/enter/", {"code": code})["Location"]
+    assert url.startswith("/recover/")
+    # Hasta fijarla no entra, ni el intruso gana un correo verificado.
+    assert "_auth_user_id" not in client.session
+    person.refresh_from_db()
+    assert person.email_verified_at is None
+    assert visitor().get(url).status_code == 404
+    assert "Es la primera vez" in text(client.get(url))
+
+    assert client.post(url, FORM)["Location"] == "/login/"
+    assert client.get(url).status_code == 404
+    assert_only_the_mailbox_owner_enters(person, intruder)
+    # Desde entonces el código entra directamente.
+    client, code = ask_code(box)
+    assert client.post("/login/code/enter/", {"code": code})["Location"] == "/"
+
+
+def test_the_first_recovery_takes_it_too(box: Mailbox, person: User) -> None:
+    intruder = prepared_by_another(person)
+    client = visitor()
+    client.post("/recover/", {"email": "eva@x.org"})
+    client.post(link(box, "/recover/"), FORM)
+
+    assert_only_the_mailbox_owner_enters(person, intruder)
+
+
+def test_recovery_keeps_the_passkeys_of_a_verified_account(box: Mailbox, person: User) -> None:
+    verified("eva@x.org")
+    prepared_by_another(person)
+    visitor().post("/recover/", {"email": "eva@x.org"})
+    visitor().post(link(box, "/recover/"), FORM)
+
+    assert Authenticator.objects.filter(user=person).exists()
+    assert SocialAccount.objects.filter(user=person).exists()
+
+
+def test_the_first_code_does_not_remove_the_second_factor(box: Mailbox, person: User) -> None:
+    Authenticator.objects.create(user=person, type=Authenticator.Type.TOTP, data={})
+    client, code = ask_code(box)
+    client.post(client.post("/login/code/enter/", {"code": code})["Location"], FORM)
+
+    assert not log_in(client, "eva@x.org", NEW)
+    assert client.get("/login/second-factor/").status_code == 200
+
+
+def test_the_first_code_of_who_has_only_the_mailbox_enters(box: Mailbox, person: User) -> None:
+    person.set_unusable_password()
+    person.save()
+    client, code = ask_code(box, target="/account/")
+
+    assert client.post("/login/code/enter/", {"code": code})["Location"] == "/account/"
+    person.refresh_from_db()
+    assert person.email_verified_at
+
+
 def test_a_code_works_once_and_briefly(box: Mailbox, person: User) -> None:
+    verified("eva@x.org")
     client, code = ask_code(box)
     cookies = client.cookies["kroniam_session"].value
     assert client.post("/login/code/enter/", {"code": code}).status_code == 302
@@ -424,6 +512,7 @@ def test_guesses_are_limited(box: Mailbox, person: User) -> None:
 
 
 def test_a_code_does_not_replace_the_password_where_it_is_asked(box: Mailbox, owner: User) -> None:
+    verified("ana@x.org")
     client, code = ask_code(box, "ana@x.org")
     client.post("/login/code/enter/", {"code": code})
     url = "/console/capabilities/signup/deactivate/"
@@ -498,6 +587,7 @@ def test_maintenance_forgets_what_expired(box: Mailbox, person: User) -> None:
 
 @pytest.mark.django_db(transaction=True)
 def test_used_at_once_only_one_works(box: Mailbox, person: User) -> None:
+    verified("eva@x.org")
     visitor().post("/signup/", {"email": "luis@x.org"})
     token = link(box, "/signup/").split("/")[2]
     code = f"""

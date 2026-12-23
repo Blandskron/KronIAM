@@ -19,7 +19,7 @@ Lo hecho y su prueba están en [ESTADO](ESTADO.md#hecho); lo que nadie ha compro
 | PostgreSQL | 18 y 19 en la CI; 18 en Windows | |
 | SQLite | La de la imagen, 3.46.1 | |
 | Arquitectura | `linux/amd64` y `linux/arm64`, cada una en su equipo de la CI; las guías en Chrome, solo en `amd64` | |
-| DOT y allauth | 3.4.2 y 65.23.2, en ambos motores | |
+| DOT y allauth | 3.4.2 y 65.23.3, en ambos motores | |
 | Navegadores | Chrome, y los Firefox y WebKit de Playwright; passkeys, solo en Chrome y Edge | Safari de Apple |
 | Agnara, MCP y A2A | | Nada: solo leído ([11](11-agentes-mcp-a2a.md)) |
 

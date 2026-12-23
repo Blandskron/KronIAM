@@ -108,11 +108,12 @@ def logout(request: HttpRequest) -> HttpResponse:
 @public
 @form_view
 def set_password(request: HttpRequest, token: str) -> HttpResponse:
+    proven = request.session.get(services.PROVEN_LINK, "")
     try:
-        link = services.find_password_link(token)
+        link = services.find_password_link(token, proven)
         form = NewPasswordForm(request.POST or None, user=link.user)
         if form.is_valid():
-            services.set_password_with_link(token, form.cleaned_data["password"])
+            services.set_password_with_link(token, form.cleaned_data["password"], proven)
             if request.user == link.user:
                 # El cambio invalida esta sesión, y el aviso se perdería con ella.
                 request.session.flush()

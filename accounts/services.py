@@ -14,7 +14,7 @@ from django.http import HttpRequest
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 
-from accounts import second_factor
+from accounts import reach, second_factor
 
 # Con alias: también se ofrecen desde aquí.
 from accounts.attempts import AccessError as AccessError
@@ -44,6 +44,9 @@ CLIENT_LIMIT = limits.Limit("accounts.login.client", 100, WINDOW)
 # Quien ya dio la contraseña, o lo que la sustituye, y le falta el segundo factor.
 PENDING = "pending_login"
 PENDING_LIFETIME = timedelta(minutes=10)
+
+# Hash del enlace que se dio a este navegador por escribir un código recibido por correo.
+PROVEN_LINK = "proven_link"
 
 
 class InvalidCredentialsError(AccessError):
@@ -284,9 +287,21 @@ def issue_password_link(
     return token, expires_at
 
 
-def find_password_link(token: str) -> PasswordLink | RecoveryLink:
+def prove_email(request: HttpRequest, user: User) -> str:
+    """Enlace para quien demuestra tener un correo sin verificar. Solo sirve en su navegador.
+
+    La cuenta pudo crearla otro con ese correo: hasta fijar otra contraseña no se entra.
+    """
+    token, _ = issue_password_link(user, PENDING_LIFETIME, ANONYMOUS, by_email=True)
+    request.session[PROVEN_LINK] = hash_secret("accounts.password_link", token)
+    return token
+
+
+def find_password_link(token: str, proven: str = "") -> PasswordLink | RecoveryLink:
+    """``proven`` es el ``PROVEN_LINK`` de la sesión de quien lo abre."""
+    token_hash = hash_secret("accounts.password_link", token)
     usable = {
-        "token_hash": hash_secret("accounts.password_link", token),
+        "token_hash": token_hash,
         "expires_at__gt": timezone.now(),
         "user__status__in": (User.Status.INVITED, User.Status.ACTIVE),
     }
@@ -294,19 +309,19 @@ def find_password_link(token: str) -> PasswordLink | RecoveryLink:
         PasswordLink.objects.select_related("user").filter(**usable).first()
     )
     # Al desactivar la recuperación dejan de valer también los ya enviados.
-    if link is None and in_use(RECOVERY):
+    if link is None and (in_use(RECOVERY) or proven == token_hash):
         link = RecoveryLink.objects.select_related("user").filter(**usable).first()
     if link is None:
         raise InvalidLinkError
     return link
 
 
-def set_password_with_link(token: str, password: str) -> User:
+def set_password_with_link(token: str, password: str, proven: str = "") -> User:
     """Fija la contraseña y gasta el enlace. No inicia sesión.
 
     Al cambiar la contraseña, Django deja de aceptar las sesiones anteriores.
     """
-    link = find_password_link(token)
+    link = find_password_link(token, proven)
     by_email = isinstance(link, RecoveryLink)
     validate_password(password, link.user)
     with transaction.atomic(durable=True):
@@ -333,6 +348,9 @@ def set_password_with_link(token: str, password: str) -> User:
             user.status = User.Status.ACTIVE
             record("user.activated", actor=ANONYMOUS, subject_id=user.pk)
         if by_email:
+            if user.email_verified_at is None:
+                # Pudo prepararlas quien creó la cuenta con un correo ajeno.
+                reach.forget_other_ways(user)
             mark_email_verified(user, ANONYMOUS)
     return user
 
