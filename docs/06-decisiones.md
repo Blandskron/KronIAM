@@ -252,11 +252,22 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 - **Descartado:** que la primera visita cree al administrador sin código, porque el puerto puede verse desde la red; que cada organización marque las suyas, que podrían hacerse pasar por otra.
 - **Sin cubrir:** la cuenta personal, las invitaciones y los enlaces de correo abiertos en otro navegador llevan la marca de KronIAM.
 
+## ADR-26
+
+**Git Flow de Blandskron (BLK-ENG-001 v1.0), perfil A, con `develop` como excepción.** Lo pidió el propietario el 2026-12-23. El detalle está en [CONTRIBUTING.md](../CONTRIBUTING.md) y lo comprueban [pr.yml](../.github/workflows/pr.yml) y las reglas de GitHub.
+
+- **La excepción:** el estándar tiene `main` como única rama permanente y admite `develop` solo documentada. Aquí cada cambio de `main` publica `latest`; con `develop` se integran varias tareas antes de publicarla.
+- **Promoción:** tarea → `develop` por *squash*; `develop` → `main` por *merge*, que conserva la relación entre las dos. **Sincronización:** tras un `hotfix/`, un PR de `main` a `develop`.
+- **Revisión:** el 2027-06-23, o antes si `develop` se separa más de una semana de `main` o si `latest` deja de publicarse sola.
+- **Perfil A:** hay un solo mantenedor. El B, que el estándar pide para código abierto en equipo, exige una aprobación independiente que hoy nadie puede dar. Se cambia al haber otro mantenedor.
+- **Pendiente del estándar:** las doce *skills* para agentes de su Anexo A y el análisis de secretos en la CI.
+
+**GitHub Packages** se publica desde el mismo día como copia firmada; Docker Hub sigue siendo el registro de las guías.
+
 ## Pendientes del propietario
 
 | ID | Decisión | Recomendación | Bloquea |
 |---|---|---|---|
-| P-02 | Publicar también en GitHub Packages. El [flujo](09-imagen-y-operacion.md#publicar) está listo desde el 2026-12-23 | Docker Hub sigue siendo el registro principal, el de las guías. GitHub Packages, como copia con la procedencia firmada. Falta lanzarlo y hacer público el paquete | Nada |
 | P-03 | ¿Se usó alguna vez la clave de Identity Bridge? | Tratarla como comprometida | Nada del producto |
 | P-04 | Original vectorial de los logotipos de BLANDSKRON y KronIAM. Las [variantes en WebP](12-interfaces-y-documentacion.md#logotipos-recibidos) ya están en las pantallas | Entregar el original en SVG y confirmar que el símbolo del círculo de KronIAM sirve de icono. La marca queda fuera de la licencia del código | El icono de pestaña; nada más |
 | P-05 | PKCE opcional para clientes con secreto. Hoy se exige a todos; el plan básico de la [suite de conformidad](15-pruebas-y-compatibilidad.md#conformidad-openid-connect) solo lo envía en una prueba y 28 de 35 fallan por eso | Mantenerlo obligatorio por defecto (RFC 9700 lo recomienda) y, si se quiere el plan entero, un ajuste por cliente confidencial, apagado de serie, con `nonce` obligatorio | Que el plan básico pase entero |

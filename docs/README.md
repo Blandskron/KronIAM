@@ -18,7 +18,7 @@
 
 ## Para cambiarlo
 
-Empieza por [AGENTS.md](../AGENTS.md) → [ESTADO](ESTADO.md) → [roadmap](13-roadmap.md).
+Empieza por [CONTRIBUTING.md](../CONTRIBUTING.md), las ramas y los pull requests, y [AGENTS.md](../AGENTS.md) → [ESTADO](ESTADO.md) → [roadmap](13-roadmap.md).
 
 | Documento | Responde a |
 |---|---|

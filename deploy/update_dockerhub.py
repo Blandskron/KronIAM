@@ -18,7 +18,10 @@ from pathlib import Path
 from typing import Any
 
 PAGE = Path(__file__).resolve().parent.parent / "docs" / "dockerhub.md"
-SUMMARY = "Inicio de sesión (OpenID Connect), usuarios y permisos para tus aplicaciones."
+SUMMARY = (
+    "Open-source, self-hosted IAM for apps, microservices and AI agents. "
+    "Auth, RBAC and multi-tenancy."
+)
 API = "https://hub.docker.com/v2"
 # En bytes, los de Docker Hub.
 SUMMARY_LIMIT, PAGE_LIMIT = 100, 25_000

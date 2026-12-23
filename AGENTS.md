@@ -12,11 +12,13 @@ La versión estable es la 1.0.1. Empieza por [docs/ESTADO.md](docs/ESTADO.md); e
 
 ## Trabajo
 
+**Ramas:** las reglas están en [CONTRIBUTING.md](CONTRIBUTING.md). Cada tarea sale de `develop` en su rama `tipo/id-descripcion` y vuelve por PR; `develop` pasa a `main` por otro PR. No se sube directamente a ninguna de las dos, ni se cambian sus protecciones, ni se publica desde una rama de trabajo.
+
 1. Un paquete del [roadmap](docs/13-roadmap.md) por vez, con sus dependencias hechas y los criterios de cada tarea cumplidos. Tras cada cambio, las pruebas afectadas; las suites completas, al cerrar el paquete y antes de una versión de la imagen.
 2. Las decisiones están en [docs/06-decisiones.md](docs/06-decisiones.md). Para apartarte de una, cámbiala allí con el motivo.
 3. Al terminar, retira la ficha del roadmap y refleja lo nuevo, con su prueba, en `docs/ESTADO.md`. El detalle queda en el commit.
 4. No llames implementado o validado a algo sin código o prueba enlazados.
-5. No publiques imágenes, versiones ni cambios en otros repositorios sin autorización del propietario. La tiene la etiqueta `latest`, que el flujo `publish.yml` mueve a lo último de `main` tras cada subida con la CI en verde; no se crean más `.devN`. Una versión estable la pide cada vez, y una publicada no se sobrescribe. No lances ese flujo a mano sin que lo pida. La ficha de Docker Hub es `docs/dockerhub.md`: al subir un cambio a `main`, se publica.
+5. No publiques imágenes, versiones ni cambios en otros repositorios sin autorización del propietario. La tiene la etiqueta `latest`, que el flujo `publish.yml` mueve a lo último de `main` tras cada subida con la CI en verde; no se crean más `.devN`. Una versión estable la pide cada vez, y una publicada no se sobrescribe. No lances ese flujo a mano sin que lo pida. La ficha de Docker Hub es `docs/dockerhub.md`: al llegar un cambio a `main`, se publica.
 6. Desde la 1.0 el [contrato](docs/guias/contrato.md) solo se amplía dentro de la misma versión mayor. Todo cambio visible se anota en `CHANGELOG.md`.
 7. `deploy/local` es lo que un agente copia a otros proyectos: si cambias un archivo, revisa [su guía](docs/guias/agente.md) y pasa `tests/test_local_kit.py`. La versión de la imagen se actualiza allí después de publicarla.
 8. Si cambia una pantalla de las que salen en el README o en `index.html`, la página de GitHub Pages, rehaz sus capturas con `uv run python tests/shots.py`.
