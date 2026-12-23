@@ -6,7 +6,6 @@ Solo lo pendiente. Lo hecho está en [ESTADO](ESTADO.md#hecho); lo publicado, en
 
 | Etapa | Al terminar se puede… | Versión | Puntos |
 |---|---|---|---|
-| 1.0.1 | Usar en producción lo que hoy solo está en `latest` | 1.0.1 | 1 |
 | T1-18 | Confiar en que las guías bastan para integrar una aplicación real | 1.0.x | 1 |
 | E6 | Dar identidad a servicios y agentes, y proteger un servidor MCP | 1.1 | 43 |
 | E7 | Delegar en un agente con aprobación humana | 1.2 | 34 |
@@ -16,11 +15,6 @@ Solo lo pendiente. Lo hecho está en [ESTADO](ESTADO.md#hecho); lo publicado, en
 E7 depende de E6. E6 y E8 no dependen de nada pendiente. Se trabaja por paquetes: cada tarea conserva sus criterios, y las suites completas se ejecutan una vez, al final.
 
 **Regla de salida común:** suite verde en SQLite y PostgreSQL, documentación y [estado](ESTADO.md) actualizados y recorrido demostrado con la imagen, no solo en desarrollo. Publicar una versión estable exige autorización del propietario; `latest` la tiene.
-
-## Versión 1.0.1 (1 punto)
-- **Problema:** la portada, el enlace del arranque y las aplicaciones propias solo están en `latest`; `deploy/local` usa la 1.0.0, que además tiene un fallo de seguridad corregido.
-- **Falta:** publicarla, con el permiso del propietario. Después, poner el número en `deploy/local`, en [su guía](guias/agente.md), que ya no necesita `latest` para `first_party`, en la [ficha](dockerhub.md) y en la [tabla de versiones](09-imagen-y-operacion.md#versiones-publicadas).
-- **Criterios de aceptación:** suites completas verdes, imagen y notas publicadas, y las guías y `deploy/local` con el número nuevo.
 
 ## T1-18 · Validación con agentes (1 punto)
 - **Problema:** nadie ajeno al desarrollo ha seguido las guías ni ha integrado la última versión en una aplicación real.

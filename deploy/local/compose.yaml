@@ -5,7 +5,7 @@ name: miapp-kroniam
 
 services:
   kroniam:
-    image: blandskron/kroniam:1.0.0
+    image: blandskron/kroniam:1.0.1
     environment:
       # La que abre el navegador; también es el issuer.
       KRONIAM_PUBLIC_URL: http://localhost:${KRONIAM_PORT:-8080}

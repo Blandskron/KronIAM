@@ -65,7 +65,7 @@ docker exec kroniam kroniam register-application /data/notas.toml
 |---|---|
 | `code`, `name` | Código único en la instancia y nombre visible |
 | `resource` | Opcional. Identificador de su API: la audiencia de sus tokens |
-| `first_party` | Opcional. `true` si es [tuya](integrar.md#que-tus-usuarios-no-vean-kroniam): sus usuarios no ven KronIAM. La 1.0.0 no la conoce |
+| `first_party` | Opcional. `true` si es [tuya](integrar.md#que-tus-usuarios-no-vean-kroniam): sus usuarios no ven KronIAM. Desde la 1.0.1 |
 | `organization` | Opcional. Si falta, la predeterminada |
 | `[[roles]]` | `code` y `name` de cada rol |
 | `[[clients]]` | `name`, `kind` (`web`, `frontend` o `api`), `redirect_uris`, `post_logout_redirect_uris` y `secret_file` |

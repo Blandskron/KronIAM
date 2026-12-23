@@ -5,9 +5,9 @@
 ## Dónde estamos
 
 - **Producto:** proveedor OpenID Connect autohospedable, con consola, cuenta personal, organizaciones, grupos, auditoría y API de solo lectura. Todo lo previsto para la 1.0 está hecho.
-- **Versión:** `1.0.1`, preparada y sin publicar; la última publicada es la `1.0.0`. Las novedades, en el [registro de cambios](../CHANGELOG.md).
-- **Siguiente:** publicar la 1.0.1, con el permiso del propietario, y T1-18, con lo que encuentren KronFlow y KronDocs. Después, E6: cuentas de servicio (T6-01).
-- **Del propietario:** autorizar la publicación de la 1.0.1, lanzar T1-18 en KronFlow y KronDocs, y las decisiones P-02 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). Comprobar los proveedores reales necesita una aplicación del propietario en Google, Microsoft y GitHub.
+- **Versión:** `1.0.1`, publicada el 2026-12-23. Las novedades, en el [registro de cambios](../CHANGELOG.md).
+- **Siguiente:** T1-18, con lo que encuentren KronFlow y KronDocs. Después, E6: cuentas de servicio (T6-01).
+- **Del propietario:** lanzar T1-18 en KronFlow y KronDocs, y las decisiones P-03 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). Comprobar los proveedores reales necesita una aplicación del propietario en Google, Microsoft y GitHub.
 
 ## Cómo retomar
 
@@ -56,7 +56,6 @@ La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, 
 
 ## No verificado
 
-- Los flujos que publican la [imagen y la ficha](09-imagen-y-operacion.md#publicar) desde GitHub: escritos y revisados, sin ejecutar.
 - KronIAM desde el código, sin Docker, en macOS.
 - Que un agente ajeno siga la [guía](guias/agente.md) de principio a fin en un proyecto suyo: lo prueba T1-18.
 - M4: que otra persona instale con la guía, y cuánto tarda. M5, con una persona que siga la guía de integración; el recorrido automático tarda entre 11 y 15 s.

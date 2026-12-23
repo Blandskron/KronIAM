@@ -85,7 +85,7 @@ Necesita `gh`, haber entrado con `docker login` y el almacén de imágenes de co
 
 | Registro | Qué necesita |
 |---|---|
-| GitHub Packages, `ghcr.io/blandskron/kroniam` | Nada: usa el token del propio flujo. La primera vez el paquete nace privado y el propietario lo hace público en sus ajustes |
+| GitHub Packages, `ghcr.io/blandskron/kroniam` | Nada: usa el token del propio flujo. |
 | Docker Hub | El secreto `DOCKERHUB_TOKEN` en el entorno `docker-hub` del repositorio. Sin él, avisa y no publica ahí |
 
 Lo publicado así se comprueba con `gh attestation verify oci://ghcr.io/blandskron/kroniam:latest --repo Blandskron/KronIAM`. Demuestra de dónde sale la imagen, no que sea segura.
@@ -96,12 +96,13 @@ El texto es [dockerhub.md](dockerhub.md) y la descripción corta está en [updat
 
 ### Versiones publicadas
 
-En [Docker Hub](https://hub.docker.com/r/blandskron/kroniam/tags). Las publicadas hasta ahora no llevan firma ni procedencia. En producción fija siempre un número. `latest` cambia sin aviso y dice la versión del paquete que lleva; el commit exacto está en su etiqueta `org.opencontainers.image.revision`. Las `.devN` son anteriores a la 1.0, no se usan y no habrá más.
+En [Docker Hub](https://hub.docker.com/r/blandskron/kroniam/tags). Desde la `1.0.1`, también en GitHub Packages y con la procedencia firmada. En producción fija siempre un número. `latest` cambia sin aviso y dice la versión del paquete que lleva; el commit exacto está en su etiqueta `org.opencontainers.image.revision`. Las `.devN` son anteriores a la 1.0, no se usan y no habrá más.
 
 | Etiqueta | Arquitecturas | Commit |
 |---|---|---|
 | `latest` | `amd64` y `arm64`, con SBOM | El último de `main` publicado |
-| `1.0.0` | `amd64` y `arm64`, con SBOM | `7d62434` |
+| `1.0.1` | `amd64` y `arm64`, con SBOM y procedencia | `ad27446` |
+| `1.0.0` | `amd64` y `arm64`, con SBOM. Tiene un fallo de seguridad corregido en la 1.0.1 | `7d62434` |
 
 ## Persistencia
 
