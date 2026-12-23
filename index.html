@@ -33,6 +33,9 @@
     h3 { font-size: 1.0625rem; line-height: 1.35; }
     img { display: block; max-inline-size: 100%; block-size: auto; }
     .wrap { max-inline-size: 72rem; margin-inline: auto; padding-inline: var(--kron-space-6); }
+    /* Como en la navegación y los botones de KDS. */
+    .kron a { text-decoration: none; }
+    .kron a:hover, .kron .muted a { text-decoration: underline; }
     .muted { color: var(--kron-secondary); }
     .skip { position: absolute; inset-inline-start: -100vw; }
     .skip:focus { inset-inline-start: var(--kron-space-4); inset-block-start: var(--kron-space-4); z-index: 2; background: var(--kron-bg); padding: var(--kron-space-3); }
@@ -42,14 +45,14 @@
     .brand { display: inline-flex; }
     .brand img { block-size: 2rem; inline-size: auto; }
     .links { display: flex; flex-wrap: wrap; gap: var(--kron-space-1) var(--kron-space-4); margin-inline-start: auto; font-size: var(--kron-small); }
-    .kron .links a { color: var(--kron-secondary); text-decoration: none; padding-block: var(--kron-space-2); }
-    .kron .links a:hover { color: var(--kron-text); text-decoration: underline; }
+    .kron .links a { color: var(--kron-secondary); padding-block: var(--kron-space-2); }
+    .kron .links a:hover { color: var(--kron-text); }
     .kron .theme { min-block-size: var(--kron-compact); }
 
     .hero { padding-block: clamp(3rem, 8vw, 6rem) var(--kron-space-8); display: grid; gap: var(--kron-space-6); }
     .hero p { font-size: 1.1875rem; max-inline-size: 58ch; }
     .actions { display: flex; flex-wrap: wrap; gap: var(--kron-space-3); }
-    .kron .actions a.k-button { display: inline-flex; align-items: center; text-decoration: none; }
+    .kron .actions a.k-button { display: inline-flex; align-items: center; }
     .shot { border: 1px solid var(--kron-divider); border-radius: 12px; overflow: hidden; background: var(--kron-canvas); }
     html:not([data-theme="dark"]) [data-on="dark"], [data-theme="dark"] [data-on="light"] { display: none; }
 

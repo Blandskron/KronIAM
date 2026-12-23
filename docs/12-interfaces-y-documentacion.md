@@ -27,6 +27,7 @@ La interfaz es **KronIAM by BLANDSKRON** sobre el [KronDesignSystem](https://git
 
 - **Cabecera:** el logotipo de KronIAM, protagonista. **Firma:** los logotipos de KronIAM y BLANDSKRON unidos por `by`, en el pie de toda pantalla que lo tiene, también el acceso y el asistente. En el permiso destaca la aplicación que lo pide. Django Admin, Swagger UI y ReDoc muestran solo el nombre.
 - **Color:** el acento de KDS para `kroniam`, `#0891B2`, el que le asigna su [registro de marcas](https://github.com/Blandskron/KronDesignSystem/blob/main/tokens/brands/registry.json), provisional allí. Los logotipos son de un solo color y no se tiñen con él.
+- **Enlaces:** sin subrayado en reposo y con él al pasar el cursor, como la navegación y los botones de KDS, que para los enlaces sueltos no lo define. El color basta dentro de una frase: 3,38:1 frente al texto en claro y 3,07:1 en oscuro. En texto atenuado no llega a 3:1, y ahí se subrayan.
 
 ### KronDesignSystem
 

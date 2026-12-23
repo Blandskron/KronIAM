@@ -7,6 +7,10 @@ h2 { font-size: 1.125rem; }
 h3 { margin: 0; font-size: 1rem; }
 fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
 legend { padding: 0; margin-block-end: var(--kron-space-4); font-weight: var(--kron-bold); }
+/* Como la navegación y los botones de KDS: el subrayado, solo al pasar el cursor. Dentro de una
+   frase basta el color, con 3:1 frente al texto; en texto atenuado no llega. */
+.kron a { text-decoration: none; }
+.kron a:hover, .kron .app-muted a { text-decoration: underline; }
 .app-brand { display: inline-flex; flex: none; }
 .app-brand .app-logo { block-size: 2rem; }
 .app-brand strong { font-size: 1.125rem; overflow-wrap: anywhere; }
