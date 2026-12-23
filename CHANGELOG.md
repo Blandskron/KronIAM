@@ -4,7 +4,14 @@ Versiones `MAYOR.MENOR.PARCHE`. Qué se mantiene entre ellas está en el [contra
 
 ## Sin publicar
 
-Nada todavía. La imagen `blandskron/kroniam:latest` sigue a `main`; en producción, fija el número de una versión estable.
+- **Seguridad:** los registros ocultan los correos, los JWT y `client_assertion`. Un correo podía aparecer dentro de un error de PostgreSQL.
+- **Auditoría:** si vuelve un código o una renovación ya usados, queda anotado como `token.replayed`, *Denegado*. Lo emitido ya se revocaba.
+- Los registros llevan el `trace_id` de quien llama si envía `traceparent`.
+- La introspección devuelve `iat`.
+- El [contrato](docs/guias/contrato.md#no-reenvíes-el-token) explica por qué no se reenvía el token de una persona y cómo filtrar documentos y herramientas.
+- El ejemplo de FastAPI compara la audiencia y pide `RESOURCE`.
+
+La imagen `blandskron/kroniam:latest` sigue a `main`; en producción, fija el número de una versión estable.
 
 ## 1.0.1 (2026-12-23)
 

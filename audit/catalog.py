@@ -74,6 +74,7 @@ ACTIONS = {
     "session.revoked": "Sesiones cerradas",
     "session.started": "Entrada",
     "signing_key.rotated": "Clave de firma cambiada",
+    "token.replayed": "Código o renovación usados dos veces",
     "user.activated": "Cuenta activada",
     "user.created": "Persona añadida",
     "user.deleted": "Persona dada de baja",

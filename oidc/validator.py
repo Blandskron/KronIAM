@@ -4,6 +4,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 from oauth2_provider.models import AccessToken, RefreshToken
 from oauth2_provider.oauth2_validators import OAuth2Validator, validate_resource_as_url_prefix
@@ -13,6 +14,7 @@ from accounts.models import User
 from applications import roles
 from applications.models import Client
 from applications.services import can_use_in
+from audit.services import ANONYMOUS, Outcome, record
 from installation.services import public_url
 from oidc.models import AuthorizationCode, TokenOrganization, access_of
 from organizations.models import Organization
@@ -82,6 +84,7 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
         grant = AuthorizationCode.objects.filter(code=code, application=client).first()
         if grant is not None and grant.used_at is not None:
             # Alguien más lo tiene: lo que se emitió con él deja de valer (RFC 6749, 4.1.2).
+            _record_replay(grant, grant.family, "code")
             RefreshToken.revoke_family(grant.family)
             return False
         valid = super().validate_code(client_id, code, client, request, *a)
@@ -99,7 +102,17 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
         )
 
     def validate_refresh_token(self, token: str, client: Any, request: Any, *a: Any) -> bool:
-        if not super().validate_refresh_token(token, client, request, *a):
+        # Antes de ``super``, que revoca la familia si ya se había usado.
+        with transaction.atomic():
+            known = (
+                RefreshToken.objects.filter(token_checksum=_checksum(token))
+                .order_by(F("revoked").desc(nulls_first=True))
+                .first()
+            )
+            if known is not None and known.revoked is not None:
+                _record_replay(known, known.token_family, "refresh")
+            valid = super().validate_refresh_token(token, client, request, *a)
+        if not valid:
             return False
         _remember(request, request.refresh_token_instance)
         return _may_continue(request)
@@ -215,6 +228,26 @@ def userinfo_too(request_uri: str, audience: Iterable[str]) -> bool:
 def target_error(**kwargs: Any) -> errors.OAuth2Error:
     return errors.CustomOAuth2Error(
         "invalid_target", "Only the resource of the application is allowed.", **kwargs
+    )
+
+
+def _record_replay(used: Any, family: Any, kind: str) -> None:
+    """Anota que volvió algo de un solo uso mientras lo que salió de él aún valía.
+
+    Es la señal de que alguien lo copió. Solo la primera vez: después la familia ya está
+    revocada, así que repetirlo no llena la auditoría.
+    """
+    if not (family and RefreshToken.objects.filter(token_family=family, revoked=None).exists()):
+        return
+    application = used.application.application
+    record(
+        "token.replayed",
+        actor=ANONYMOUS,
+        outcome=Outcome.DENIED,
+        subject_id=used.user_id,
+        target=("application", application.pk),
+        organization_id=application.organization_id,
+        metadata={"client_id": used.application.client_id, "kind": kind},
     )
 
 

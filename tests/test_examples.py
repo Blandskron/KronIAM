@@ -180,7 +180,17 @@ def stack(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Stack]:
     lab = Lab()
     with ExitStack() as processes:
         processes.callback(lab.close)
-        names = ("kroniam", "django", "container", "frontend", "api", "notas-api", "node", "m5")
+        names = (
+            "kroniam",
+            "django",
+            "container",
+            "frontend",
+            "api",
+            "notas-api",
+            "api-mal",
+            "node",
+            "m5",
+        )
         found = Stack(lab, tmp_path_factory.mktemp("ejemplos"), processes)
         found.ports = {name: free_port() for name in names}
         found.kroniam = found.url("kroniam")
@@ -291,7 +301,7 @@ def test_django_in_a_container_reads_the_internal_address(chrome: Browser, stack
     page.close()
 
 
-def api(stack: Stack, name: str, client: str, origins: str = "") -> None:
+def api(stack: Stack, name: str, client: str, origins: str = "", resource: str = "") -> None:
     client_id, secret = stack.clients[client]
     stack.start(
         name,
@@ -307,6 +317,7 @@ def api(stack: Stack, name: str, client: str, origins: str = "") -> None:
         KRONIAM_SERVER_URL=stack.kroniam,
         CLIENT_ID=client_id,
         CLIENT_SECRET=secret,
+        RESOURCE=resource or stack.url(name),
         ALLOWED_ORIGINS=origins,
     )
 
@@ -343,6 +354,10 @@ def test_a_frontend_redeems_its_code_from_another_origin(chrome: Browser, stack:
     # T3-08: el token pedido para la API de Tareas no vale en la de Notas.
     assert call(f"{stack.url('api')}/me", token)[0] == 200
     status, body = call(f"{stack.url('notas-api')}/me", token)
+    assert status == 401, body
+    # Con las credenciales de otra aplicación por error, la audiencia lo descubre.
+    api(stack, "api-mal", "api", resource=stack.url("notas-api"))
+    status, body = call(f"{stack.url('api-mal')}/me", token)
     assert status == 401, body
     page.close()
 

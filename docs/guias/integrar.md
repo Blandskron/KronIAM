@@ -99,10 +99,10 @@ Registra un cliente **API** en la misma aplicación. La API pregunta a KronIAM p
 cd examples/fastapi
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
 KRONIAM_SERVER_URL=http://localhost:8080 CLIENT_ID=<client_id de la API> CLIENT_SECRET=<secreto> \
-  ALLOWED_ORIGINS=http://localhost:8003 .venv/bin/uvicorn api:app --port 8002
+  RESOURCE=http://localhost:8002 ALLOWED_ORIGINS=http://localhost:8003 .venv/bin/uvicorn api:app --port 8002
 ```
 
-`GET /me` responde 401 sin token, o con un token pedido para otra aplicación: KronIAM lo da por inactivo. Con uno de la suya, responde el `sub`, la organización y los roles. Nunca recibe el correo.
+`GET /me` responde 401 sin token, o con un token pedido para otra aplicación: KronIAM lo da por inactivo, y la API compara además `aud` con su `RESOURCE`. Con uno de la suya, responde el `sub`, la organización y los roles. Nunca recibe el correo.
 
 ## 4. Frontend
 

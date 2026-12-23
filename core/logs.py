@@ -1,4 +1,4 @@
-"""Registros JSON por salida estándar, con los secretos ocultos.
+"""Registros JSON por salida estándar, con los secretos y los correos ocultos.
 
 Se ocultan los valores cuyo nombre los delata y los formatos conocidos. Un secreto
 suelto en un texto, sin nombre al lado, no se puede reconocer: no debe registrarse.
@@ -16,9 +16,13 @@ from uuid import UUID
 HIDDEN = "[oculto]"
 
 request_id: ContextVar[str | None] = ContextVar("request_id", default=None)
+# La traza de quien llama (W3C Trace Context). La escribe el cliente: sirve para buscar, no prueba
+# nada. La identidad de la petición es siempre ``request_id``.
+trace_id: ContextVar[str | None] = ContextVar("trace_id", default=None)
 
 SENSITIVE_WORDS = frozenset(
     {
+        "assertion",
         "authorization",
         "code",
         "codes",
@@ -52,6 +56,9 @@ _HEADER = re.compile(
 )
 _BEARER = re.compile(r"(?i)\b(bearer[ \t]+)[\w.~+/=-]+")
 _URL_PASSWORD = re.compile(r"(://[^\s/:@]*:)[^\s@]+@")
+_JWT = re.compile(r"\beyJ[\w-]+\.[\w-]+\.[\w-]*")
+# Un error de la base cita el valor repetido, que puede ser el correo de una persona.
+_EMAIL = re.compile(r"(?<![\w.+%-])[\w.+%-]{1,64}@(?:[\w-]+\.)+[^\W\d_][\w-]+")
 _NAME = re.compile(r"([\w-]+)['\"]?[ \t]*[:=][ \t]*")
 _VALUE = re.compile(r"\"(?:[^\"\\]|\\.)*\"|'(?:[^'\\]|\\.)*'|[^\s&]+")
 _GUNICORN_REQUEST = re.compile(
@@ -71,7 +78,8 @@ def redact_text(text: str) -> str:
     text = _HEADER.sub(rf"\1\2{HIDDEN}", text)
     text = _BEARER.sub(rf"\1{HIDDEN}", text)
     text = _URL_PASSWORD.sub(rf"\1{HIDDEN}@", text)
-    return _redact_pairs(text)
+    text = _JWT.sub(HIDDEN, text)
+    return _EMAIL.sub(HIDDEN, _redact_pairs(text))
 
 
 def _redact_pairs(text: str) -> str:
@@ -114,6 +122,8 @@ class JsonFormatter(logging.Formatter):
         }
         if current := request_id.get():
             entry["request_id"] = current
+        if trace := trace_id.get():
+            entry["trace_id"] = trace
         for name, value in vars(record).items():
             if name not in _STANDARD and name not in entry and name != "request":
                 entry[name] = HIDDEN if is_sensitive(name) else redact(value)

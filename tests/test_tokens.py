@@ -168,6 +168,7 @@ def test_a_token_for_the_api_of_its_application(
         "aud": [API],
         "client_id": app.client.client_id,
         "scope": "openid",
+        "iat": seen["exp"] - 600,
         "exp": seen["exp"],
         "organization": str(home.pk),
         "roles": ["editor"],
@@ -291,6 +292,39 @@ def test_reusing_a_refresh_token_revokes_its_family(app: App) -> None:
     assert app.refresh(first["refresh_token"]).json()["error"] == "invalid_grant"
     assert app.introspect(second["access_token"]).json() == {"active": False}
     assert app.refresh(second["refresh_token"]).json()["error"] == "invalid_grant"
+
+
+def replays() -> list[tuple[Any, ...]]:
+    rows = AuditEvent.objects.filter(action="token.replayed").order_by("created_at")
+    return [(e.outcome, e.actor_type, e.subject_id, e.metadata["kind"]) for e in rows]
+
+
+def test_a_replay_is_audited_once(app: App) -> None:
+    """Es la señal de un robo. Repetirlo no llena la auditoría."""
+    first = app.tokens(resource=API)
+    app.refresh(first["refresh_token"])
+    for _ in range(3):
+        assert app.refresh(first["refresh_token"]).status_code == 400
+    assert replays() == [("denied", "anonymous", app.user.pk, "refresh")]
+
+    code = app.code(resource=API)
+    assert app.token(code).status_code == 200
+    for _ in range(3):
+        assert app.token(code).status_code == 400
+    assert replays()[1:] == [("denied", "anonymous", app.user.pk, "code")]
+    event = AuditEvent.objects.filter(action="token.replayed").last()
+    assert event is not None
+    assert event.target_id == str(app.client.application_id)
+    assert first["refresh_token"] not in str(event.metadata)
+
+
+def test_a_withdrawn_refresh_token_is_not_a_replay(app: App) -> None:
+    """La aplicación la revocó: que vuelva no dice que alguien la copiara."""
+    token = app.tokens()["refresh_token"]
+    app.revoke(token)
+    assert app.refresh(token).status_code == 400
+    assert app.refresh("x").status_code == 400
+    assert replays() == []
 
 
 def test_a_refresh_token_belongs_to_its_client(owner: User, app: App) -> None:
