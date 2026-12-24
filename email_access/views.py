@@ -8,6 +8,7 @@ from django.http import Http404, HttpRequest, HttpResponse, HttpResponseBase, Ht
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
+from accounts.confirmation import recent_login_to_open
 from accounts.forms import CodeForm, EmailField, NewPasswordForm
 from accounts.models import User
 from accounts.services import InvalidLinkError, TooManyLoginsError, logged_in
@@ -36,6 +37,20 @@ class AddressForm(KronForm):
         label="Correo",
         widget=forms.EmailInput(attrs={"autocomplete": "username", "autofocus": True}),
     )
+
+
+class ChangeForm(AddressForm):
+    def __init__(self, *args: Any, current: str, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.current = current
+        self.fields["email"].label = "Correo nuevo"
+        self.fields["email"].widget.attrs["autocomplete"] = "email"
+
+    def clean_email(self) -> str:
+        email: str = self.cleaned_data["email"]
+        if email == self.current:
+            raise forms.ValidationError("Ya es el de tu cuenta.")
+        return email
 
 
 class SignupForm(NewPasswordForm):
@@ -183,6 +198,47 @@ def verify(request: HttpRequest, token: str) -> HttpResponse:
         text = "Entra con la cuenta de ese correo y, si hace falta, pide otro."
         return _invalid(request, str(error), text)
     return render(request, "email_access/verify.html", {"email": logged_in(request).email})
+
+
+@session_required
+@requires(EMAIL.code)
+@recent_login_to_open
+@form_view
+def change(request: HttpRequest) -> HttpResponse:
+    current = logged_in(request).email
+    form = ChangeForm(request.POST or None, current=current)
+    status, retry_after = 200, 0
+    if form.is_valid():
+        try:
+            services.request_change(request, form.cleaned_data["email"])
+        except TooManyLoginsError as error:
+            form.add_error(None, str(error))
+            status, retry_after = 429, error.retry_after
+        else:
+            return _sent(
+                request,
+                "Hemos escrito al correo nuevo. Abre el enlace en este navegador; hasta "
+                "entonces, tu cuenta sigue con el de ahora.",
+            )
+    return _page(request, "change", {"form": form, "email": current}, status, retry_after)
+
+
+@session_required
+@requires(EMAIL.code)
+@form_view
+def confirm_change(request: HttpRequest, token: str) -> HttpResponse:
+    """Se confirma con un botón, como al verificar."""
+    try:
+        link = services.find_change(request, token)
+        if request.method == "POST":
+            services.change_email(request, token)
+            messages.success(request, "Correo cambiado. Se han cerrado tus otras sesiones.")
+            return redirect("account")
+    except InvalidLinkError as error:
+        text = "Entra con la cuenta que lo pidió y, si hace falta, pide otro."
+        return _invalid(request, str(error), text)
+    context = {"email": link.email, "previous": logged_in(request).email}
+    return render(request, "email_access/confirm_change.html", context)
 
 
 def _ask(

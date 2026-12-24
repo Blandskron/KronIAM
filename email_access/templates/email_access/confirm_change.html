@@ -1,0 +1,10 @@
+{% extends "account_portal/base.html" %}
+{% block title %}Confirmar tu correo nuevo{% endblock %}
+{% block content %}
+{% ui "header" title="Confirmar tu correo nuevo" lead="Se cerrarán tus otras sesiones." %}{% endui %}
+{% ui "post" layout="card" %}
+  <p>Tu cuenta pasará de <strong>{{ previous }}</strong> a <strong>{{ email }}</strong>. Desde entonces entrarás con el nuevo.</p>
+  {% ui "button" label="Cambiar correo" %}
+{% endui %}
+<p><a href="{% url 'account' %}">Volver sin cambiarlo</a></p>
+{% endblock %}

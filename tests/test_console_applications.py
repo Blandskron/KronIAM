@@ -95,6 +95,22 @@ def test_a_web_client_shows_its_secret_once(owner_client: Client, notes: Applica
     assert renewed[1] != secret[1]
     client.refresh_from_db()
     assert check_password(renewed[1], client.client_secret)
+    assert not client.previous_secret
+
+    # Sin corte, el anterior sigue un día y se puede anular antes, con confirmación.
+    end = renew + "previous/"
+    assert end not in text(owner_client.get(base(notes) + f"clients/{client.pk}/"))
+    page = text(owner_client.post(renew, {"confirmed": "keep"}))
+    assert "El anterior vale hasta" in page
+    client.refresh_from_db()
+    assert check_password(renewed[1], client.previous_secret)
+    assert end in text(owner_client.get(base(notes) + f"clients/{client.pk}/"))
+    assert "deja de funcionar en el acto" in text(owner_client.post(end))
+    client.refresh_from_db()
+    assert client.previous_secret
+    owner_client.post(end, {"confirmed": "1"})
+    client.refresh_from_db()
+    assert not client.previous_secret
 
 
 def test_a_secret_needs_a_recent_password(owner_client: Client, notes: Application) -> None:

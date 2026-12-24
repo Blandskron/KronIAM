@@ -132,6 +132,16 @@ class VerificationLink(PersonalLink):
         verbose_name_plural = "enlaces de verificación"
 
 
+class EmailChangeLink(PersonalLink):
+    """Para pasar la cuenta a otro correo. Se envía al nuevo; hasta usarlo, nada cambia."""
+
+    email = models.EmailField()
+
+    class Meta:
+        verbose_name = "enlace de cambio de correo"
+        verbose_name_plural = "enlaces de cambio de correo"
+
+
 class SignupLink(models.Model):
     """Para crear una cuenta. Hasta que se usa no hay cuenta, nombre ni contraseña."""
 
@@ -179,7 +189,7 @@ class TotpUse(models.Model):
 
 # Todo lo que se entrega para entrar o fijar una contraseña y caduca.
 EXPIRING: tuple[type[models.Model], ...] = (
-    *(PasswordLink, RecoveryLink, VerificationLink, SignupLink, LoginCode),
+    *(PasswordLink, RecoveryLink, VerificationLink, EmailChangeLink, SignupLink, LoginCode),
 )
 
 

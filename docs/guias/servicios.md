@@ -80,7 +80,7 @@ Todo es inmediato y borra lo que ya tuviera emitido; una API que guarde respuest
 
 | Qué | Cómo |
 |---|---|
-| Cambiar el secreto | **Crear otro secreto** o `--renew-secret`. El anterior deja de valer en el acto |
+| Cambiar el secreto porque se ha filtrado | **Crear otro secreto → Crear otro y anular el actual**, o `--renew-secret`. El anterior deja de valer en el acto. Para cambiarlo sin parar nada, [así](integrar.md#cambiar-el-secreto-sin-parar) |
 | Desactivarlo | **Desactivar**. Al activarlo de nuevo, los tokens de antes no vuelven |
 | Renovar o reasignar | **Vigencia**. Después, si estaba desactivado, **Activar** |
 

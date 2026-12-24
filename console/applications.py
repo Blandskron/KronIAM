@@ -439,21 +439,38 @@ def _client_page(
 def renew_secret(request: HttpRequest, application_id: UUID, client_id: int) -> HttpResponse:
     application = _application(request, application_id)
     current = _client(request, application, client_id)
-    if page := ask(
-        request,
-        "Crear otro secreto",
-        f"El secreto actual de {current.name} deja de valer en el acto y {application.name} no "
-        "funciona hasta que pongas en ella el nuevo.",
-        "Crear otro secreto",
-        reverse("application-client", args=[application.pk, current.pk]),
-    ):
-        return page
+    keep = {"keep": registry.SECRET_OVERLAP, "1": timedelta()}.get(
+        request.POST.get("confirmed", "")
+    )
+    if keep is None:
+        context = {"application": application, "client": current}
+        return render(request, "console/applications/renew_secret.html", context)
     try:
-        secret = registry.renew_secret(_actor(request), current)
+        secret = registry.renew_secret(_actor(request), current, keep)
     except ValueError as error:
         messages.error(request, str(error))
         return redirect("application-client", application.pk, current.pk)
-    return _show_secret(request, current, secret)
+    return _show_secret(request, _client(request, application, client_id), secret)
+
+
+@permission_required(Permission.APPLICATIONS_MANAGE, within=current)
+@recent_password_required
+@require_POST
+def end_previous_secret(request: HttpRequest, application_id: UUID, client_id: int) -> HttpResponse:
+    application = _application(request, application_id)
+    current = _client(request, application, client_id)
+    back = reverse("application-client", args=[application.pk, current.pk])
+    if page := ask(
+        request,
+        "Anular el secreto anterior",
+        f"Lo que siga usando el secreto anterior de {current.name} deja de funcionar en el acto.",
+        "Anular el secreto anterior",
+        back,
+    ):
+        return page
+    registry.forget_previous_secret(_actor(request), current)
+    messages.success(request, "Secreto anterior anulado.")
+    return redirect(back)
 
 
 @permission_required(Permission.APPLICATIONS_MANAGE, within=current)

@@ -26,7 +26,18 @@ Un propietario nuevo ve toda la consola, pero no Django Admin, que queda para qu
 
 Cada persona cambia su nombre y su contraseña en **Tu cuenta** (`/account/`), donde también ve y cierra sus sesiones. Desde su ficha, un propietario puede cerrarlas todas.
 
-La consola vuelve a pedirte la contraseña tras 30 minutos sin usarla, y antes de repartir roles, crear enlaces o dar de baja si hace más de 10 minutos que la escribiste. El correo todavía no se puede cambiar.
+La consola vuelve a pedirte la contraseña tras 30 minutos sin usarla, y antes de repartir roles, crear enlaces o dar de baja si hace más de 10 minutos que la escribiste.
+
+## Cambiar el correo
+
+En **Tu cuenta → Cambiar correo**, si el [correo](correo.md) está activo. Desde la 1.1.0.
+
+1. Escribe el correo nuevo. Si hace más de 10 minutos que entraste, te pide la contraseña.
+2. Abre el enlace que llega al correo **nuevo**, en el mismo navegador, y pulsa **Cambiar correo**. Vale 30 minutos y una vez; hasta entonces no cambia nada.
+
+Al confirmarlo se cierran tus otras sesiones y se avisa al correo anterior, que ya no sirve para entrar. Siguen igual tus roles, tus passkeys, tus cuentas vinculadas y los permisos dados a aplicaciones: para ellas eres la misma persona, con el mismo `sub`. Si el correo nuevo ya tiene cuenta, la página no lo dice, pero a ese correo le llega un aviso.
+
+Nadie puede cambiar el de otra persona, tampoco un propietario. Quien ya no lee su correo anterior puede cambiarlo mientras pueda entrar.
 
 ## Tus datos
 

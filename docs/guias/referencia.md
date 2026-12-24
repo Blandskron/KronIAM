@@ -72,7 +72,7 @@ docker exec kroniam kroniam register-application /data/notas.toml
 | `[[roles]]` | `code` y `name` de cada rol |
 | `[[clients]]` | `name`, `kind` (`web`, `frontend`, `api`, `service` o `agent`), `redirect_uris`, `post_logout_redirect_uris` y `secret_file`. Un [servicio o agente](servicios.md) admite `roles` y `expires`, una fecha sin comillas; un agente necesita `expires` y `responsible`, un correo |
 
-Si el archivo de `secret_file` existe, su contenido es el secreto (32 caracteres o más); si no, se genera uno y se escribe allí una sola vez, legible solo por su dueño. Repetirlo dice qué cambió o «Sin cambios.». Lo que no está en el manifiesto se conserva y se avisa, salvo los roles de un servicio o agente, que quedan como dice; `--prune` retira esos roles y desactiva esos clientes. `--renew-secret <cliente>` crea otro secreto. Todo queda auditado con `actor=cli`.
+Si el archivo de `secret_file` existe, su contenido es el secreto (32 caracteres o más); si no, se genera uno y se escribe allí una sola vez, legible solo por su dueño. Repetirlo dice qué cambió o «Sin cambios.». Lo que no está en el manifiesto se conserva y se avisa, salvo los roles de un servicio o agente, que quedan como dice; `--prune` retira esos roles y desactiva esos clientes. `--renew-secret <cliente>` crea otro secreto; el anterior deja de valer, salvo que `--keep-previous <horas>`, 24 como mucho, lo mantenga también para el que cambies en su archivo ([cómo](integrar.md#cambiar-el-secreto-sin-parar)). Todo queda auditado con `actor=cli`.
 
 ## Archivo de capacidades
 

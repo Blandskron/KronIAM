@@ -10,7 +10,7 @@
     <tr><th scope="row">Tipo</th><td>{{ client.get_kind_display }}</td></tr>
     <tr><th scope="row">Identificador</th><td>{% ui "copy" id="client-id" value=client.client_id inline=True %}</td></tr>
     <tr><th scope="row">Estado</th><td>{% if client.enabled %}{% ui "status" label="Activo" state="active" %}{% else %}{% ui "status" label="Desactivado" state="disabled" %} {% if client.is_machine %}No obtiene tokens y los que tenía no valen{% else %}No inicia sesión ni consulta tokens{% endif %}{% endif %}</td></tr>
-    <tr><th scope="row">Secreto</th><td>{% if client.kind == "frontend" %}No tiene: usa PKCE{% else %}Guardado solo como hash{% endif %}</td></tr>
+    <tr><th scope="row">Secreto</th><td>{% if client.kind == "frontend" %}No tiene: usa PKCE{% else %}Guardado solo como hash{% if client.previous_secret_works %}. El anterior vale hasta el {{ client.previous_secret_until|date:"Y-m-d H:i" }} UTC{% endif %}{% endif %}</td></tr>
     {% if client.is_machine %}
     <tr><th scope="row">Caduca</th><td>{% if client.expires_at %}{% if client.expired %}{% ui "status" label="Caducado" state="disabled" %} {% endif %}{{ client.expires_at|date:"Y-m-d H:i" }} UTC{% else %}Sin fecha{% endif %}</td></tr>
     {% if client.kind == "agent" %}<tr><th scope="row">Responsable</th><td>{% if client.responsible %}{{ client.responsible.email }}{% else %}Nadie{% endif %}</td></tr>{% endif %}
@@ -61,11 +61,12 @@
 {% endif %}
 {% endif %}
 {% if can_manage %}
-{% url 'application-client-secret' application.pk client.pk as renew %}{% url 'application-client-enabled' application.pk client.pk as enable %}
+{% url 'application-client-secret' application.pk client.pk as renew %}{% url 'application-client-previous-secret' application.pk client.pk as end_previous %}{% url 'application-client-enabled' application.pk client.pk as enable %}
 {% ui "card" title="Acciones" id="actions-title" %}
   {% ui "row" %}
     {% ui "post" action=enable %}{% if client.enabled %}{% ui "button" label="Desactivar" name="enabled" value="0" variant="secondary" %}{% else %}{% ui "button" label="Activar" name="enabled" value="1" variant="secondary" %}{% endif %}{% endui %}
     {% if client.kind != "frontend" %}{% ui "post" action=renew %}{% ui "button" label="Crear otro secreto" variant="danger" %}{% endui %}{% endif %}
+    {% if client.previous_secret_works %}{% ui "post" action=end_previous %}{% ui "button" label="Anular el secreto anterior" variant="danger" %}{% endui %}{% endif %}
   {% endui %}
 {% endui %}
 {% endif %}

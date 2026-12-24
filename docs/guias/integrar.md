@@ -70,6 +70,16 @@ Para que no quede rastro:
 
 **No marques como propia una aplicación de otros:** la contraseña se pediría en su nombre y entraría sin permiso de la persona. Quedan con la marca de KronIAM la cuenta personal, las invitaciones y los enlaces de correo abiertos en otro navegador. Una página sin servidor que vuelve a `http://localhost` sigue pidiendo confirmar, porque cualquier programa del equipo podría recibir la respuesta.
 
+## Cambiar el secreto sin parar
+
+Desde la 1.1.0, el secreto anterior puede seguir valiendo mientras pones el nuevo:
+
+1. En la consola, en la página del cliente, **Crear otro secreto → Crear otro y mantener el actual 24 horas**. Con un manifiesto, `--renew-secret web --keep-previous 24`.
+2. Pon el nuevo en tu aplicación y reiníciala. Mientras tanto valen los dos.
+3. Cuando funcione, **Anular el secreto anterior**, o deja que venza.
+
+Nunca valen más de dos: si creas un tercero, el más antiguo deja de valer. Si el secreto **se ha filtrado**, no lo mantengas: elige **Crear otro y anular el actual**, y la aplicación no funcionará hasta que pongas el nuevo.
+
 ## 2. Django
 
 ```bash

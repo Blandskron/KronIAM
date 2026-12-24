@@ -24,8 +24,10 @@ from accounts.models import User
 from applications import machines, roles
 from applications.models import Client, ClientRole
 from applications.services import (
+    SECRET_OVERLAP,
     ClientKind,
     add_client,
+    forget_previous_secret,
     register,
     renew_secret,
     set_active,
@@ -179,6 +181,65 @@ def test_a_new_secret_ends_what_was_issued(
     assert notes.introspect(token((client, new))).json()["active"]
 
 
+def test_a_secret_is_renewed_without_a_cut(
+    owner: User, notes: App, service: tuple[Client, str]
+) -> None:
+    client, first = service
+    value = token(service)
+    second = renew_secret(owner, client, SECRET_OVERLAP)
+    assert notes.introspect(value).json()["active"]
+    for secret in (first, second):
+        assert ask(client, secret).status_code == 200
+    event = AuditEvent.objects.filter(action="client.secret_renewed").latest("created_at")
+    assert "previous_until" in event.metadata
+    # Pasado el plazo solo vale el nuevo.
+    Client.objects.filter(pk=client.pk).update(previous_secret_until=timezone.now())
+    assert ask(client, first).status_code == 401
+    assert ask(client, second).status_code == 200
+
+    # Nunca más de dos, y el anterior se puede anular antes: arrastra lo emitido.
+    third = renew_secret(owner, client, timedelta(hours=1))
+    fourth = renew_secret(owner, client, timedelta(hours=1))
+    assert [ask(client, s).status_code for s in (second, third, fourth)] == [401, 200, 200]
+    value = token((client, third))
+    forget_previous_secret(owner, client)
+    assert notes.introspect(value).json() == INACTIVE
+    assert [ask(client, s).status_code for s in (third, fourth)] == [401, 200]
+    assert AuditEvent.objects.filter(action="client.previous_secret_ended").count() == 1
+
+    # Si se ha filtrado, no queda ninguno de los de antes.
+    renew_secret(owner, client, timedelta(hours=1))
+    last = renew_secret(owner, client)
+    assert [ask(client, s).status_code for s in (fourth, last)] == [401, 200]
+    with pytest.raises(ValueError, match="24 horas"):
+        renew_secret(owner, client, SECRET_OVERLAP + timedelta(seconds=1))
+
+
+def test_a_web_application_keeps_working_with_either_secret(owner: User, notes: App) -> None:
+    after = App(notes.client, renew_secret(owner, notes.client, SECRET_OVERLAP), notes.user)
+    for app in (notes, after):
+        tokens = app.tokens(resource=RESOURCE)
+        assert app.introspect(tokens["access_token"]).json()["active"]
+        assert app.refresh(tokens["refresh_token"]).status_code == 200
+    # Una sesión empezada con el anterior sigue con el nuevo, después del plazo.
+    tokens = notes.tokens(resource=RESOURCE)
+    Client.objects.filter(pk=notes.client.pk).update(previous_secret_until=timezone.now())
+    assert notes.introspect(tokens["access_token"]).status_code == 401
+    assert notes.refresh(tokens["refresh_token"]).status_code == 401
+    assert notes.token(notes.code()).status_code == 401
+    assert after.introspect(tokens["access_token"]).json()["active"]
+    assert after.refresh(tokens["refresh_token"]).status_code == 200
+
+
+def test_the_previous_secret_does_not_open_a_disabled_client(
+    owner: User, service: tuple[Client, str]
+) -> None:
+    client, first = service
+    renew_secret(owner, client, SECRET_OVERLAP)
+    set_client_enabled(owner, client, False)
+    assert ask(client, first).status_code == 401
+
+
 def test_disabling_it_ends_what_was_issued_for_good(
     owner: User, notes: App, service: tuple[Client, str]
 ) -> None:
@@ -232,6 +293,10 @@ def test_nothing_is_issued_after_the_change(owner: User, service: tuple[Client, 
         redirect_uri = client_id = scopes = response_type = response_mode = None
         grant_type = state = None
 
+    with transaction.atomic():
+        _still_the_same(Asked)
+    # Renovar sin corte no estorba a quien ya estaba pidiendo.
+    renew_secret(owner, service[0], SECRET_OVERLAP)
     with transaction.atomic():
         _still_the_same(Asked)
     renew_secret(owner, service[0])

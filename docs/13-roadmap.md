@@ -19,9 +19,7 @@ Nada de esto impide integrar ni usar KronIAM.
 
 | ID | Tarea | Cuándo | Hecha cuando |
 |---|---|---|---|
-| F-01 | Pasar a Django 6.2 LTS | **Antes de abril de 2028**, cuando acaba el soporte de la 5.2 | Suite completa en verde y actualización con datos probada |
-| F-02 | Cambiar el correo de una cuenta | Cuando la primera persona real lo necesite. Hoy no se puede | Verifica el correo nuevo, avisa al anterior, conserva el `sub` y queda en la auditoría |
-| F-03 | Rotar el secreto de un cliente sin corte | Cuando el corte moleste: KronFlow midió 8 segundos | Dos secretos valen a la vez durante un plazo, y uno comprometido se anula en el acto |
+| F-01 | Pasar a Django 6.2 LTS. El código ya funciona con la 6.1 | Desde abril de 2027, cuando sale, y **antes de abril de 2028**, cuando acaba el soporte de la 5.2 | Suite completa en verde y actualización con datos probada |
 
 ## Qué puede entrar
 

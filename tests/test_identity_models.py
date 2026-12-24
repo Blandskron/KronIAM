@@ -194,6 +194,7 @@ def test_migrations_create_no_data() -> None:
         "PasswordLink",
         "RecoveryLink",
         "VerificationLink",
+        "EmailChangeLink",
         "SignupLink",
         "LoginCode",
         "UserSession",

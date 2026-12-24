@@ -55,6 +55,12 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
         """PostgreSQL no admite el carácter nulo ni para buscar."""
         return None if "\0" in (client_id or "") else super()._load_application(client_id, request)
 
+    def _authenticate_basic_auth(self, request: Any) -> bool:
+        return _with_either_secret(super()._authenticate_basic_auth, request)
+
+    def _authenticate_request_body(self, request: Any) -> bool:
+        return _with_either_secret(super()._authenticate_request_body, request)
+
     # El estado de la sesión lo mira ``oidc.views.authorize``, que sí la tiene.
 
     def validate_silent_login(self, request: Any) -> bool:
@@ -181,6 +187,21 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
         return claims, expires
 
 
+def _with_either_secret(check: Callable[[Any], bool], request: Any) -> bool:
+    """También vale el secreto anterior de un cliente, dentro del plazo que se le dio."""
+    if check(request):
+        return True
+    client = request.client
+    if not isinstance(client, Client) or not client.previous_secret_works:
+        return False
+    # DOT compara con el del cliente que lleva la petición, que no se guarda.
+    current, client.client_secret = client.client_secret, client.previous_secret
+    try:
+        return check(request)
+    finally:
+        client.client_secret = current
+
+
 def audiences(client: Client) -> set[str]:
     """Para un cliente que inicia sesión, la API de su aplicación; para una API, KronIAM."""
     if client.kind == Client.Kind.API:
@@ -264,7 +285,8 @@ def _still_the_same(request: Any) -> None:
     también este token.
     """
     current = Client.objects.select_for_update(of=("self",)).get(pk=request.client.pk)
-    if current.client_secret != request.client.client_secret or not current.is_usable(request):
+    known: set[str] = request.client.secret_hashes
+    if not known <= current.secret_hashes or not current.is_usable(request):
         raise errors.InvalidClientError(request=request)
 
 
