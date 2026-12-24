@@ -9,5 +9,7 @@ urlpatterns = [
     path("login/code/", views.login_code, name="login-code"),
     path("login/code/enter/", views.enter_code, name="login-code-enter"),
     path("account/email/", views.send_verification, name="email-verification"),
+    path("account/email/change/", views.change, name="email-change"),
+    path("account/email/change/<str:token>/", views.confirm_change, name="email-change-confirm"),
     path("account/email/<str:token>/", views.verify, name="email-verify"),
 ]

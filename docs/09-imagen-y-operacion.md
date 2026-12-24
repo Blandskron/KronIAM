@@ -48,7 +48,7 @@ docker exec kroniam kroniam setup-code
 | Usuario | UID 10001 sin privilegios. Funciona con `--read-only`, `--cap-drop=ALL`, `--security-opt=no-new-privileges` y `--tmpfs=/tmp` |
 | Servidor | Gunicorn 27 en Python 3.14: 2 procesos de 8 hilos. Las contraseñas se calculan de dos en dos por proceso: hasta unos 400 MiB, además de la aplicación |
 | Parada | SIGTERM termina las peticiones en curso, con 25 s de margen |
-| Registros | JSON por salida estándar, sin secretos ni cuerpos. Una línea por petición, con el patrón de la ruta y no la ruta real. El registro de accesos de Gunicorn está apagado |
+| Registros | JSON por salida estándar, sin secretos, correos ni cuerpos. Una línea por petición, con el patrón de la ruta y no la ruta real, su `request_id` y, si llega `traceparent`, el `trace_id` de quien llama. El registro de accesos de Gunicorn está apagado |
 | Etiquetas | Cada versión estable es inmutable. `latest` se mueve a lo último de `main`, que puede ir por delante de la última estable. La construcción falla si la etiqueta y el paquete no coinciden |
 | Metadatos | Etiquetas OCI de título, descripción, origen, versión, commit y fecha del commit. `-dirty` en el commit si el árbol tenía cambios. Licencia `Apache-2.0` |
 | Arquitecturas | `linux/amd64` y `linux/arm64`, cada una construida y probada en su propio equipo de la CI, con su SBOM adjunto |
@@ -128,7 +128,7 @@ En [Docker Hub](https://hub.docker.com/r/blandskron/kroniam/tags). Desde la `1.0
 |---|---|---|
 | Base | SQLite, WAL, transacciones inmediatas | PostgreSQL con versión en soporte |
 | Acceso | `http://localhost:<puerto>` | HTTPS por proxy |
-| Réplicas | 1 | 1; varias, en T8-02 |
+| Réplicas | 1 | 1 |
 | Comandos | `docker run` o Compose, y el enlace del arranque | Compose con PostgreSQL, secretos y URL pública |
 | Apto para | Probar, desarrollar | Usuarios reales |
 

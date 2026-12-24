@@ -2,19 +2,19 @@
 
 > Esto es para **cambiar** KronIAM. Si te han pedido **añadirlo a otro proyecto**, sigue [docs/guias/agente.md](docs/guias/agente.md).
 
-La versión estable es la 1.0.1. Empieza por [docs/ESTADO.md](docs/ESTADO.md); el índice es [docs/README.md](docs/README.md).
+KronIAM está en fase de **estabilidad**: se corrige y se mantiene, no se amplía sin una necesidad demostrada ([ADR-30](docs/06-decisiones.md#adr-30)). La versión estable es la 1.0.1. Empieza por [docs/ESTADO.md](docs/ESTADO.md); el índice es [docs/README.md](docs/README.md).
 
 ## Qué es producto y qué no
 
 - **Producto:** los módulos de la raíz (`core/`, `audit/`, `capabilities/`, `accounts/`, `email_access/`, `social_access/`, `passkeys/`, `importing/`, `invitations/`, `account_portal/`, `api/`, `organizations/`, `authorization/`, `applications/`, `oidc/`, `installation/`, `console/`), `config/`, `deploy/`, `Dockerfile`, `tests/` y `docs/`.
 - **Ejemplos:** `examples/` son aplicaciones ajenas que se integran con KronIAM. No importan el producto ni entran en la imagen; cada una fija sus dependencias.
-- **Referencias:** se retiraron del árbol el 2026-12-20; su código está en el commit `9443bb1`. No se reincorporan ni se importan. Lo que sigue vigente de ellas está en [decisiones](docs/06-decisiones.md#pendientes-del-propietario) (licencia) y [seguridad](docs/08-seguridad.md#clave-comprometida-de-las-referencias) (clave comprometida).
+- **Referencias:** se retiraron del árbol el 2026-12-20; su código está en el commit `9443bb1`. No se reincorporan ni se importan. Lo que sigue vigente de ellas está en [decisiones](docs/06-decisiones.md#adr-22) (licencia) y [seguridad](docs/08-seguridad.md#clave-comprometida-de-las-referencias) (clave comprometida).
 
 ## Trabajo
 
 **Ramas:** las reglas están en [CONTRIBUTING.md](CONTRIBUTING.md). Cada tarea sale de `develop` en su rama `tipo/id-descripcion` y vuelve por PR; `develop` pasa a `main` por otro PR. No se sube directamente a ninguna de las dos, ni se cambian sus protecciones, ni se publica desde una rama de trabajo.
 
-1. Un paquete del [roadmap](docs/13-roadmap.md) por vez, con sus dependencias hechas y los criterios de cada tarea cumplidos. Tras cada cambio, las pruebas afectadas; las suites completas, al cerrar el paquete y antes de una versión de la imagen.
+1. El [roadmap](docs/13-roadmap.md) es la única lista de tareas: ningún otro documento lleva pendientes. Una tarea nueva solo entra si cumple [su regla](docs/13-roadmap.md#qué-puede-entrar). Tras cada cambio, las pruebas afectadas; las suites completas, al cerrar una tarea y antes de una versión de la imagen.
 2. Las decisiones están en [docs/06-decisiones.md](docs/06-decisiones.md). Para apartarte de una, cámbiala allí con el motivo.
 3. Al terminar, retira la ficha del roadmap y refleja lo nuevo, con su prueba, en `docs/ESTADO.md`. El detalle queda en el commit.
 4. No llames implementado o validado a algo sin código o prueba enlazados.
@@ -78,4 +78,4 @@ uv run python deploy/publish_image.py --repository blandskron/kroniam   # la ver
 
 ## Agnara
 
-Es independiente y opcional. Usa solo su API pública de la versión instalada; no inventes nombres. Ver [sus reglas](docs/11-agentes-mcp-a2a.md#agnara).
+Es independiente. KronIAM no la importa ni la integra ([ADR-13](docs/06-decisiones.md#adr-13)).

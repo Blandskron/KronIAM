@@ -1,4 +1,5 @@
 import logging
+import re
 import time
 import uuid
 from collections.abc import Callable
@@ -12,13 +13,16 @@ from django.shortcuts import render
 from django.urls import Resolver404, resolve
 
 from core.config import Network, is_trusted
-from core.logs import request_id
+from core.logs import request_id, trace_id
 
 type GetResponse = Callable[[HttpRequest], HttpResponse]
 
 logger = logging.getLogger("kroniam.request")
 
 HEALTH_PATHS = frozenset({"/health/live", "/health/ready"})
+
+# Versión 00 de W3C Trace Context: traza, tramo y marcas. Todo ceros no es válido.
+_TRACEPARENT = re.compile(r"00-(?!0{32})([0-9a-f]{32})-(?!0{16})[0-9a-f]{16}-[0-9a-f]{2}")
 
 
 class ProxyHeadersMiddleware:
@@ -60,7 +64,10 @@ class ProxyHeadersMiddleware:
 
 
 class RequestLogMiddleware:
-    """Una línea por petición, sin ruta literal, consulta, cabeceras ni cuerpo."""
+    """Una línea por petición, sin ruta literal, consulta, cabeceras ni cuerpo.
+
+    Si quien llama envía ``traceparent``, sus registros llevan además su ``trace_id``.
+    """
 
     def __init__(self, get_response: GetResponse) -> None:
         self.get_response = get_response
@@ -68,6 +75,8 @@ class RequestLogMiddleware:
     def __call__(self, request: HttpRequest) -> HttpResponse:
         identifier = uuid.uuid4().hex
         token = request_id.set(identifier)
+        parent = _TRACEPARENT.fullmatch(request.META.get("HTTP_TRACEPARENT", ""))
+        trace = trace_id.set(parent[1] if parent else None)
         start = time.perf_counter()
         try:
             response = self.get_response(request)
@@ -83,6 +92,7 @@ class RequestLogMiddleware:
                 },
             )
         finally:
+            trace_id.reset(trace)
             request_id.reset(token)
         response["X-Request-ID"] = identifier
         return response

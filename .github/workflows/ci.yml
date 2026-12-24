@@ -3,6 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
+  # Aunque nada cambie: una dependencia o la imagen base pueden dejar de ser seguras. No publica.
+  schedule:
+    - cron: "17 6 * * 1"
   pull_request:
 
 permissions:
@@ -153,4 +156,6 @@ jobs:
     steps:
       - *checkout
       - *uv
-      - run: uv run --with "django>=6.0,<6.1" pytest
+      # Desde la 6.1, `check` abre la base, y sin esta carpeta no puede.
+      - run: mkdir -p data
+      - run: uv run --with "django>=6.1,<6.2" pytest

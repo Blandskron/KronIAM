@@ -37,6 +37,10 @@ def render(message: object, *args: object, **extra: Any) -> dict[str, Any]:
         f"setup-code = {SENTINEL}",
         f"clientSecret={SENTINEL}",
         f"postgresql://u:{SENTINEL}@h/d",
+        f"client_assertion={SENTINEL}&x=1",
+        f"suelto eyJhbGciOiJub25lIn0.{SENTINEL}.c2ln fin",
+        f"DETAIL:  Key (email)=({SENTINEL}@example.org) already exists.",
+        f"fallo con ana+{SENTINEL}@correo.example.org",
     ],
 )
 def test_secrets_in_text_are_hidden(text: str) -> None:
@@ -75,6 +79,17 @@ def test_secrets_in_exceptions_are_hidden() -> None:
     assert SENTINEL not in entry["exception"]
 
 
+def test_emails_in_exceptions_are_hidden() -> None:
+    """PostgreSQL cita el valor repetido en el error, y Django registra ese error entero."""
+    try:
+        raise ValueError(f"DETAIL:  Key (email)=({SENTINEL}@example.org) already exists.")
+    except ValueError:
+        entry = render("fallo", exc_info=sys.exc_info())
+
+    assert "already exists" in entry["exception"]
+    assert SENTINEL not in entry["exception"]
+
+
 def test_request_path_is_hidden() -> None:
     request = HttpRequest()
     request.path = f"/recover/{SENTINEL}"
@@ -86,7 +101,7 @@ def test_request_path_is_hidden() -> None:
 
 
 def test_ordinary_text_is_kept() -> None:
-    text = "status_code=200 method=GET, duración: 3 ms; basic configuration"
+    text = "status_code=200 method=GET, duración: 3 ms; basic configuration, kds@1.2 y a@b"
 
     assert render(text, status_code=200) | {"time": ""} == {
         "time": "",

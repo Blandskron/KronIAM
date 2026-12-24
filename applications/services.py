@@ -5,21 +5,29 @@ su evento de auditoría.
 """
 
 from collections.abc import Iterable
+from datetime import datetime, timedelta
 from uuid import UUID
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Case, CharField, F, Q, QuerySet, Value, When
+from django.utils import timezone
 from oauth2_provider.generators import generate_client_secret
+from oauth2_provider.models import get_access_token_model
 
 from accounts.models import User
 from applications.models import Application, ApplicationAccess, ApplicationPermission, Client
+from applications.uris import canonical
 from audit.services import Actor, record
 from authorization.catalog import Permission
 from authorization.services import require
 from organizations.models import Membership, Organization
 
 ClientKind = Client.Kind
+# Un agente se renueva: nadie se acuerda de uno que no caduca.
+AGENT_LIFETIME = timedelta(days=365)
+# Lo que puede seguir valiendo un secreto renovado: para cambiarlo, no para olvidarlo.
+SECRET_OVERLAP = timedelta(hours=24)
 
 
 def client_type(kind: str) -> str:
@@ -80,16 +88,24 @@ def register(
     name: str,
     resource: str = "",
     first_party: bool = False,
+    requires_resource: bool = False,
 ) -> Application:
     """Registra la aplicación y se la da a su propia organización."""
     require(actor, Permission.APPLICATIONS_MANAGE, organization)
     if first_party:
         require(actor, Permission.APPLICATIONS_MANAGE)
     application = Application(
-        organization=organization, code=code, name=name, resource=resource, first_party=first_party
+        organization=organization,
+        code=code,
+        name=name,
+        resource=resource,
+        first_party=first_party,
+        requires_resource=requires_resource,
     )
+    check_required_resource(application)
     # Django buscaría repetidos sin decir de qué organización.
     application.full_clean(validate_unique=False, validate_constraints=False)
+    application.resource = canonical(application.resource)
     _reject_duplicates(application)
     application.save(force_insert=True)
     record_change("application.created", actor, application)
@@ -120,6 +136,22 @@ def set_first_party(actor: User, application: Application, first_party: bool) ->
         current.first_party = first_party
         current.save(update_fields=["first_party"])
         record_change("application.updated", actor, current, first_party=first_party)
+
+
+@transaction.atomic
+def set_requires_resource(actor: User, application: Application, required: bool) -> None:
+    """Sin ``resource`` no se emite nada: para un servidor MCP (ADR-27)."""
+    current = managed(actor, application)
+    if current.requires_resource != required:
+        current.requires_resource = required
+        check_required_resource(current)
+        current.save(update_fields=["requires_resource"])
+        record_change("application.updated", actor, current, extra={"requires_resource": required})
+
+
+def check_required_resource(application: Application) -> None:
+    if application.requires_resource and not application.resource:
+        raise ValidationError({"resource": ["Hace falta para poder exigirlo."]})
 
 
 @transaction.atomic
@@ -257,6 +289,9 @@ def add_client(
     kind: ClientKind,
     redirects: Iterable[str],
     logouts: Iterable[str] = (),
+    *,
+    expires_at: datetime | None = None,
+    responsible: User | None = None,
 ) -> tuple[Client, str]:
     """Devuelve el cliente y su secreto, que no se vuelve a ver. Sin él si es un frontend."""
     current = managed(actor, application)
@@ -272,7 +307,10 @@ def add_client(
         algorithm=Client.RS256_ALGORITHM,
         redirect_uris=" ".join(redirects),
         post_logout_redirect_uris=" ".join(logouts),
+        expires_at=expires_at,
+        responsible=responsible,
     )
+    check_machine(client)
     client.full_clean()
     client.save(force_insert=True)
     record_change("client.created", actor, current, client=client)
@@ -284,7 +322,7 @@ def set_redirects(
     actor: User, client: Client, redirects: Iterable[str], logouts: Iterable[str] | None = None
 ) -> None:
     """Retornos tras entrar y, si se indican, tras salir."""
-    current = _managed_client(actor, client)
+    current = managed_client(actor, client)
     current.redirect_uris = " ".join(redirects)
     if logouts is not None:
         current.post_logout_redirect_uris = " ".join(logouts)
@@ -294,38 +332,113 @@ def set_redirects(
 
 
 @transaction.atomic
-def renew_secret(actor: User, client: Client) -> str:
-    """Secreto nuevo. El anterior deja de valer en el acto."""
-    current = _managed_client(actor, client)
+def renew_secret(actor: User, client: Client, keep: timedelta = timedelta()) -> str:
+    """Secreto nuevo. El anterior vale ``keep`` más: por defecto, deja de valer en el acto."""
+    current = managed_client(actor, client)
     if current.client_type != Client.CLIENT_CONFIDENTIAL:
         raise ValueError("Un frontend no tiene secreto.")
     secret: str = generate_client_secret()
-    current.client_secret = secret
-    current.save(update_fields=["client_secret", "updated"])
-    record_change("client.secret_renewed", actor, current.application, client=current)
+    until = replace_secret(current, secret, keep)
+    record_change("client.secret_renewed", actor, current.application, client=current, extra=until)
     return secret
+
+
+def replace_secret(client: Client, secret: str, keep: timedelta) -> dict[str, str | bool]:
+    """Va en la transacción de quien llama, que lo anota con lo que devuelve.
+
+    Nunca valen más de dos: el que ya era anterior deja de valer.
+    """
+    if not timedelta() <= keep <= SECRET_OVERLAP:
+        raise ValueError("El secreto anterior puede valer 24 horas como mucho.")
+    client.previous_secret = client.client_secret if keep else ""
+    client.previous_secret_until = until = timezone.now() + keep if keep else None
+    client.client_secret = secret
+    client.save(update_fields=["client_secret", *_PREVIOUS, "updated"])
+    if until is None:
+        # Pudo filtrarse: lo que se obtuvo con él tampoco vale.
+        forget_tokens(client)
+        return {}
+    return {"previous_until": until.isoformat()}
+
+
+_PREVIOUS = ("previous_secret", "previous_secret_until")
+
+
+@transaction.atomic
+def forget_previous_secret(actor: User, client: Client) -> None:
+    """El anterior deja de valer ya, sin esperar a su plazo."""
+    current = managed_client(actor, client)
+    if not current.previous_secret:
+        return
+    current.previous_secret, current.previous_secret_until = "", None
+    current.save(update_fields=[*_PREVIOUS, "updated"])
+    forget_tokens(current)
+    record_change("client.previous_secret_ended", actor, current.application, client=current)
 
 
 @transaction.atomic
 def set_client_enabled(actor: User, client: Client, enabled: bool) -> None:
-    current = _managed_client(actor, client)
+    current = managed_client(actor, client)
     if current.enabled != enabled:
         current.enabled = enabled
+        if enabled:
+            check_machine(current)
         current.save(update_fields=["enabled", "updated"])
+        forget_tokens(current)
         action = "client.enabled" if enabled else "client.disabled"
         record_change(action, actor, current.application, client=current)
+
+
+def check_machine(client: Client) -> None:
+    """Lo que un servicio o un agente necesita para estar activo ahora."""
+    problems: dict[str, list[str]] = {}
+    if client.is_machine and not client.application.resource:
+        problems["kind"] = ["La aplicación no tiene API: ponle antes un identificador de recurso."]
+    if client.expires_at and not client.is_machine:
+        problems["expires_at"] = ["Solo caduca un servicio o un agente."]
+    elif client.expired:
+        problems["expires_at"] = ["Tiene que ser una fecha futura."]
+    if client.kind != ClientKind.AGENT:
+        if client.responsible_id:
+            problems["responsible"] = ["Solo un agente lleva responsable."]
+    else:
+        if client.expires_at is None:
+            problems["expires_at"] = ["Un agente siempre caduca. Después se renueva."]
+        elif client.expires_at > timezone.now() + AGENT_LIFETIME + timedelta(days=1):
+            problems["expires_at"] = [f"Como mucho, {AGENT_LIFETIME.days} días."]
+        if not client.answered_for:
+            problems["responsible"] = [
+                "Un agente necesita como responsable a un miembro activo de la organización."
+            ]
+    if problems:
+        raise ValidationError(problems)
+
+
+def forget_tokens(client: Client) -> None:
+    """Lo emitido a un servicio o agente deja de valer, y no vuelve si se activa otra vez."""
+    if client.is_machine:
+        get_access_token_model().objects.filter(application=client).delete()
 
 
 def _reject_duplicates(application: Application) -> None:
     """El código y el recurso son únicos en la instancia. La base lo impide además."""
     everywhere = Application.objects.across_organizations()
-    repeated = {
-        field: ["Ya lo usa otra aplicación."]
-        for field in ("code", "resource")
-        if (value := getattr(application, field)) and everywhere.filter(**{field: value}).exists()
-    }
+    repeated = {}
+    if everywhere.filter(code=application.code).exists():
+        repeated["code"] = ["Ya lo usa otra aplicación."]
+    if resource_taken(application):
+        repeated["resource"] = ["Ya lo usa otra aplicación."]
     if repeated:
         raise ValidationError(repeated)
+
+
+def resource_taken(application: Application) -> bool:
+    """Si otra lo usa, también escrito de otra forma: los de antes de la 1.1 se conservan."""
+    if not application.resource:
+        return False
+    others = Application.objects.across_organizations().exclude(pk=application.pk)
+    wanted = canonical(application.resource)
+    return any(canonical(value) == wanted for value in others.values_list("resource", flat=True))
 
 
 def managed(actor: User, application: Application) -> Application:
@@ -335,7 +448,7 @@ def managed(actor: User, application: Application) -> Application:
     return owned.select_for_update().get(pk=application.pk)
 
 
-def _managed_client(actor: User, client: Client) -> Client:
+def managed_client(actor: User, client: Client) -> Client:
     application = managed(actor, client.application)
     return Client.objects.get(pk=client.pk, application=application)
 
@@ -357,6 +470,7 @@ def record_change(
     role: str | None = None,
     permission: str | None = None,
     first_party: bool | None = None,
+    extra: dict[str, str | bool] | None = None,
 ) -> None:
     metadata: dict[str, str | bool] | None = None
     if client:
@@ -373,5 +487,5 @@ def record_change(
         target=("application", application.pk),
         organization_id=(organization or application.organization).pk,
         # ``client_id`` es público.
-        metadata=metadata,
+        metadata={**(metadata or {}), **(extra or {})},
     )

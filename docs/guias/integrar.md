@@ -48,6 +48,10 @@ docker exec kroniam kroniam register-application /data/tareas.toml
 
 Las claves del archivo están en la [referencia](referencia.md#manifiesto-de-una-aplicación). `resource` solo hace falta si la aplicación tiene una API: es la audiencia de sus tokens.
 
+## Un botón para crear la cuenta
+
+Con el [registro abierto](correo.md#qué-puedes-activar-después) activo, añade `prompt=create` a la petición de «Entrar» y la persona llega directamente a «Crear una cuenta». Los casos están en el [contrato](contrato.md#enviar-a-crear-una-cuenta).
+
 ## Que tus usuarios no vean KronIAM
 
 Marca la aplicación como **propia**: en la consola, al registrarla o en su página; o en el manifiesto, con `first_party = true`. Lo decide solo quien gestiona las aplicaciones de toda la plataforma. Desde la 1.0.1.
@@ -65,6 +69,16 @@ Para que no quede rastro:
 - La dirección del navegador sí se ve mientras escriben la contraseña. En producción usa un nombre tuyo, como `cuenta.tudominio.com`.
 
 **No marques como propia una aplicación de otros:** la contraseña se pediría en su nombre y entraría sin permiso de la persona. Quedan con la marca de KronIAM la cuenta personal, las invitaciones y los enlaces de correo abiertos en otro navegador. Una página sin servidor que vuelve a `http://localhost` sigue pidiendo confirmar, porque cualquier programa del equipo podría recibir la respuesta.
+
+## Cambiar el secreto sin parar
+
+Desde la 1.1.0, el secreto anterior puede seguir valiendo mientras pones el nuevo:
+
+1. En la consola, en la página del cliente, **Crear otro secreto → Crear otro y mantener el actual 24 horas**. Con un manifiesto, `--renew-secret web --keep-previous 24`.
+2. Pon el nuevo en tu aplicación y reiníciala. Mientras tanto valen los dos.
+3. Cuando funcione, **Anular el secreto anterior**, o deja que venza.
+
+Nunca valen más de dos: si creas un tercero, el más antiguo deja de valer. Si el secreto **se ha filtrado**, no lo mantengas: elige **Crear otro y anular el actual**, y la aplicación no funcionará hasta que pongas el nuevo.
 
 ## 2. Django
 
@@ -99,10 +113,10 @@ Registra un cliente **API** en la misma aplicación. La API pregunta a KronIAM p
 cd examples/fastapi
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
 KRONIAM_SERVER_URL=http://localhost:8080 CLIENT_ID=<client_id de la API> CLIENT_SECRET=<secreto> \
-  ALLOWED_ORIGINS=http://localhost:8003 .venv/bin/uvicorn api:app --port 8002
+  RESOURCE=http://localhost:8002 ALLOWED_ORIGINS=http://localhost:8003 .venv/bin/uvicorn api:app --port 8002
 ```
 
-`GET /me` responde 401 sin token, o con un token pedido para otra aplicación: KronIAM lo da por inactivo. Con uno de la suya, responde el `sub`, la organización y los roles. Nunca recibe el correo.
+`GET /me` responde 401 sin token, o con un token pedido para otra aplicación: KronIAM lo da por inactivo, y la API compara además `aud` con su `RESOURCE`. Con uno de la suya, responde el `sub`, la organización y los roles. Nunca recibe el correo.
 
 ## 4. Frontend
 

@@ -162,7 +162,18 @@ def test_a_secret_can_be_supplied_and_renewed(manifest: Path) -> None:
         register(manifest)
     assert "Cliente web: secreto cambiado." in register(manifest, "--renew-secret", "web")
     renewed = (manifest.parent / "web.secret").read_text(encoding="utf-8").strip()
-    assert check_password(renewed, Client.objects.get(name="web").client_secret)
+    client = Client.objects.get(name="web")
+    assert check_password(renewed, client.client_secret)
+    assert not client.previous_secret
+
+    # Sin corte: el anterior vale unas horas más, también si se cambia en el archivo.
+    register(manifest, "--renew-secret", "web", "--keep-previous", "2")
+    client.refresh_from_db()
+    assert client.previous_secret_works
+    assert check_password(renewed, client.previous_secret)
+    assert register(manifest)[0] == "Sin cambios."
+    with pytest.raises(CommandError, match="de 0 a 24"):
+        register(manifest, "--keep-previous", "25")
 
 
 @pytest.mark.parametrize(
@@ -172,7 +183,7 @@ def test_a_secret_can_be_supplied_and_renewed(manifest: Path) -> None:
             ('secret_file = "web.secret"', 'secret = "abc"'),
             "Clave desconocida en un cliente: secret",
         ),
-        (('kind = "api"', 'kind = "movil"'), "web, frontend o api"),
+        (('kind = "api"', 'kind = "movil"'), "web, frontend, api, service o agent"),
         (('secret_file = "api.secret"', ""), "necesita secret_file"),
         (('code = "notas"', 'code = "Notas"'), "minúsculas"),
         (('code = "lector"', 'code = "editor"'), "repetido"),

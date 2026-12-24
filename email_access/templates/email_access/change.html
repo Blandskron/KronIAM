@@ -1,0 +1,11 @@
+{% extends "account_portal/base.html" %}
+{% block title %}Cambiar correo{% endblock %}
+{% block content %}
+{% ui "header" title="Cambiar correo" lead="Te enviaremos un enlace al correo nuevo para comprobar que es tuyo." %}{% endui %}
+{% ui "post" layout="card" %}
+  <p>Ahora usas <strong>{{ email }}</strong>.</p>
+  {{ form }}
+  {% ui "button" label="Enviar enlace" %}
+{% endui %}
+<p><a href="{% url 'account' %}">Volver a tu cuenta</a></p>
+{% endblock %}

@@ -8,7 +8,8 @@ from django.test import Client
 from relying import App
 
 from accounts.models import User
-from applications import roles
+from applications import machines, roles
+from applications import services as registry
 from audit.models import AuditEvent
 from audit.services import CLI
 from authorization import groups
@@ -86,7 +87,7 @@ def test_the_tools_follow_the_theme(owner_client: Client) -> None:
 
 
 def test_django_admin_is_read_only(owner_client: Client, owner: User) -> None:
-    application = App.create(owner, owner).client
+    application = App.create(owner, owner, resource="https://api.example.org").client
     Consent.objects.create(user=owner, client=application, scope="openid")
     signing.active()
     home = Organization.objects.get(is_default=True)
@@ -95,6 +96,10 @@ def test_django_admin_is_read_only(owner_client: Client, owner: User) -> None:
     groups.grant(owner, team, "org.admin")
     editor = roles.define(owner, application.application, "editor", "Editor")
     roles.grant_to_group(owner, editor, team)
+    service, _ = registry.add_client(
+        owner, application.application, "Servicio", registry.ClientKind.SERVICE, []
+    )
+    machines.grant_role(owner, service, editor)
     capabilities.add(EMAIL, CLI)
     events = AuditEvent.objects.count()
     for model in site._registry:

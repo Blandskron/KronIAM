@@ -29,8 +29,9 @@ SIZES = {"mobile": (375, 812), "desktop": (1280, 800)}
 THRESHOLD, TOLERANCE = 32, 0.0005
 
 SEED = """
+from datetime import UTC, datetime
 from accounts.models import User
-from applications import roles
+from applications import machines, roles
 from applications.models import Client
 from applications.services import ClientKind, add_client, register, set_first_party
 from audit.services import CLI
@@ -50,7 +51,12 @@ application = register(ana, default, "notas", "Notas", "https://notas.example.or
 set_first_party(ana, application, True)
 client, _ = add_client(ana, application, "Web", ClientKind.WEB, ["https://n.example.org/cb"])
 Client.objects.filter(pk=client.pk).update(client_id="a" * 40)
-roles.define(ana, application, "editor", "Editor")
+editor = roles.define(ana, application, "editor", "Editor")
+ends = datetime(2100, 1, 1, tzinfo=UTC)
+machine, _ = add_client(ana, application, "Informes", ClientKind.SERVICE, [], expires_at=ends)
+# Un número propio, para distinguir su página de la de un cliente web.
+Client.objects.filter(pk=machine.pk).update(id=900, client_id="b" * 40)
+machines.grant_role(ana, Client.objects.get(pk=900), editor)
 Consent.objects.create(user=ana, client=client, scope="openid email")
 capabilities.add(CATALOG["passkeys"], CLI)
 capabilities.activate(CATALOG["passkeys"], CLI)
@@ -70,6 +76,8 @@ PRIVATE = (
     *("/console/", "/console/people/", "/console/people/*/", "/console/people/new/"),
     *("/console/applications/", "/console/applications/*/", "/console/applications/new/"),
     *("/console/applications/*/clients/#/", "/console/applications/*/clients/new/"),
+    # Una cuenta de servicio.
+    "/console/applications/*/clients/900/",
     *("/console/organizations/", "/console/organizations/*/", "/console/organizations/new/"),
     *("/console/organizations/*/groups/*/", "/console/organizations/*/members/new/"),
     *("/console/organizations/*/invitations/new/", "/console/organizations/*/policies/"),
@@ -176,7 +184,7 @@ def links(signed_in: BrowserContext, site: str) -> dict[str, str]:
 
 def shape(url: str) -> str:
     url = re.sub(r"[0-9a-f]{8}-[0-9a-f-]{27}", "*", url)
-    return re.sub(r"/\d+/", "/#/", url)
+    return re.sub(r"/(?!900/)\d+/", "/#/", url)
 
 
 def test_every_screen_is_in_the_list(links: dict[str, str]) -> None:

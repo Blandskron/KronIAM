@@ -1,6 +1,6 @@
 # 05. Arquitectura, dominio y capacidades
 
-Describe lo que existe; lo previsto está en el [roadmap](13-roadmap.md) y en [agentes](11-agentes-mcp-a2a.md). Las decisiones y sus alternativas están en [06](06-decisiones.md).
+Describe lo que existe; lo que falta está en el [roadmap](13-roadmap.md). Las decisiones y sus alternativas están en [06](06-decisiones.md).
 
 ## Alcance
 
@@ -12,7 +12,7 @@ KronIAM es un proveedor de identidad y acceso autohospedable, para equipos con v
 | Proveedor OIDC/OAuth 2.0 | Provisión operativa de otros productos (WhatsApp, CRM, IA) |
 | Consola, panel personal, Django Admin técnico | Gateway de API: el patrón de Identity Bridge es una opción del consumidor |
 | Capacidades opcionales: correo, MFA, passkeys, proveedores externos, invitaciones | Directorio de red (LDAP/Kerberos), gestión de dispositivos y PAM |
-| Identidad para agentes y servidores MCP/A2A (previsto) | Ejecutar o alojar modelos de IA |
+| Identidad para servicios, agentes y servidores MCP | Ejecutar o alojar modelos de IA |
 
 ## Forma general
 
@@ -46,7 +46,7 @@ Cada módulo es una carpeta en la raíz del repositorio. `config/` los compone: 
 |---|---|---|
 | `core` | Configuración, peticiones salientes protegidas, reloj, cifrado, claves de firma, límites de intentos, errores, plantilla base y estáticos | — |
 | `audit` | Eventos | core |
-| `capabilities` | Centro de configuración y correo SMTP. Quien lo llama comprueba el permiso: está por debajo de `authorization` | core, audit |
+| `capabilities` | Centro de configuración, su archivo (`kroniam config apply`) y correo SMTP. Quien lo llama comprueba el permiso: está por debajo de `authorization` | core, audit |
 | `accounts` | Usuario, correo, sesiones y segundo factor | core, audit, capabilities |
 | `organizations` | Organización, membresía e invitación | core, accounts, audit |
 | `authorization` | Permisos, roles, asignaciones, decisión | core, accounts, organizations, audit |
@@ -57,7 +57,7 @@ Cada módulo es una carpeta en la raíz del repositorio. `config/` los compone: 
 | `importing` | `kroniam import-users` y la correspondencia con los identificadores de origen | core, audit, accounts, organizations, authorization, installation, social_access |
 | `invitations` | Invitar a una organización y aceptar, con cuenta o creándola. La tabla es de `organizations` | core, audit, capabilities, accounts, organizations, authorization, installation, email_access |
 | `applications` | Aplicación, cliente OAuth y qué organizaciones la usan | core, accounts, organizations, authorization, audit |
-| `oidc` | Integración con DOT: autorización, tokens, claims, descubrimiento, consentimiento | core, accounts, organizations, applications, authorization, installation, audit |
+| `oidc` | Integración con DOT: autorización, tokens, claims, descubrimiento, consentimiento | core, accounts, organizations, applications, authorization, installation, capabilities, audit |
 | `console`, `account_portal`, `api` | Presentación | servicios de los anteriores |
 
 Reglas:
@@ -120,7 +120,7 @@ erDiagram
 | **UserSession** | Sesión de servidor, hora de la contraseña, dirección y navegador. La última actividad y cómo se entró salen de la sesión de Django |
 | **Authenticator** (allauth), **TotpUse** | Secreto TOTP y semilla de los códigos de recuperación, cifrados. La segunda tabla guarda el último código usado, para que no valga dos veces |
 | **Application**, **ApplicationAccess** | Producto registrado; pertenece a una organización. Declara un código único en la instancia y su identificador de recurso (audiencia). La segunda tabla dice qué organizaciones la usan, incluida la dueña; un rol de aplicación se asigna a un usuario en una de ellas |
-| **Client** | Modelo intercambiable de DOT ligado a la aplicación, que puede tener varios: hoy, web con secreto o frontend sin él. Retornos exactos |
+| **Client**, **ClientRole** | Modelo intercambiable de DOT ligado a la aplicación, que puede tener varios: web, frontend sin secreto, API, cuenta de servicio o agente. Retornos exactos en los que inician sesión. Un servicio o un agente puede caducar y tener roles de la aplicación; un agente lleva responsable ([ADR-27](06-decisiones.md#adr-27)) |
 | **SigningKey** | `kid`, clave privada cifrada con la maestra y desde cuándo firma. Siguiente, activa o retirándose se deduce de las fechas |
 | **Consent** | Único por (usuario, cliente): alcances y fecha. Retirarlo borra la fila y lo emitido; la auditoría lo conserva |
 | **SocialAccount** (allauth) | Única por (proveedor, `sub` externo), y una por persona y proveedor. Solo guarda además el correo, informativo, nunca clave. Sin tokens del proveedor |

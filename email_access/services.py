@@ -14,13 +14,14 @@ from django.db import IntegrityError, transaction
 from django.http import HttpRequest
 from django.utils import timezone
 
-from accounts.models import LoginCode, SignupLink, User, VerificationLink
+from accounts.models import EmailChangeLink, LoginCode, SignupLink, User, VerificationLink
 from accounts.reach import has_other_ways
 from accounts.services import (
     AccessError,
     InvalidLinkError,
     client_address,
     enter,
+    forget_links,
     hash_secret,
     issue_password_link,
     logged_in,
@@ -28,6 +29,7 @@ from accounts.services import (
     prove_email,
     spend_attempt,
 )
+from accounts.sessions import close_sessions, open_sessions
 from audit.services import ANONYMOUS, Actor, Outcome, record
 from capabilities import mail
 from capabilities.catalog import RECOVERY
@@ -131,6 +133,94 @@ def verify(request: HttpRequest, token: str) -> None:
 
 def _verification(token: str) -> str:
     return hash_secret("email_access.verification", token)
+
+
+# Cambiar el correo de la propia cuenta
+
+
+def request_change(request: HttpRequest, email: str) -> None:
+    """El correo nuevo se demuestra antes de cambiar nada."""
+    user = logged_in(request)
+    _spend(request, email)
+    background.run(partial(_send_change, user, email))
+
+
+def _send_change(user: User, email: str) -> None:
+    if User.objects.filter(email=email).exists():
+        # Se dice solo aquí: quien lo pidió no debe saber si ese correo tiene cuenta.
+        mail.send(
+            email,
+            "Este correo ya tiene una cuenta",
+            "Alguien ha pedido usar este correo en otra cuenta. Como ya tiene la suya, no ha "
+            "cambiado nada.\n\nSi no lo has pedido tú, ignóralo.\n",
+        )
+        return
+    token = secrets.token_urlsafe(32)
+    EmailChangeLink.objects.update_or_create(
+        user=user,
+        defaults={
+            "email": email,
+            "token_hash": _change(token),
+            "expires_at": timezone.now() + LINK_LIFETIME,
+        },
+    )
+    mail.send(
+        email,
+        "Confirma tu correo nuevo",
+        f"Abre este enlace para usar este correo en tu cuenta. Sirve una vez, durante 30 "
+        f"minutos:\n\n{public_url()}/account/email/change/{token}/\n\n{IGNORE}",
+    )
+
+
+def find_change(request: HttpRequest, token: str) -> EmailChangeLink:
+    """Solo sirve en la sesión de quien lo pidió: el correo nuevo por sí solo no abre nada."""
+    link = EmailChangeLink.objects.filter(
+        token_hash=_change(token), expires_at__gt=timezone.now(), user=logged_in(request)
+    ).first()
+    if link is None:
+        raise InvalidLinkError
+    return link
+
+
+@transaction.atomic
+def change_email(request: HttpRequest, token: str) -> None:
+    """Pasa la cuenta al correo nuevo, ya demostrado. El ``sub`` no cambia.
+
+    Lo que se envió al anterior deja de valer y se cierran las demás sesiones: quien lo lea
+    pudo entrar con un código. Los permisos dados a las aplicaciones siguen.
+    """
+    link = find_change(request, token)
+    user = logged_in(request)
+    if not EmailChangeLink.objects.filter(token_hash=link.token_hash).delete()[0]:
+        raise InvalidLinkError
+    previous, now = user.email, timezone.now()
+    mine = User.objects.filter(pk=user.pk, status=User.Status.ACTIVE)
+    try:
+        with transaction.atomic():
+            changed = mine.update(email=link.email, email_verified_at=now)
+    except IntegrityError:
+        # Otra persona creó su cuenta con él mientras tanto.
+        raise InvalidLinkError from None
+    if not changed:
+        raise InvalidLinkError
+    user.email, user.email_verified_at = link.email, now
+    forget_links(user)
+    VerificationLink.objects.filter(user=user).delete()
+    SignupLink.objects.filter(email=link.email).delete()
+    close_sessions(user, open_sessions(user).exclude(session_id=request.session.session_key))
+    record("email.changed", actor=Actor.user(user.pk), subject_id=user.pk)
+    warn = partial(
+        mail.send,
+        previous,
+        "El correo de tu cuenta ha cambiado",
+        "Tu cuenta usa ahora otro correo, y este ya no sirve para entrar.\n\n"
+        "Si no lo has cambiado tú, avisa a quien administra el acceso.\n",
+    )
+    transaction.on_commit(lambda: background.run(warn))
+
+
+def _change(token: str) -> str:
+    return hash_secret("email_access.change", token)
 
 
 # Registrarse

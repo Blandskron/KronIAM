@@ -4,6 +4,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 from oauth2_provider.models import AccessToken, RefreshToken
 from oauth2_provider.oauth2_validators import OAuth2Validator, validate_resource_as_url_prefix
@@ -13,6 +14,8 @@ from accounts.models import User
 from applications import roles
 from applications.models import Client
 from applications.services import can_use_in
+from applications.uris import canonical
+from audit.services import ANONYMOUS, Outcome, record
 from installation.services import public_url
 from oidc.models import AuthorizationCode, TokenOrganization, access_of
 from organizations.models import Organization
@@ -52,6 +55,12 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
         """PostgreSQL no admite el carácter nulo ni para buscar."""
         return None if "\0" in (client_id or "") else super()._load_application(client_id, request)
 
+    def _authenticate_basic_auth(self, request: Any) -> bool:
+        return _with_either_secret(super()._authenticate_basic_auth, request)
+
+    def _authenticate_request_body(self, request: Any) -> bool:
+        return _with_either_secret(super()._authenticate_request_body, request)
+
     # El estado de la sesión lo mira ``oidc.views.authorize``, que sí la tiene.
 
     def validate_silent_login(self, request: Any) -> bool:
@@ -82,6 +91,7 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
         grant = AuthorizationCode.objects.filter(code=code, application=client).first()
         if grant is not None and grant.used_at is not None:
             # Alguien más lo tiene: lo que se emitió con él deja de valer (RFC 6749, 4.1.2).
+            _record_replay(grant, grant.family, "code")
             RefreshToken.revoke_family(grant.family)
             return False
         valid = super().validate_code(client_id, code, client, request, *a)
@@ -99,7 +109,17 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
         )
 
     def validate_refresh_token(self, token: str, client: Any, request: Any, *a: Any) -> bool:
-        if not super().validate_refresh_token(token, client, request, *a):
+        # Antes de ``super``, que revoca la familia si ya se había usado.
+        with transaction.atomic():
+            known = (
+                RefreshToken.objects.filter(token_checksum=_checksum(token))
+                .order_by(F("revoked").desc(nulls_first=True))
+                .first()
+            )
+            if known is not None and known.revoked is not None:
+                _record_replay(known, known.token_family, "refresh")
+            valid = super().validate_refresh_token(token, client, request, *a)
+        if not valid:
             return False
         _remember(request, request.refresh_token_instance)
         return _may_continue(request)
@@ -113,13 +133,20 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
     def _check_and_set_request_resource(self, request: Any) -> None:
         """Solo el recurso de la propia aplicación (RFC 8707). Sin él, no tiene audiencia.
 
-        Lo de una API vale siempre y solo para KronIAM, lo pida o no.
+        Lo de una API vale siempre y solo para KronIAM, lo pida o no. Un servicio, un agente
+        y quien entra en un servidor MCP tienen que pedirlo (ADR-27).
         """
+        client = request.client
+        asked = [value for name, value in request.decoded_body or [] if name == "resource"]
+        # DOT compara letra a letra: se le da ya como está registrado.
+        request.resource = as_registered([value for value in asked if value.strip()], client)
         super()._check_and_set_request_resource(request)
-        if not set(request.resource) <= audiences(request.client):
+        if not set(request.resource) <= audiences(client):
             raise target_error(request=request)
-        if request.grant_type == "client_credentials":
-            request.resource = sorted(audiences(request.client))
+        if client.kind == Client.Kind.API:
+            request.resource = sorted(audiences(client))
+        elif not request.resource and must_ask_resource(client):
+            raise target_error("resource is required.", request=request)
 
     def get_default_scopes(self, client_id: str, request: Any, *a: Any, **k: Any) -> Any:
         if request.grant_type == "client_credentials":
@@ -129,7 +156,8 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
     def validate_scopes(
         self, client_id: str, scopes: Any, client: Any, request: Any, *a: Any, **k: Any
     ) -> bool:
-        """Una API no pide alcances: lo que puede hacer lo da cada organización (T5-08)."""
+        """Sin una persona no hay alcances: lo que puede hacer una API lo da cada organización
+        (T5-08), y lo de un servicio o un agente lo dicen sus roles."""
         if request.grant_type == "client_credentials":
             return not scopes
         return bool(super().validate_scopes(client_id, scopes, client, request, *a, **k))
@@ -140,6 +168,8 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
         used = vars(request).get("refresh_token_instance")
         if used and RefreshToken.objects.select_for_update().get(pk=used.pk).revoked:
             raise errors.InvalidGrantError(request=request)
+        if request.client.is_machine:
+            _still_the_same(request)
         super().save_bearer_token(token, request, *args, **kwargs)
         if request.grant_type == "authorization_code" and (value := token.get("refresh_token")):
             issued = RefreshToken.objects.filter(token_checksum=_checksum(value))
@@ -157,6 +187,21 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
         return claims, expires
 
 
+def _with_either_secret(check: Callable[[Any], bool], request: Any) -> bool:
+    """También vale el secreto anterior de un cliente, dentro del plazo que se le dio."""
+    if check(request):
+        return True
+    client = request.client
+    if not isinstance(client, Client) or not client.previous_secret_works:
+        return False
+    # DOT compara con el del cliente que lleva la petición, que no se guarda.
+    current, client.client_secret = client.client_secret, client.previous_secret
+    try:
+        return check(request)
+    finally:
+        client.client_secret = current
+
+
 def audiences(client: Client) -> set[str]:
     """Para un cliente que inicia sesión, la API de su aplicación; para una API, KronIAM."""
     if client.kind == Client.Kind.API:
@@ -165,9 +210,24 @@ def audiences(client: Client) -> set[str]:
     return {resource} if resource else set()
 
 
+def as_registered(asked: list[str], client: Client) -> list[str]:
+    """Los recursos pedidos, escritos como en el registro si son el mismo."""
+    known = {canonical(value): value for value in audiences(client)}
+    return [known.get(canonical(value), value) for value in asked]
+
+
+def must_ask_resource(client: Client) -> bool:
+    return client.is_machine or (client.signs_in and client.application.requires_resource)
+
+
 def api_audience() -> str:
     """La audiencia de la API de KronIAM: lo único para lo que una API pide tokens."""
     return f"{public_url()}/api/v1/"
+
+
+def api_metadata_url() -> str:
+    """Dónde dice esa API quién emite sus tokens (RFC 9728, 3.1)."""
+    return f"{public_url()}/.well-known/oauth-protected-resource/api/v1/"
 
 
 def roles_of(user: User, client: Client, organization: Organization) -> list[str]:
@@ -212,9 +272,41 @@ def userinfo_too(request_uri: str, audience: Iterable[str]) -> bool:
     return path == "/oauth/userinfo" or validate_resource_as_url_prefix(request_uri, audience)
 
 
-def target_error(**kwargs: Any) -> errors.OAuth2Error:
-    return errors.CustomOAuth2Error(
-        "invalid_target", "Only the resource of the application is allowed.", **kwargs
+def target_error(
+    description: str = "Only the resource of the application is allowed.", **kwargs: Any
+) -> errors.OAuth2Error:
+    return errors.CustomOAuth2Error("invalid_target", description, **kwargs)
+
+
+def _still_the_same(request: Any) -> None:
+    """Quien cambia el secreto o lo desactiva borra lo emitido: nada puede salir después.
+
+    Con el turno del cliente: si el cambio va delante, aquí ya se ve; si va detrás, borra
+    también este token.
+    """
+    current = Client.objects.select_for_update(of=("self",)).get(pk=request.client.pk)
+    known: set[str] = request.client.secret_hashes
+    if not known <= current.secret_hashes or not current.is_usable(request):
+        raise errors.InvalidClientError(request=request)
+
+
+def _record_replay(used: Any, family: Any, kind: str) -> None:
+    """Anota que volvió algo de un solo uso mientras lo que salió de él aún valía.
+
+    Es la señal de que alguien lo copió. Solo la primera vez: después la familia ya está
+    revocada, así que repetirlo no llena la auditoría.
+    """
+    if not (family and RefreshToken.objects.filter(token_family=family, revoked=None).exists()):
+        return
+    application = used.application.application
+    record(
+        "token.replayed",
+        actor=ANONYMOUS,
+        outcome=Outcome.DENIED,
+        subject_id=used.user_id,
+        target=("application", application.pk),
+        organization_id=application.organization_id,
+        metadata={"client_id": used.application.client_id, "kind": kind},
     )
 
 

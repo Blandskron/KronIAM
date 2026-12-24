@@ -28,9 +28,9 @@ Nadie sube directamente a `main` ni a `develop`, tampoco el propietario ni un ag
 ```bash
 git switch develop
 git pull --ff-only origin develop
-git switch -c feature/t6-01-cuentas-servicio
+git switch -c fix/r111-enlace-caducado
 # cambios, con sus pruebas y su línea en CHANGELOG.md si se nota
-git push -u origin feature/t6-01-cuentas-servicio
+git push -u origin fix/r111-enlace-caducado
 gh pr create --base develop
 ```
 

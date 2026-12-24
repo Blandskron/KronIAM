@@ -4,7 +4,13 @@
 
 **Consola → Auditoría** muestra qué ha pasado, quién lo hizo y a quién afecta. La ven el propietario y el auditor. Se filtra por persona, hecho, resultado y fechas, siempre en UTC. De quien se dio de baja solo queda su identificador, que también sirve para filtrar.
 
+**Código o renovación usados dos veces**, con resultado *Denegado*, es la señal de que alguien copió una credencial: KronIAM ya revocó lo que salió de ella. También ocurre si una aplicación renueva dos veces a la vez. Si se repite en la misma aplicación sin esa causa, renueva su secreto.
+
 Los hechos no se pueden cambiar ni borrar desde KronIAM. Quien administra la base de datos sí podría.
+
+## Relacionar un hecho con los registros
+
+La **Petición** de cada hecho es el `request_id` de los registros del servidor y la cabecera `X-Request-ID` de la respuesta. Si la aplicación que llama envía `traceparent` ([W3C Trace Context](https://www.w3.org/TR/trace-context/)), esas líneas llevan además su `trace_id`. Lo escribe quien llama: sirve para buscar, no como prueba.
 
 ## Programar el mantenimiento
 

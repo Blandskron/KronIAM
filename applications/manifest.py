@@ -1,13 +1,15 @@
 """Registro de una aplicación desde un manifiesto, con ``kroniam register-application``.
 
 El manifiesto declara la aplicación, sus roles y sus clientes, nunca un secreto. Aplicarlo de
-nuevo no cambia nada y dice qué cambió. Nada se retira sin ``prune``. Quien ejecuta órdenes ya
+nuevo no cambia nada y dice qué cambió. Nada se retira sin ``prune``, salvo los roles de un
+servicio o agente, que son los que dice el manifiesto. Quien ejecuta órdenes ya
 controla el servidor, así que no se comprueban roles: se audita con ``actor=cli``.
 """
 
 import os
 import tomllib
 from dataclasses import dataclass, field
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -15,22 +17,35 @@ from django.contrib.auth.hashers import check_password
 from django.db import transaction
 from oauth2_provider.generators import generate_client_secret
 
+from accounts.models import User
 from applications.models import (
     Application,
     ApplicationAccess,
     ApplicationRole,
     ApplicationRoleAssignment,
     Client,
+    ClientRole,
 )
-from applications.services import client_type
+from applications.services import (
+    check_machine,
+    check_required_resource,
+    client_type,
+    forget_tokens,
+    replace_secret,
+    resource_taken,
+)
+from applications.uris import canonical
 from audit.services import CLI, record
 from organizations.models import Organization
 
 # Lo que genera KronIAM tiene 128; uno propio no puede ser mucho más débil.
 MINIMUM_SECRET = 32
-_TOP = {"code", "name", "resource", "first_party", "organization", "roles", "clients"}
+_TOP = {"code", "name", "resource", "requires_resource", "first_party", "organization"}
+_TOP |= {"roles", "clients"}
 _ROLE = {"code", "name"}
 _CLIENT = {"name", "kind", "redirect_uris", "post_logout_redirect_uris", "secret_file"}
+_CLIENT |= {"expires", "responsible", "roles"}
+_MACHINES = {Client.Kind.SERVICE, Client.Kind.AGENT}
 
 
 class ManifestError(Exception):
@@ -50,6 +65,10 @@ class ClientSpec:
     redirects: tuple[str, ...]
     logouts: tuple[str, ...]
     secret_file: Path | None
+    # Solo de un servicio o un agente.
+    expires_at: datetime | None = None
+    responsible: str = ""
+    roles: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -57,6 +76,7 @@ class Manifest:
     code: str
     name: str
     resource: str
+    requires_resource: bool
     first_party: bool
     organization: str | None
     roles: tuple[RoleSpec, ...]
@@ -90,6 +110,7 @@ def read(path: Path) -> Manifest:
         code=_text(data, "code"),
         name=_text(data, "name"),
         resource=_text(data, "resource", required=False),
+        requires_resource=_flag(data, "requires_resource"),
         first_party=_flag(data, "first_party"),
         organization=_text(data, "organization", required=False) or None,
         roles=roles,
@@ -99,14 +120,21 @@ def read(path: Path) -> Manifest:
 
 @transaction.atomic
 def apply(
-    manifest: Manifest, *, prune: bool = False, renew: frozenset[str] = frozenset()
+    manifest: Manifest,
+    *,
+    prune: bool = False,
+    renew: frozenset[str] = frozenset(),
+    keep: timedelta = timedelta(),
 ) -> Result:
-    """Deja la instancia como dice el manifiesto. Si algo falla, no cambia nada en la base."""
+    """Deja la instancia como dice el manifiesto. Si algo falla, no cambia nada en la base.
+
+    ``keep`` es lo que sigue valiendo el secreto anterior de cada cliente al que se le cambie.
+    """
     result = Result()
     organization = _organization(manifest.organization)
     application = _application(manifest, organization, result)
     _roles(application, manifest.roles, prune, result)
-    _clients(application, manifest.clients, prune, renew, result)
+    _clients(application, manifest.clients, prune, renew, keep, result)
     return result
 
 
@@ -131,17 +159,24 @@ def _application(manifest: Manifest, organization: Organization, result: Result)
         raise ManifestError("La aplicación ya existe en otra organización.")
     changed = [
         name
-        for name in ("name", "resource", "first_party")
+        for name in ("name", "requires_resource", "first_party")
         if getattr(application, name) != getattr(manifest, name)
     ]
+    # El mismo escrito de otra forma no es un cambio: sus APIs comparan el que ya reciben.
+    if canonical(application.resource) != canonical(manifest.resource):
+        changed.append("resource")
     if not new and not changed:
         return application
-    application.name, application.resource = manifest.name, manifest.resource
+    application.name = manifest.name
+    if "resource" in changed:
+        application.resource = manifest.resource
     application.first_party = manifest.first_party
+    application.requires_resource = manifest.requires_resource
+    check_required_resource(application)
     application.full_clean(validate_unique=False, validate_constraints=False)
-    if manifest.resource and everywhere.filter(resource=manifest.resource).exclude(
-        pk=application.pk
-    ):
+    if "resource" in changed:
+        application.resource = canonical(application.resource)
+    if resource_taken(application):
         raise ManifestError("Otra aplicación ya usa ese identificador de recurso.")
     application.save()
     if new:
@@ -195,6 +230,7 @@ def _clients(
     wanted: tuple[ClientSpec, ...],
     prune: bool,
     renew: frozenset[str],
+    keep: timedelta,
     result: Result,
 ) -> None:
     unknown = renew - {spec.name for spec in wanted}
@@ -210,7 +246,8 @@ def _clients(
             result.changes.append(f"Cliente {spec.name} creado.")
         else:
             client = found
-            _update_client(client, spec, spec.name in renew, result)
+            _update_client(client, spec, spec.name in renew, keep, result)
+        _client_roles(client, spec, result)
         result.client_ids[spec.name] = client.client_id
     for name, client in sorted(current.items()):
         if not client.enabled:
@@ -220,6 +257,7 @@ def _clients(
             continue
         client.enabled = False
         client.save(update_fields=["enabled", "updated"])
+        forget_tokens(client)
         _record("client.disabled", application, client=client)
         result.changes.append(f"Cliente {name} desactivado.")
 
@@ -236,14 +274,19 @@ def _new_client(application: Application, spec: ClientSpec) -> Client:
         algorithm=Client.RS256_ALGORITHM,
         redirect_uris=" ".join(spec.redirects),
         post_logout_redirect_uris=" ".join(spec.logouts),
+        expires_at=spec.expires_at,
+        responsible=_responsible(spec),
     )
+    check_machine(client)
     client.full_clean()
     client.save(force_insert=True)
     _record("client.created", application, client=client)
     return client
 
 
-def _update_client(client: Client, spec: ClientSpec, renew: bool, result: Result) -> None:
+def _update_client(
+    client: Client, spec: ClientSpec, renew: bool, keep: timedelta, result: Result
+) -> None:
     application = client.application
     if client.kind != spec.kind:
         raise ManifestError(f"El cliente {spec.name} es {client.kind}: no cambia de tipo.")
@@ -254,17 +297,48 @@ def _update_client(client: Client, spec: ClientSpec, renew: bool, result: Result
         client.save(update_fields=["redirect_uris", "post_logout_redirect_uris", "updated"])
         _record("client.updated", application, client=client)
         result.changes.append(f"Cliente {spec.name}: retornos cambiados.")
+    responsible = _responsible(spec)
+    if (client.expires_at, client.responsible) != (spec.expires_at, responsible):
+        client.expires_at, client.responsible = spec.expires_at, responsible
+        check_machine(client)
+        client.save(update_fields=["expires_at", "responsible", "updated"])
+        _record("client.terms_changed", application, client=client)
+        result.changes.append(f"Cliente {spec.name}: caducidad o responsable cambiados.")
     if not client.enabled:
+        check_machine(client)
         client.enabled = True
         client.save(update_fields=["enabled", "updated"])
         _record("client.enabled", application, client=client)
         result.changes.append(f"Cliente {spec.name} activado.")
     secret = _secret(spec, existing=client, renew=renew)
     if secret is not None:
-        client.client_secret = secret
-        client.save(update_fields=["client_secret", "updated"])
-        _record("client.secret_renewed", application, client=client)
+        until = replace_secret(client, secret, keep)
+        _record("client.secret_renewed", application, client=client, extra=until)
         result.changes.append(f"Cliente {spec.name}: secreto cambiado.")
+
+
+def _responsible(spec: ClientSpec) -> User | None:
+    """Que sea un miembro activo lo comprueba ``check_machine``."""
+    return User.objects.filter(email=spec.responsible.lower()).first() if spec.responsible else None
+
+
+def _client_roles(client: Client, spec: ClientSpec, result: Result) -> None:
+    if not client.is_machine:
+        return
+    application = client.application
+    granted = ClientRole.objects.filter(client=client)
+    current = set(granted.values_list("role__code", flat=True))
+    for code in sorted(set(spec.roles) - current):
+        role = ApplicationRole.objects.filter(application=application, code=code).first()
+        if role is None:
+            raise ManifestError(f"{spec.name} pide un rol que la aplicación no tiene: {code}.")
+        ClientRole.objects.create(client=client, role=role)
+        _record("client.role_granted", application, client=client, role=code)
+        result.changes.append(f"Cliente {spec.name}: rol {code} dado.")
+    for code in sorted(current - set(spec.roles)):
+        granted.filter(role__code=code).delete()
+        _record("client.role_revoked", application, client=client, role=code)
+        result.changes.append(f"Cliente {spec.name}: rol {code} retirado.")
 
 
 def _secret(spec: ClientSpec, existing: Client | None, renew: bool) -> str | None:
@@ -350,25 +424,51 @@ def _client(item: Any, base: Path) -> ClientSpec:
     _only(item, _CLIENT, "un cliente")
     name, kind = _text(item, "name"), _text(item, "kind")
     if kind not in Client.Kind.values:
-        raise ManifestError(f"El tipo de {name} debe ser web, frontend o api.")
+        raise ManifestError(f"El tipo de {name} debe ser web, frontend, api, service o agent.")
     file = _text(item, "secret_file", required=False)
     if kind == Client.Kind.FRONTEND and file:
         raise ManifestError(f"{name} es un frontend: no tiene secreto.")
     if kind != Client.Kind.FRONTEND and not file:
         raise ManifestError(f"{name} necesita secret_file: dónde leer o escribir su secreto.")
+    if kind not in _MACHINES and {"expires", "roles"} & set(item):
+        raise ManifestError(f"{name}: solo un servicio o un agente lleva expires y roles.")
+    responsible = _text(item, "responsible", required=False)
+    if (kind == Client.Kind.AGENT) != bool(responsible):
+        raise ManifestError(f"{name}: un agente lleva responsible, y nadie más.")
     return ClientSpec(
         name=name,
         kind=kind,
         redirects=_strings(item, "redirect_uris"),
         logouts=_strings(item, "post_logout_redirect_uris"),
         secret_file=(base / file) if file else None,
+        expires_at=_end_of(item, name),
+        responsible=responsible,
+        roles=_strings(item, "roles"),
     )
 
 
+def _end_of(item: dict[str, Any], name: str) -> datetime | None:
+    """El final de ese día en UTC, como en la consola."""
+    day = item.get("expires")
+    if day is None:
+        return None
+    if not isinstance(day, date) or isinstance(day, datetime):
+        raise ManifestError(f"{name}: 'expires' debe ser una fecha sin comillas, como 2027-06-30.")
+    return datetime.combine(day + timedelta(days=1), time(), UTC)
+
+
 def _record(
-    action: str, application: Application, *, client: Client | None = None, role: str = ""
+    action: str,
+    application: Application,
+    *,
+    client: Client | None = None,
+    role: str = "",
+    extra: dict[str, str | bool] | None = None,
 ) -> None:
-    metadata = {"client_id": client.client_id} if client else {"role": role} if role else None
+    metadata: dict[str, str | bool] = {"client_id": client.client_id} if client else {}
+    metadata |= extra or {}
+    if role:
+        metadata["role"] = role
     record(
         action,
         actor=CLI,

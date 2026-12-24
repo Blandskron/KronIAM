@@ -8,9 +8,9 @@ from django.utils import timezone
 from oauth2_provider.models import AccessToken, IDToken, RefreshToken
 
 from accounts.models import User
-from applications import roles
+from applications import machines, roles
 from applications.models import Client
-from applications.services import can_use_in
+from applications.services import can_use_in, organizations_using
 from audit.services import CLI, Actor, record
 from core import signing
 from core.models import SigningKey
@@ -126,8 +126,10 @@ def introspect(value: str, caller: Client) -> dict[str, Any]:
         .filter(token_checksum=hashlib.sha256(value.encode()).hexdigest())
         .first()
     )
-    if not (token and token.user and resource in token.resource and token.is_valid()):
+    if not (token and resource in token.resource and token.is_valid()):
         return inactive
+    if token.user is None:
+        return _introspect_machine(token) or inactive
     user, application = token.user, token.application.application
     access = access_of(token)
     if access is None or not access.admitted:
@@ -137,16 +139,39 @@ def introspect(value: str, caller: Client) -> dict[str, Any]:
         return inactive
     if not token.application.is_usable(None):
         return inactive
+    codes = roles.codes(user, application, organization)
+    return _active(token, str(user.pk), "person", organization, codes)
+
+
+def _introspect_machine(token: Any) -> dict[str, Any] | None:
+    """Un servicio o un agente, en la organización dueña de la aplicación. ``sub`` es él."""
+    client: Client = token.application
+    organization = client.application.organization
+    if (
+        not client.is_machine
+        or not client.is_usable(None)
+        or not organizations_using(client.application).filter(pk=organization.pk).exists()
+    ):
+        return None
+    codes = machines.role_codes(client)
+    return _active(token, client.client_id, client.kind, organization, codes)
+
+
+def _active(
+    token: Any, sub: str, subject_type: str, organization: Organization, codes: list[str]
+) -> dict[str, Any]:
     return {
         "active": True,
         "iss": public_url(),
-        "sub": str(user.pk),
+        "sub": sub,
+        "subject_type": subject_type,
         "aud": token.resource,
         "client_id": token.application.client_id,
         "scope": token.scope,
+        "iat": int(token.created.timestamp()),
         "exp": int(token.expires.timestamp()),
         "organization": str(organization.pk),
-        "roles": roles.codes(user, application, organization),
+        "roles": codes,
     }
 
 

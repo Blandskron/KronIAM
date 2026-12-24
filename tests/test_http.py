@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Iterator
 from unittest.mock import patch
 
@@ -8,6 +9,7 @@ from django.test import Client, override_settings
 from django.urls import path
 
 from core.config import load
+from core.logs import trace_id
 from installation.services import Status
 
 PROXIED = load({"KRONIAM_TRUSTED_PROXIES": "10.0.0.0/8"})
@@ -86,6 +88,42 @@ def test_proto_forged_by_the_client_is_ignored(client: Client) -> None:
     headers = {"x-forwarded-proto": "https, http"}
 
     assert not client.get("/echo", headers=headers, REMOTE_ADDR="10.0.0.1").json()["secure"]
+
+
+TRACE = "4bf92f3577b34da6a3ce929d0e0e4736"
+
+
+@pytest.mark.parametrize(
+    ("header", "expected"),
+    [
+        (f"00-{TRACE}-00f067aa0ba902b7-01", TRACE),
+        (f"00-{TRACE.upper()}-00f067aa0ba902b7-01", None),
+        (f"00-{'0' * 32}-00f067aa0ba902b7-01", None),
+        (f"00-{TRACE}-{'0' * 16}-01", None),
+        (f"ff-{TRACE}-00f067aa0ba902b7-01", None),
+        (f"00-{TRACE}-00f067aa0ba902b7-01-ana@example.org", None),
+        ("token=centinela", None),
+        (None, None),
+    ],
+)
+def test_the_trace_of_the_caller_is_logged_only_if_well_formed(
+    client: Client, header: str | None, expected: str | None
+) -> None:
+    seen: list[str | None] = []
+
+    class Keep(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            seen.append(trace_id.get())
+
+    logger, handler = logging.getLogger("kroniam.request"), Keep()
+    logger.addHandler(handler)
+    try:
+        client.get("/echo", headers={"traceparent": header} if header else {})
+    finally:
+        logger.removeHandler(handler)
+
+    assert seen == [expected]
+    assert trace_id.get() is None
 
 
 @pytest.mark.parametrize("target", ["/echo", "/no-existe"])

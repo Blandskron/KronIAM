@@ -14,12 +14,12 @@ ALLOWED: dict[str, set[str]] = {
     "organizations": {"core", "accounts", "audit"},
     "authorization": {"core", "accounts", "organizations", "audit"},
     "api": {"core", "accounts", "audit", "organizations", "authorization", "applications"}
-    | {"oidc"},
+    | {"oidc", "installation"},
     "installation": {"core", "audit", "accounts", "organizations", "authorization"}
     | {"applications", "capabilities"},
     "applications": {"core", "audit", "accounts", "organizations", "authorization"},
     "oidc": {"core", "audit", "accounts", "organizations", "authorization", "applications"}
-    | {"installation"},
+    | {"installation", "capabilities"},
     "account_portal": {"core", "audit", "accounts", "organizations", "authorization"}
     | {"applications", "capabilities", "oidc", "email_access", "social_access", "passkeys"},
     "email_access": {"core", "audit", "capabilities", "accounts", "organizations", "installation"},

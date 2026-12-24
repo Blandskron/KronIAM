@@ -1,91 +1,32 @@
 # 13. Roadmap
 
-Solo lo pendiente. Lo hecho está en [ESTADO](ESTADO.md#hecho); lo publicado, en el [registro de cambios](../CHANGELOG.md) y en [imagen](09-imagen-y-operacion.md#versiones-publicadas). Sin fechas: no hay velocidad medida. Las estimaciones son Fibonacci relativas, **no compromisos ni horas**.
+La única lista de tareas de KronIAM. Lo hecho está en [ESTADO](ESTADO.md#hecho); lo que se decidió no hacer, en el [ADR-30](06-decisiones.md#adr-30).
 
-## Orden
+## Antes de la versión estable
 
-| Etapa | Al terminar se puede… | Versión | Puntos |
+Para publicar la 1.1.0. **Ninguna es código:** son pasos de publicación, y los dos primeros solo puede darlos el propietario.
+
+| ID | Tarea | Quién | Hecha cuando |
 |---|---|---|---|
-| T1-18 | Confiar en que las guías bastan para integrar una aplicación real | 1.0.x | 1 |
-| E6 | Dar identidad a servicios y agentes, y proteger un servidor MCP | 1.1 | 43 |
-| E7 | Delegar en un agente con aprobación humana | 1.2 | 34 |
-| E8 | Operar con réplicas, SSO empresarial y SCIM. Se elige por demanda | 1.3+ | 74 |
-| Con personas | Saber cuánto tarda y cómo se oye | — | 2 |
+| R-01 | Dar permiso de escritura al token de Docker Hub (`DOCKERHUB_TOKEN`). Con el actual, `latest` se queda atrás y la 1.1.0 no podría salir allí | Propietario | El flujo de publicación termina bien en los dos registros |
+| R-02 | Activar las alertas de Dependabot en GitHub, hoy apagadas | Propietario | GitHub avisa de una dependencia vulnerable sin esperar a un cambio |
+| R-03 | Pasar `develop` a `main` | Propietario | CI en verde en `main` y `latest` publicada |
+| R-04 | Publicar la 1.1.0, su etiqueta y sus notas, y actualizar la versión en [deploy/local](../deploy/local) y en las guías | Con autorización del propietario | `docker pull blandskron/kroniam:1.1.0` funciona y su procedencia se verifica |
 
-E7 depende de E6. E6 y E8 no dependen de nada pendiente. Se trabaja por paquetes: cada tarea conserva sus criterios, y las suites completas se ejecutan una vez, al final.
+## Futuro lejano
 
-**Regla de salida común:** suite verde en SQLite y PostgreSQL, documentación y [estado](ESTADO.md) actualizados y recorrido demostrado con la imagen, no solo en desarrollo. Publicar una versión estable exige autorización del propietario; `latest` la tiene.
+Nada de esto impide integrar ni usar KronIAM.
 
-## T1-18 · Validación con agentes (1 punto)
-- **Problema:** nadie ajeno al desarrollo ha seguido las guías ni ha integrado la última versión en una aplicación real.
-- **Criterios de aceptación:**
-  - Un agente sin contexto previo instala KronIAM solo con las guías y lo integra, en KronFlow y en KronDocs, con un informe en cada uno.
-  - Los fallos graves de KronIAM o de sus guías se corrigen, con prueba.
-  - El resultado se anota como validación con agentes, no con personas.
+| ID | Tarea | Cuándo | Hecha cuando |
+|---|---|---|---|
+| F-01 | Pasar a Django 6.2 LTS. El código ya funciona con la 6.1 | Desde abril de 2027, cuando sale, y **antes de abril de 2028**, cuando acaba el soporte de la 5.2 | Suite completa en verde y actualización con datos probada |
 
-## E6. Servicios, agentes y MCP
+## Qué puede entrar
 
-- **Objetivo observable:** un cliente MCP que no usa Agnara obtiene un token de KronIAM para un servidor MCP de ejemplo, y otro servidor lo rechaza.
-- **Depende de:** E3.
-- **Riesgos:** especificación MCP y CIMD en cambio (versión fijada, etiqueta experimental); dependencia de Agnara (solo T6-07).
-- **Documentación:** proteger un servidor MCP; cuentas de servicio.
+Una tarea nueva entra solo si es una de estas tres cosas:
 
-| ID | Tarea y resultado | Depende | Criterios de aceptación | Est. |
-|---|---|---|---|---|
-| T6-01 | Cuentas de servicio | — | `client_credentials`, alcance y audiencia limitados; caducidad; rotar el secreto y revocar son inmediatos; un token para un recurso se rechaza en otro; ejemplo documentado | 5 |
-| T6-02 | Autenticación asimétrica de cliente | T6-01 | Confirmada en versión publicada de DOT, o informe de aplazamiento | 5 |
-| T6-03 | Claves de API | T6-01 | Hash, prefijo, caducidad, rotación; autentican de verdad; limitadas a un recurso; revocar conserva el rastro | 5 |
-| T6-04 | Identidades de agente | T6-01 | Responsable activo obligatorio; al desactivarlo, el agente se suspende | 5 |
-| T6-05 | Recursos MCP y audiencia | T6-01 | Sin `resource` válido no hay token; `iss` presente | 5 |
-| T6-06 | CIMD experimental | T6-05 | Lista de dominios; batería SSRF; apagado por defecto | 5 |
-| T6-07 | Herramientas MCP de consulta con Agnara | T6-04, T6-05 | Extra opcional; la suite base pasa sin él; mismos permisos que la consola | 8 |
-| T6-08 | Guía y prueba con cliente MCP oficial | T6-05 | Pasa en CI sin Agnara instalada | 5 |
+1. Un fallo, sobre todo de seguridad.
+2. Mantenimiento: una dependencia o una versión que deja de tener soporte.
+3. Algo que una aplicación **ya integrada** necesita, no puede resolver por su lado y cabe en el [contrato](guias/contrato.md) sin romperlo.
 
-## E7. Delegación, aprobación y A2A
-
-- **Objetivo observable:** un agente pide suspender a un usuario; una persona ve la operación exacta, la aprueba y queda constancia de los tres papeles.
-- **Depende de:** E6.
-- **Riesgos:** fatiga de aprobación (pocas operaciones y claras); A2A provisional en Agnara (aislado).
-
-| ID | Tarea y resultado | Depende | Criterios de aceptación | Est. |
-|---|---|---|---|---|
-| T7-01 | Delegaciones | T6-04 | Permiso efectivo por intersección; pierde alcance si la persona lo pierde | 8 |
-| T7-02 | Aprobaciones ligadas a operación | T7-01 | Cambiar un argumento o repetir falla; sobrevive a reinicio | 8 |
-| T7-03 | Operaciones administrativas con aprobación por MCP | T7-02, T6-07 | Lista cerrada; sin evidencia, deniega | 5 |
-| T7-04 | Guía de KronIAM como esquema de seguridad A2A | T6-05 | Cliente A2A oficial se autentica contra un servicio de ejemplo | 3 |
-| T7-05 | Habilidad A2A de consulta | T7-04, T6-07 | Subconjunto declarado; experimental | 5 |
-| T7-06 | Pruebas adversarias | T7-03, T7-05 | Inyección de instrucciones, repetición y suplantación no cambian decisiones | 5 |
-
-## E8. Operación avanzada
-
-- **Objetivo observable:** dos réplicas sobre PostgreSQL, una se detiene y las sesiones continúan.
-- **Depende de:** E5, hecha. Se elige por demanda, no se hace entera.
-
-| ID | Tarea y resultado | Depende | Criterios de aceptación | Est. |
-|---|---|---|---|---|
-| T8-01 | Prueba de carga y límites publicados | — | Método y equipo descritos; decide sobre ADR-11 | 5 |
-| T8-02 | Varias réplicas | T8-01 | Sesiones, límites y claves coherentes; actualización sin corte | 8 |
-| T8-04 | SSO OIDC por organización con dominio verificado | — | Un proveedor no puede afirmar correos de otro dominio | 8 |
-| T8-05 | SCIM | — | Alta y baja con dos proveedores; freno ante bajas masivas | 8 |
-| T8-06 | SAML como cliente | T8-04 | Primero, evaluación de biblioteca mantenida y tamaño de imagen | 8 |
-| T8-07 | Webhooks firmados | — | Reintentos, firma, protección SSRF y de repetición | 8 |
-| T8-08 | Métricas y trazas | T8-01 | Sin datos personales; acceso protegido | 3 |
-| T8-09 | Decisión por relación con motor externo | — | Interfaz probada con OpenFGA o Cerbos; si falla, deniega | 8 |
-| T8-10 | Preparar revisión externa de seguridad | — | Alcance, modelo de amenazas e informe público de resultados | 5 |
-| T8-11 | Facebook, enlace mágico y API de correo | — | Una guía y una prueba por capacidad | 5 |
-| T8-12 | Pasar a Django 6.2 LTS | — | Suite completa y actualización con datos; **antes de abril de 2028**, aunque el resto de E8 espere | 8 |
-
-## Con personas, sin fecha
-
-No bloquean ninguna versión ([ADR-24](06-decisiones.md#adr-24)).
-
-### T1-16 · Prueba con personas (1 punto)
-- **Problema:** las promesas de tiempo y de sencillez necesitan personas, no solo pruebas automáticas.
-- **Falta:** lo organiza el propietario; no es código.
-- **Criterios de aceptación:**
-  - [M4](15-pruebas-y-compatibilidad.md#tiempos) con al menos 3 personas que no participaron en el desarrollo, anotado en el informe.
-  - Una de ellas completa la guía sin ayuda.
-  - Si no se cumple el objetivo, se publica el dato y se revisan la guía o el objetivo.
-
-### T9-06 · Revisión con lector de pantalla (1 punto)
-- **Criterio de aceptación:** una persona recorre KronIAM con NVDA y anota los fallos en el [informe](15-pruebas-y-compatibilidad.md#pruebas-con-personas); los graves se corrigen. No se declara conformidad WCAG.
+Una idea, un estándar nuevo o «por si acaso» no entran. Al terminar una tarea se borra de aquí.

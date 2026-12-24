@@ -7,6 +7,7 @@ from oidc import views
 urlpatterns = [
     path(".well-known/openid-configuration", views.metadata, name="oidc-metadata"),
     path(".well-known/oauth-authorization-server", views.metadata, name="oauth-metadata"),
+    path(".well-known/oauth-protected-resource/api/v1/", views.api_metadata, name="api-metadata"),
     path("oauth/jwks.json", views.jwks, name="oidc-jwks"),
     path("oauth/authorize", views.authorize, name="oidc-authorize"),
     path("oauth/token", views.token, name="oidc-token"),

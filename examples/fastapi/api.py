@@ -2,11 +2,13 @@
 
 Pregunta a KronIAM por cada token (introspección, RFC 7662) con las credenciales de un cliente
 de tipo API de la misma aplicación. KronIAM responde ``active: false`` a un token pedido para
-otra aplicación, así que esta API no tiene que comparar audiencias. Variables de entorno:
+otra aplicación. La API compara además la audiencia: así, unas credenciales de otra aplicación
+puestas aquí por error no le hacen aceptar los tokens de aquella. Variables de entorno:
 
     KRONIAM_SERVER_URL   Por dónde alcanza esta API a KronIAM: la pública o la interna.
     CLIENT_ID            El cliente de tipo API.
     CLIENT_SECRET        Su secreto.
+    RESOURCE             El identificador de recurso de la aplicación, tal como se registró.
     ALLOWED_ORIGINS      Opcional. Orígenes de los frontends que la llaman, separados por espacios.
 
     uvicorn api:app --port 8002
@@ -24,6 +26,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 SERVER = os.environ["KRONIAM_SERVER_URL"].rstrip("/")
 CREDENTIALS = (os.environ["CLIENT_ID"], os.environ["CLIENT_SECRET"])
+RESOURCE = os.environ["RESOURCE"]
 # El contrato de KronIAM permite guardar una respuesta 60 s como mucho, y nunca más allá de exp.
 CACHE_SECONDS = 60
 
@@ -71,7 +74,7 @@ def caller(
     if credentials is None:
         raise HTTPException(401, "Falta el token.", headers={"WWW-Authenticate": "Bearer"})
     data = introspect(credentials.credentials)
-    if not data.get("active"):
+    if not data.get("active") or RESOURCE not in data.get("aud", []):
         raise HTTPException(401, "Token no válido para esta API.", headers=challenge)
     return data
 

@@ -203,7 +203,7 @@ SPECTACULAR_SETTINGS = {
         "esta API."
     ),
     # La del contrato, no la de KronIAM.
-    "VERSION": "1.0.1",
+    "VERSION": "1.1.0",
     "OAS_VERSION": "3.1.0",
     "SCHEMA_PATH_PREFIX": "/api/v1",
     # El de personas conserva el nombre que ya tenía en el esquema publicado.

@@ -41,11 +41,13 @@ def deliver(values: Values, to: str, subject: str, body: str) -> None:
         use_tls=values["security"] == "starttls",
         use_ssl=values["security"] == "tls",
         timeout=TIMEOUT,
+        # Django 6.1 lo pide para usar solo estos valores; la 5.2 no lo mira.
+        alias="kroniam",
     )
     name, address = parseaddr(values["sender"])
     sender = formataddr((name or "KronIAM", address))
     try:
-        EmailMessage(subject, body, sender, [to], connection=connection).send()
+        connection.send_messages([EmailMessage(subject, body, sender, [to])])
     except OSError as error:
         # Sin encadenar: el error puede repetir lo que se envió.
         raise CheckError(_reason(error)) from None
