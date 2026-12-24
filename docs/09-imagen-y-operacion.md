@@ -86,13 +86,13 @@ Necesita `gh`, haber entrado con `docker login` y el almacén de imágenes de co
 | Registro | Qué necesita |
 |---|---|
 | GitHub Packages, `ghcr.io/blandskron/kroniam` | Nada: usa el token del propio flujo. |
-| Docker Hub | El secreto `DOCKERHUB_TOKEN` en el entorno `docker-hub` del repositorio. Sin él, avisa y no publica ahí |
+| Docker Hub | El secreto `DOCKERHUB_TOKEN` en el entorno `docker-hub` del repositorio: un [token personal](https://docs.docker.com/security/access-tokens/reference/#personal-access-token-permissions) con «Read, Write, Delete». Sin él, avisa y no publica ahí |
 
 Lo publicado así se comprueba con `gh attestation verify oci://ghcr.io/blandskron/kroniam:latest --repo Blandskron/KronIAM`. Demuestra de dónde sale la imagen, no que sea segura.
 
 ### Ficha de Docker Hub
 
-El texto es [dockerhub.md](dockerhub.md) y la descripción corta está en [update_dockerhub.py](../deploy/update_dockerhub.py). El flujo [dockerhub.yml](../.github/workflows/dockerhub.yml) los sube al cambiar en `main`, con el mismo secreto; sin él, avisa y no hace nada. La categoría se elige a mano en Docker Hub. No hacen falta *webhooks*: avisan a otro servicio cuando se sube una etiqueta, y ninguno lo espera.
+El texto es [dockerhub.md](dockerhub.md) y la descripción corta está en [update_dockerhub.py](../deploy/update_dockerhub.py). El flujo [dockerhub.yml](../.github/workflows/dockerhub.yml) los sube al cambiar en `main`, con el mismo secreto; sin él, avisa y no hace nada. Las imágenes solo necesitan «Read & Write», pero con eso la ficha da 403. Va aparte: si falla, las imágenes y las versiones salen igual, y se repite con **Run workflow** o `gh workflow run dockerhub.yml`. La categoría se elige a mano en Docker Hub. No hacen falta *webhooks*: avisan a otro servicio cuando se sube una etiqueta, y ninguno lo espera.
 
 ### Versiones publicadas
 

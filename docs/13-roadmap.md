@@ -8,7 +8,7 @@ La 1.1.0 está publicada. Solo quedan dos ajustes en Docker Hub y GitHub, y **ni
 
 | ID | Tarea | Quién | Hecha cuando |
 |---|---|---|---|
-| R-01 | Dar permiso de escritura al token de Docker Hub (`DOCKERHUB_TOKEN`). Con el actual, el flujo falla allí y un parche de seguridad habría que subirlo a mano | Propietario | El flujo de publicación termina bien en los dos registros |
+| R-01 | Dar al token de Docker Hub (`DOCKERHUB_TOKEN`) el permiso «Read, Write, Delete». El actual entra, pero no puede subir imágenes (`insufficient_scope`) ni cambiar la ficha (403), y un parche de seguridad habría que subirlo a mano | Propietario | El flujo de publicación termina bien en los dos registros, y el de la ficha también |
 | R-02 | Activar las alertas de Dependabot en GitHub, hoy apagadas | Propietario | GitHub avisa de una dependencia vulnerable sin esperar a un cambio |
 
 ## Futuro lejano
