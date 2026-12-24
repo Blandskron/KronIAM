@@ -44,7 +44,7 @@ Abre el enlace que aparece. Otro puerto, con `--port 9123`; se detiene con Ctrl+
 
 ```bash
 uv run --no-dev python deploy/build_image.py
-export KRONIAM_IMAGE=kroniam KRONIAM_VERSION=1.0.1
+export KRONIAM_IMAGE=kroniam KRONIAM_VERSION=1.1.0
 ```
 
 El número es el de `pyproject.toml`. Para actualizar, trae el código nuevo, construye otra vez y repite `docker compose up -d --wait`, sin `pull`.

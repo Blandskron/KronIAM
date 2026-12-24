@@ -66,7 +66,7 @@ La dirección ya va en el archivo, así que el formulario no la pregunta. Si cam
 
 ## Qué versión usar
 
-`latest` sigue a lo último de `main` y sirve para probar. Para personas reales, fija una [versión estable](../../CHANGELOG.md), como `1.0.1`.
+`latest` sigue a lo último de `main` y sirve para probar. Para personas reales, fija una [versión estable](../../CHANGELOG.md), como `1.1.0`.
 
 ## Parar, borrar y recrear
 

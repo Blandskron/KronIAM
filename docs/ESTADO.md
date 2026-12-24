@@ -2,8 +2,8 @@
 
 **Última actualización:** 2026-12-24. El detalle de cada cambio está en el historial de Git; aquí queda lo que existe y qué lo prueba. Lo que falta, en el [roadmap](13-roadmap.md).
 
-- **Producto:** proveedor OpenID Connect autohospedable, con consola, cuenta personal, organizaciones, grupos, servicios y agentes, auditoría y API de solo lectura. **Completo para integrarlo:** no queda código por escribir antes de la 1.1.0.
-- **Versión estable:** `1.0.1`, del 2026-12-23. La 1.1.0 está preparada y sin publicar ([novedades](../CHANGELOG.md)).
+- **Producto:** proveedor OpenID Connect autohospedable, con consola, cuenta personal, organizaciones, grupos, servicios y agentes, auditoría y API de solo lectura. **Completo para integrarlo.**
+- **Versión estable:** `1.1.0`, del 2026-12-24 ([novedades](../CHANGELOG.md)).
 - **Fase:** estabilidad. Se corrige y se mantiene ([ADR-30](06-decisiones.md#adr-30)).
 
 ## Hecho

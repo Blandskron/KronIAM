@@ -20,7 +20,7 @@ Repite la última hasta que responda `accepting connections`.
 
 ```bash
 docker rm -f kroniam
-docker run --rm --network kroniam-red --env-file app.env -v kroniam-data:/data blandskron/kroniam:1.0.1 database from-sqlite
+docker run --rm --network kroniam-red --env-file app.env -v kroniam-data:/data blandskron/kroniam:1.1.0 database from-sqlite
 ```
 
 Compara cada fila con su original y termina con `Copiadas y comprobadas … filas`. Si algo no coincide, no se guarda ninguna y dice por qué. La base de PostgreSQL debe estar vacía.
@@ -28,7 +28,7 @@ Compara cada fila con su original y termina con `Copiadas y comprobadas … fila
 ## 3. Arranca con PostgreSQL
 
 ```bash
-docker run -d --name kroniam --network kroniam-red --env-file app.env -p 8080:8000 -v kroniam-data:/data blandskron/kroniam:1.0.1
+docker run -d --name kroniam --network kroniam-red --env-file app.env -p 8080:8000 -v kroniam-data:/data blandskron/kroniam:1.1.0
 ```
 
 Entra y mira **Consola → Sistema**: la base de datos es PostgreSQL. El volumen `kroniam-data` sigue siendo necesario, porque guarda las claves. Desde ahora, copia con [PostgreSQL: copiar](copia.md#postgresql-copiar).
@@ -39,7 +39,7 @@ La base de SQLite sigue intacta en el volumen. Arranca sin `app.env` y KronIAM l
 
 ```bash
 docker rm -f kroniam
-docker run -d --name kroniam -p 8080:8000 -v kroniam-data:/data blandskron/kroniam:1.0.1
+docker run -d --name kroniam -p 8080:8000 -v kroniam-data:/data blandskron/kroniam:1.1.0
 ```
 
 **Lo que haya cambiado en PostgreSQL no vuelve**: personas nuevas, contraseñas, suspensiones y permisos retirados. Si pasaste otras opciones en `app.env`, repítelas aquí.

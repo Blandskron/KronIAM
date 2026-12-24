@@ -2,16 +2,14 @@
 
 La única lista de tareas de KronIAM. Lo hecho está en [ESTADO](ESTADO.md#hecho); lo que se decidió no hacer, en el [ADR-30](06-decisiones.md#adr-30).
 
-## Antes de la versión estable
+## Ahora
 
-Para publicar la 1.1.0. **Ninguna es código:** son pasos de publicación, y los dos primeros solo puede darlos el propietario.
+La 1.1.0 está publicada. Solo quedan dos ajustes en Docker Hub y GitHub, y **ninguno es código**.
 
 | ID | Tarea | Quién | Hecha cuando |
 |---|---|---|---|
-| R-01 | Dar permiso de escritura al token de Docker Hub (`DOCKERHUB_TOKEN`). Con el actual, `latest` se queda atrás y la 1.1.0 no podría salir allí | Propietario | El flujo de publicación termina bien en los dos registros |
+| R-01 | Dar permiso de escritura al token de Docker Hub (`DOCKERHUB_TOKEN`). Con el actual, el flujo falla allí y un parche de seguridad habría que subirlo a mano | Propietario | El flujo de publicación termina bien en los dos registros |
 | R-02 | Activar las alertas de Dependabot en GitHub, hoy apagadas | Propietario | GitHub avisa de una dependencia vulnerable sin esperar a un cambio |
-| R-03 | Pasar `develop` a `main` | Propietario | CI en verde en `main` y `latest` publicada |
-| R-04 | Publicar la 1.1.0, su etiqueta y sus notas, y actualizar la versión en [deploy/local](../deploy/local) y en las guías | Con autorización del propietario | `docker pull blandskron/kroniam:1.1.0` funciona y su procedencia se verifica |
 
 ## Futuro lejano
 
