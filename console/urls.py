@@ -123,6 +123,11 @@ urlpatterns = [
         name="application-client-secret",
     ),
     path(
+        "console/applications/<uuid:application_id>/clients/<int:client_id>/secret/previous/",
+        applications.end_previous_secret,
+        name="application-client-previous-secret",
+    ),
+    path(
         "console/applications/<uuid:application_id>/clients/<int:client_id>/terms/",
         applications.terms,
         name="application-client-terms",

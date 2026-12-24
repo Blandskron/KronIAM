@@ -53,6 +53,7 @@ ACTIONS = {
     "client.role_granted": "Rol dado a un servicio o agente",
     "client.role_revoked": "Rol retirado a un servicio o agente",
     "client.terms_changed": "Caducidad o responsable de un servicio o agente cambiados",
+    "client.previous_secret_ended": "Secreto anterior de un cliente anulado",
     "client.secret_renewed": "Secreto de cliente renovado",
     "client.updated": "Retornos de un cliente cambiados",
     "consent.granted": "Permiso dado a una aplicación",

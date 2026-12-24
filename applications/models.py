@@ -165,6 +165,11 @@ class Client(AbstractApplication):  # type: ignore[misc]
     application = models.ForeignKey(Application, on_delete=models.PROTECT, related_name="clients")
     kind = models.CharField("tipo", max_length=16, choices=Kind, default=Kind.WEB)
     enabled = models.BooleanField("activo", default=True)
+    # El hash del que se renovó, mientras se cambia en la aplicación sin pararla.
+    previous_secret = models.CharField(max_length=255, blank=True, editable=False)
+    previous_secret_until = models.DateTimeField(
+        "el secreto anterior vale hasta", null=True, blank=True, editable=False
+    )
     # Solo de un servicio, si se quiere, y de un agente, siempre.
     expires_at = models.DateTimeField("caduca", null=True, blank=True)
     # Quien responde de un agente. Si deja de estar activo, el agente se desactiva.
@@ -192,6 +197,11 @@ class Client(AbstractApplication):  # type: ignore[misc]
             ),
             models.CheckConstraint(
                 condition=models.Q(hash_client_secret=True), name="client_secret_is_hashed"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(previous_secret="", previous_secret_until=None)
+                | (~models.Q(previous_secret="") & models.Q(previous_secret_until__isnull=False)),
+                name="client_previous_secret_ends",
             ),
             models.CheckConstraint(
                 condition=models.Q(kind="frontend", client_type="public")
@@ -223,6 +233,15 @@ class Client(AbstractApplication):  # type: ignore[misc]
     def signs_in(self) -> bool:
         """Si lleva a una persona a la página de acceso."""
         return self.kind in (self.Kind.WEB, self.Kind.FRONTEND)
+
+    @property
+    def previous_secret_works(self) -> bool:
+        until = self.previous_secret_until
+        return until is not None and until > timezone.now()
+
+    @property
+    def secret_hashes(self) -> set[str]:
+        return {self.client_secret, self.previous_secret} - {""}
 
     @property
     def expired(self) -> bool:

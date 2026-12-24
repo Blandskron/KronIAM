@@ -31,6 +31,7 @@ from applications.services import (
     check_required_resource,
     client_type,
     forget_tokens,
+    replace_secret,
     resource_taken,
 )
 from applications.uris import canonical
@@ -119,14 +120,21 @@ def read(path: Path) -> Manifest:
 
 @transaction.atomic
 def apply(
-    manifest: Manifest, *, prune: bool = False, renew: frozenset[str] = frozenset()
+    manifest: Manifest,
+    *,
+    prune: bool = False,
+    renew: frozenset[str] = frozenset(),
+    keep: timedelta = timedelta(),
 ) -> Result:
-    """Deja la instancia como dice el manifiesto. Si algo falla, no cambia nada en la base."""
+    """Deja la instancia como dice el manifiesto. Si algo falla, no cambia nada en la base.
+
+    ``keep`` es lo que sigue valiendo el secreto anterior de cada cliente al que se le cambie.
+    """
     result = Result()
     organization = _organization(manifest.organization)
     application = _application(manifest, organization, result)
     _roles(application, manifest.roles, prune, result)
-    _clients(application, manifest.clients, prune, renew, result)
+    _clients(application, manifest.clients, prune, renew, keep, result)
     return result
 
 
@@ -222,6 +230,7 @@ def _clients(
     wanted: tuple[ClientSpec, ...],
     prune: bool,
     renew: frozenset[str],
+    keep: timedelta,
     result: Result,
 ) -> None:
     unknown = renew - {spec.name for spec in wanted}
@@ -237,7 +246,7 @@ def _clients(
             result.changes.append(f"Cliente {spec.name} creado.")
         else:
             client = found
-            _update_client(client, spec, spec.name in renew, result)
+            _update_client(client, spec, spec.name in renew, keep, result)
         _client_roles(client, spec, result)
         result.client_ids[spec.name] = client.client_id
     for name, client in sorted(current.items()):
@@ -275,7 +284,9 @@ def _new_client(application: Application, spec: ClientSpec) -> Client:
     return client
 
 
-def _update_client(client: Client, spec: ClientSpec, renew: bool, result: Result) -> None:
+def _update_client(
+    client: Client, spec: ClientSpec, renew: bool, keep: timedelta, result: Result
+) -> None:
     application = client.application
     if client.kind != spec.kind:
         raise ManifestError(f"El cliente {spec.name} es {client.kind}: no cambia de tipo.")
@@ -301,10 +312,8 @@ def _update_client(client: Client, spec: ClientSpec, renew: bool, result: Result
         result.changes.append(f"Cliente {spec.name} activado.")
     secret = _secret(spec, existing=client, renew=renew)
     if secret is not None:
-        client.client_secret = secret
-        client.save(update_fields=["client_secret", "updated"])
-        forget_tokens(client)
-        _record("client.secret_renewed", application, client=client)
+        until = replace_secret(client, secret, keep)
+        _record("client.secret_renewed", application, client=client, extra=until)
         result.changes.append(f"Cliente {spec.name}: secreto cambiado.")
 
 
@@ -449,9 +458,15 @@ def _end_of(item: dict[str, Any], name: str) -> datetime | None:
 
 
 def _record(
-    action: str, application: Application, *, client: Client | None = None, role: str = ""
+    action: str,
+    application: Application,
+    *,
+    client: Client | None = None,
+    role: str = "",
+    extra: dict[str, str | bool] | None = None,
 ) -> None:
-    metadata = {"client_id": client.client_id} if client else {}
+    metadata: dict[str, str | bool] = {"client_id": client.client_id} if client else {}
+    metadata |= extra or {}
     if role:
         metadata["role"] = role
     record(

@@ -26,6 +26,8 @@ from organizations.models import Membership, Organization
 ClientKind = Client.Kind
 # Un agente se renueva: nadie se acuerda de uno que no caduca.
 AGENT_LIFETIME = timedelta(days=365)
+# Lo que puede seguir valiendo un secreto renovado: para cambiarlo, no para olvidarlo.
+SECRET_OVERLAP = timedelta(hours=24)
 
 
 def client_type(kind: str) -> str:
@@ -330,17 +332,48 @@ def set_redirects(
 
 
 @transaction.atomic
-def renew_secret(actor: User, client: Client) -> str:
-    """Secreto nuevo. El anterior deja de valer en el acto."""
+def renew_secret(actor: User, client: Client, keep: timedelta = timedelta()) -> str:
+    """Secreto nuevo. El anterior vale ``keep`` más: por defecto, deja de valer en el acto."""
     current = managed_client(actor, client)
     if current.client_type != Client.CLIENT_CONFIDENTIAL:
         raise ValueError("Un frontend no tiene secreto.")
     secret: str = generate_client_secret()
-    current.client_secret = secret
-    current.save(update_fields=["client_secret", "updated"])
-    forget_tokens(current)
-    record_change("client.secret_renewed", actor, current.application, client=current)
+    until = replace_secret(current, secret, keep)
+    record_change("client.secret_renewed", actor, current.application, client=current, extra=until)
     return secret
+
+
+def replace_secret(client: Client, secret: str, keep: timedelta) -> dict[str, str | bool]:
+    """Va en la transacción de quien llama, que lo anota con lo que devuelve.
+
+    Nunca valen más de dos: el que ya era anterior deja de valer.
+    """
+    if not timedelta() <= keep <= SECRET_OVERLAP:
+        raise ValueError("El secreto anterior puede valer 24 horas como mucho.")
+    client.previous_secret = client.client_secret if keep else ""
+    client.previous_secret_until = until = timezone.now() + keep if keep else None
+    client.client_secret = secret
+    client.save(update_fields=["client_secret", *_PREVIOUS, "updated"])
+    if until is None:
+        # Pudo filtrarse: lo que se obtuvo con él tampoco vale.
+        forget_tokens(client)
+        return {}
+    return {"previous_until": until.isoformat()}
+
+
+_PREVIOUS = ("previous_secret", "previous_secret_until")
+
+
+@transaction.atomic
+def forget_previous_secret(actor: User, client: Client) -> None:
+    """El anterior deja de valer ya, sin esperar a su plazo."""
+    current = managed_client(actor, client)
+    if not current.previous_secret:
+        return
+    current.previous_secret, current.previous_secret_until = "", None
+    current.save(update_fields=[*_PREVIOUS, "updated"])
+    forget_tokens(current)
+    record_change("client.previous_secret_ended", actor, current.application, client=current)
 
 
 @transaction.atomic
