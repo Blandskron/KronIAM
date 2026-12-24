@@ -16,7 +16,7 @@ from accounts.confirmation import recent_login_to_open
 from accounts.models import User
 from accounts.sessions import open_sessions
 from accounts.views import form_view
-from applications.models import ApplicationRoleAssignment
+from applications.models import ApplicationRoleAssignment, Client
 from audit.models import AuditEvent
 from authorization import people
 from authorization.models import GroupMember, RoleAssignment
@@ -81,6 +81,15 @@ def export(user: User) -> dict[str, Any]:
                 "expires_at": r.expires_at,
             }
             for r in app_roles.select_related("role__application", "organization")
+        ],
+        "agents": [
+            {
+                "application": c.application.name,
+                "name": c.name,
+                "active": c.enabled,
+                "expires_at": c.expires_at,
+            }
+            for c in Client.objects.filter(responsible=user).order_by("created")
         ],
         "applications_with_permission": [
             {

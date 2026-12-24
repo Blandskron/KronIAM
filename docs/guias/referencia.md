@@ -65,9 +65,10 @@ docker exec kroniam kroniam register-application /data/notas.toml
 |---|---|
 | `code`, `name` | Código único en la instancia y nombre visible |
 | `resource` | Opcional. Identificador de su API: la audiencia de sus tokens |
+| `requires_resource` | Opcional. `true` para un [servidor MCP](servicios.md#un-servidor-mcp): sin `resource` no se emite nada. Desde la versión siguiente a la 1.0.1 |
 | `first_party` | Opcional. `true` si es [tuya](integrar.md#que-tus-usuarios-no-vean-kroniam): sus usuarios no ven KronIAM. Desde la 1.0.1 |
 | `organization` | Opcional. Si falta, la predeterminada |
 | `[[roles]]` | `code` y `name` de cada rol |
-| `[[clients]]` | `name`, `kind` (`web`, `frontend` o `api`), `redirect_uris`, `post_logout_redirect_uris` y `secret_file` |
+| `[[clients]]` | `name`, `kind` (`web`, `frontend`, `api`, `service` o `agent`), `redirect_uris`, `post_logout_redirect_uris` y `secret_file`. Un [servicio o agente](servicios.md) admite `roles` y `expires`, una fecha sin comillas; un agente necesita `expires` y `responsible`, un correo |
 
-Si el archivo de `secret_file` existe, su contenido es el secreto (32 caracteres o más); si no, se genera uno y se escribe allí una sola vez, legible solo por su dueño. Repetirlo dice qué cambió o «Sin cambios.». Lo que no está en el manifiesto se conserva y se avisa; `--prune` retira esos roles y desactiva esos clientes. `--renew-secret <cliente>` crea otro secreto. Todo queda auditado con `actor=cli`.
+Si el archivo de `secret_file` existe, su contenido es el secreto (32 caracteres o más); si no, se genera uno y se escribe allí una sola vez, legible solo por su dueño. Repetirlo dice qué cambió o «Sin cambios.». Lo que no está en el manifiesto se conserva y se avisa, salvo los roles de un servicio o agente, que quedan como dice; `--prune` retira esos roles y desactiva esos clientes. `--renew-secret <cliente>` crea otro secreto. Todo queda auditado con `actor=cli`.

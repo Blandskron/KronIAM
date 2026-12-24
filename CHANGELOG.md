@@ -4,6 +4,11 @@ Versiones `MAYOR.MENOR.PARCHE`. Qué se mantiene entre ellas está en el [contra
 
 ## Sin publicar
 
+- **[Servicios y agentes](docs/guias/servicios.md):** un programa o un agente de IA llama a la API de una aplicación con su propia identidad, sus roles y su caducidad. Un agente lleva un responsable y se desactiva sin él. En la consola y en el manifiesto.
+- **Servidores MCP:** una aplicación puede exigir `resource` (`requires_resource`), y la API de KronIAM publica sus metadatos RFC 9728 y los anuncia en el 401.
+- La introspección devuelve `subject_type`: `person`, `service` o `agent`.
+- El identificador de recurso se guarda con el servidor en minúsculas y sin el puerto por defecto. Los ya registrados no cambian.
+- La base se migra sola al arrancar: haz antes una [copia](docs/guias/copia.md).
 - **Seguridad:** los registros ocultan los correos, los JWT y `client_assertion`. Un correo podía aparecer dentro de un error de PostgreSQL.
 - **Auditoría:** si vuelve un código o una renovación ya usados, queda anotado como `token.replayed`, *Denegado*. Lo emitido ya se revocaba.
 - Los registros llevan el `trace_id` de quien llama si envía `traceparent`.

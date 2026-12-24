@@ -55,9 +55,10 @@ Quien pregunta se identifica con el identificador y el secreto de un cliente con
 
 | Campo | Contenido |
 |---|---|
-| `active` | `false`, sin nada más, si el token caducó, se revocó, es de otra audiencia o de un servicio, o su usuario, cliente u organización no están activos, o la persona ya no puede usar la aplicación por esa organización |
+| `active` | `false`, sin nada más, si el token caducó, se revocó, es de otra audiencia, o su usuario, servicio, cliente u organización no están activos, o la persona ya no puede usar la aplicación por esa organización |
 | `iss` | La URL pública |
-| `sub` | UUID del usuario |
+| `sub` | UUID del usuario. De un [servicio o agente](servicios.md), su `client_id` |
+| `subject_type` | `person`, `service` o `agent`, desde la versión siguiente a la 1.0.1. **Míralo antes de tratar `sub` como una persona** |
 | `aud` | Recursos registrados para los que vale |
 | `client_id`, `scope`, `iat`, `exp` | Los del token. `iat`, cuándo se emitió, desde la versión siguiente a la 1.0.1 |
 | `organization` | UUID de la organización elegida al entrar ([ADR-23](../06-decisiones.md#adr-23)). El ID Token y `userinfo` la dicen también |
@@ -82,7 +83,7 @@ El ID Token dice cómo entró la persona, para que la aplicación decida ([test_
 El token de una persona vale para **la aplicación de su audiencia y nada más**. No lo envíes a otra aplicación, a un servidor MCP ajeno, a un proveedor de modelos ni a un modelo: quien lo recibe puede usarlo contra tu API como si fuera esa persona.
 
 - **KronIAM lo impide solo en parte:** otra aplicación que pregunte por él recibe `active: false`. Pero quien lo recibe ya lo tiene, y los servicios de tu misma aplicación sí lo aceptan.
-- **Hoy, para llamar a otra aplicación,** usa una credencial propia de tu servicio, comprueba antes el permiso en tu servidor y envía solo la persona y la organización que devolvió la introspección. El destino confía entonces en tu servicio, no en la persona: dale el mínimo.
+- **Hoy, para llamar a otra aplicación,** usa una [cuenta de servicio](servicios.md) registrada en ella, comprueba antes el permiso en tu servidor y envía solo la persona y la organización que devolvió la introspección. El destino confía entonces en tu servicio, no en la persona: dale el mínimo.
 - **Aún no existe** el canje por un token de otra audiencia. Está en el [roadmap](../13-roadmap.md#t6-09--canje-de-tokens-entre-servicios).
 
 ### Filtrar documentos y herramientas
@@ -99,13 +100,18 @@ Con lo que devuelve la introspección, tu servidor puede decidir qué documentos
 - El filtro va **dentro de la consulta**, no sobre los resultados.
 - KronIAM no conoce tus documentos: qué puede ver cada principal lo guarda tu aplicación. Los grupos no se comunican todavía ([roadmap](../13-roadmap.md#t6-11--contrato-de-permisos-para-el-ecosistema)); un rol de aplicación concedido a un grupo sí llega en `roles`.
 
-**Cómo se pide.** La aplicación pide `resource` con su identificador de recurso al autorizar o al canjear; solo admite el suyo. Sin él, el token sirve para `userinfo` pero ninguna API lo acepta. Un token de renovación o desconocido responde `active: false`. Sin identificarse, o con un cliente sin secreto, la respuesta es 401.
+**Cómo se pide.** La aplicación pide `resource` con su identificador de recurso al autorizar o al canjear; solo admite el suyo. Se guarda con el servidor en minúsculas y sin el puerto por defecto, y así llega en `aud`; las aplicaciones registradas antes conservan el que tenían. Sin él, el token sirve para `userinfo` pero ninguna API lo acepta. Un token de renovación o desconocido responde `active: false`. Sin identificarse, o con un cliente sin secreto, la respuesta es 401.
 
 **Latencia medida** el 2026-12-21: mediana de 15 ms por consulta en SQLite y en PostgreSQL 18, con el servidor de pruebas de Django en un portátil, sin red ni TLS; como mucho seis consultas a la base. Falta medirla de extremo a extremo.
 
 ## Sin una persona delante
 
-`client_credentials` sirve hoy para una sola cosa: que un cliente **API** lea el [directorio de miembros](organizaciones.md#directorio-de-miembros-para-una-aplicación) de una organización que se lo dio. No hay todavía cuentas de servicio para otras APIs, intercambio de tokens ni identidades de agente. El resto de la API de KronIAM necesita la sesión de una persona.
+`client_credentials` sirve para dos cosas:
+
+- Un [servicio o un agente](servicios.md) llama a la API de la aplicación donde está registrado, con `resource` obligatorio. Desde la versión siguiente a la 1.0.1.
+- Un cliente **API** lee el [directorio de miembros](organizaciones.md#directorio-de-miembros-para-una-aplicación) de una organización que se lo dio.
+
+No hay todavía canje de tokens ni agentes que actúen en nombre de una persona. El resto de la API de KronIAM necesita la sesión de una persona.
 
 ## Errores que debes tratar
 
@@ -114,7 +120,7 @@ Con lo que devuelve la introspección, tu servidor puede decidir qué documentos
 | `access_denied` al volver | La persona no dio permiso o no puede usar tu aplicación. No lo reintentes solo |
 | `login_required`, `consent_required` | Pediste `prompt=none` y hace falta la persona: repite sin él |
 | `invalid_grant` al canjear o renovar | Envía a la persona a iniciar sesión. Ocurre al caducar, al retirar el permiso, al suspenderla o si su organización [exige más](organizaciones.md#exigir-más-para-entrar) |
-| `invalid_target` | `resource` no es el de tu aplicación |
+| `invalid_target` | `resource` no es el de tu aplicación, o falta y es obligatorio |
 | `401` o `active: false` en tu API | Responde 401; la aplicación renueva una vez y, si falla, vuelve a iniciar sesión |
 | Página de KronIAM con un código de error | El cliente o el retorno no coinciden con lo registrado: por seguridad no se vuelve a la aplicación |
 

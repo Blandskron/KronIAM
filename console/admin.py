@@ -15,6 +15,7 @@ from applications.models import (
     ApplicationAccess,
     ApplicationRoleGroupAssignment,
     Client,
+    ClientRole,
 )
 from audit.models import AuditEvent
 from authorization.models import Group, GroupMember, GroupRole, Role, RoleAssignment
@@ -108,14 +109,25 @@ show(GroupMember, "group", "user", "organization", "created_at")
 show(GroupRole, "group", "role", "organization", "granted_by", "created_at")
 show(
     Application,
-    *("code", "name", "organization", "resource", "first_party", "status", "created_at"),
+    *(
+        "code",
+        "name",
+        "organization",
+        "resource",
+        "requires_resource",
+        "first_party",
+        "status",
+        "created_at",
+    ),
 )
 show(ApplicationAccess, "application", "organization", "created_at")
 show(ApplicationRoleGroupAssignment, "role", "group", "organization", "granted_by", "created_at")
 show(
     Client,
-    *("client_id", "name", "application", "client_type", "redirect_uris", "enabled", "created"),
+    *("client_id", "name", "application", "kind", "redirect_uris", "enabled", "created"),
+    *("expires_at", "responsible"),
 )
+show(ClientRole, "client", "role", "granted_by", "created_at")
 show(Consent, "user", "client", "scope", "granted_at")
 show(SigningKey, "kid", "signs_from", "created_at")
 show(CapabilityState, "code", "switch", "latest", "active", "changed_at")

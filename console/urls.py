@@ -98,6 +98,11 @@ urlpatterns = [
         name="application-first-party",
     ),
     path(
+        "console/applications/<uuid:application_id>/requires-resource/",
+        applications.set_requires_resource,
+        name="application-requires-resource",
+    ),
+    path(
         "console/applications/<uuid:application_id>/clients/new/",
         applications.add_client,
         name="application-client-new",
@@ -116,6 +121,16 @@ urlpatterns = [
         "console/applications/<uuid:application_id>/clients/<int:client_id>/secret/",
         applications.renew_secret,
         name="application-client-secret",
+    ),
+    path(
+        "console/applications/<uuid:application_id>/clients/<int:client_id>/terms/",
+        applications.terms,
+        name="application-client-terms",
+    ),
+    path(
+        "console/applications/<uuid:application_id>/clients/<int:client_id>/roles/",
+        applications.client_role,
+        name="application-client-role",
     ),
     path(
         "console/applications/<uuid:application_id>/clients/<int:client_id>/enabled/",
