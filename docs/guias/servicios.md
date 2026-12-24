@@ -1,6 +1,6 @@
 # Servicios y agentes
 
-Para que un programa o un agente de IA llame a tu API **con su propia identidad**, sin el token de una persona ni una clave fija. Desde la versión siguiente a la 1.0.1.
+Para que un programa o un agente de IA llame a tu API **con su propia identidad**, sin el token de una persona ni una clave fija. Desde la 1.1.0.
 
 | | Cuenta de servicio | Agente |
 |---|---|---|

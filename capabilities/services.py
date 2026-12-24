@@ -19,7 +19,7 @@ from django.utils.crypto import salted_hmac
 
 from audit.services import Actor, Outcome, record
 from capabilities.catalog import CATALOG
-from capabilities.definitions import Capability, CheckError, Values
+from capabilities.definitions import Capability, CheckError, Field, Values
 from capabilities.models import CapabilityRevision, CapabilityState
 from core import keys, limits
 from core.config import ConfigurationError
@@ -65,6 +65,15 @@ class Resolved:
     values: Values
     managed: frozenset[str]
     unreadable: frozenset[str]
+
+
+@dataclass(frozen=True)
+class Draft:
+    """Lo que quedaría al guardar unos datos, ya validado."""
+
+    before: Resolved
+    after: Values
+    changed: tuple[Field, ...]
 
 
 @dataclass(frozen=True)
@@ -223,46 +232,12 @@ def configure(capability: Capability, given: Mapping[str, str], actor: Actor) ->
     row = _row(capability, lock=True)
     if row is None:
         raise CapabilityError("Añade antes la capacidad.")
-    before = resolve(capability, row.latest)
-    editable = [field for field in capability.fields if field.name not in before.managed]
-    after, errors = dict(before.values), dict[str, str]()
-    for field in editable:
-        value = given.get(field.name, "")
-        if value and "\0" not in value:
-            try:
-                after[field.name] = field.clean(value)
-            except ValueError as error:
-                errors[field.name] = f"{field.label}: {error}."
-        elif not field.secret:
-            after[field.name] = ""
-            if field.required:
-                errors[field.name] = f"{field.label}: hace falta."
-    if errors:
-        raise InvalidValuesError(errors)
-    moved = any(before.values[name] != after[name] for name in capability.bound)
-    for field in editable:
-        if field.secret and moved and not given.get(field.name):
-            # No se conserva. Si depende de otros datos que haga falta, lo dice ``rule``.
-            after[field.name] = ""
-            if field.required and before.values[field.name]:
-                errors[field.name] = f"{field.label}: escríbelo otra vez, era para otra conexión."
-    if errors:
-        raise InvalidValuesError(errors)
-    if rule := capability.rule(after):
-        texts = {name: f"{capability.field(name).label}: {text}." for name, text in rule.items()}
-        for name in texts.keys() & {f.name for f in capability.fields if f.secret}:
-            if moved and before.values[name]:
-                texts[name] += " Escríbela otra vez: la guardada era para la conexión anterior."
-        raise InvalidValuesError(texts)
-
-    changed = [
-        field
-        for field in editable
-        if before.values[field.name] != after[field.name] or field.name in before.unreadable
-    ]
+    found = draft(capability, given, row.latest)
+    before, after, changed = found.before, found.after, found.changed
     first = not (row.latest.values or row.latest.secrets)
     if not changed and not first:
         return False
+    editable = _editable(capability, before)
     plain = {f.name: after[f.name] for f in editable if not f.secret}
     sealed = {
         f.name: _master().encrypt(after[f.name], context=_context(capability, f.name))
@@ -294,6 +269,54 @@ def configure(capability: Capability, given: Mapping[str, str], actor: Actor) ->
     return True
 
 
+def draft(
+    capability: Capability, given: Mapping[str, str], revision: CapabilityRevision | None
+) -> Draft:
+    """Valida ``given`` sobre lo guardado en ``revision``, sin guardar nada."""
+    before = resolve(capability, revision)
+    editable = _editable(capability, before)
+    after, errors = dict(before.values), dict[str, str]()
+    for field in editable:
+        value = given.get(field.name, "")
+        if value and "\0" not in value:
+            try:
+                after[field.name] = field.clean(value)
+            except ValueError as error:
+                errors[field.name] = f"{field.label}: {error}."
+        elif not field.secret:
+            after[field.name] = ""
+            if field.required:
+                errors[field.name] = f"{field.label}: hace falta."
+    if errors:
+        raise InvalidValuesError(errors)
+    moved = any(before.values[name] != after[name] for name in capability.bound)
+    for field in editable:
+        if field.secret and moved and not given.get(field.name):
+            # No se conserva. Si depende de otros datos que haga falta, lo dice ``rule``.
+            after[field.name] = ""
+            if field.required and before.values[field.name]:
+                errors[field.name] = f"{field.label}: escríbelo otra vez, era para otra conexión."
+    if errors:
+        raise InvalidValuesError(errors)
+    if rule := capability.rule(after):
+        texts = {name: f"{capability.field(name).label}: {text}." for name, text in rule.items()}
+        for name in texts.keys() & {f.name for f in capability.fields if f.secret}:
+            if moved and before.values[name]:
+                texts[name] += " Escríbela otra vez: la guardada era para la conexión anterior."
+        raise InvalidValuesError(texts)
+
+    changed = tuple(
+        field
+        for field in editable
+        if before.values[field.name] != after[field.name] or field.name in before.unreadable
+    )
+    return Draft(before, after, changed)
+
+
+def _editable(capability: Capability, before: Resolved) -> list[Field]:
+    return [field for field in capability.fields if field.name not in before.managed]
+
+
 def check(capability: Capability, actor: Actor, recipient: str) -> str:
     """Prueba lo último guardado. Devuelve el fallo para mostrar, o nada si funciona.
 
@@ -320,6 +343,50 @@ def check(capability: Capability, actor: Actor, recipient: str) -> str:
         extra = {"reason": reason} if reason else {}
         _record("capability.checked", capability, actor, outcome, **extra)
     return capability.failures[reason] if reason else ""
+
+
+def is_proven(capability: Capability, given: Mapping[str, str]) -> bool:
+    """Si con ``given`` no cambia nada y lo guardado ya pasó su prueba."""
+    row = _row(capability)
+    if row is None:
+        return False
+    found = draft(capability, given, row.latest)
+    return not found.changed and row.latest.tested == _fingerprint(capability, found.after)
+
+
+def rehearse(capability: Capability, given: Mapping[str, str], actor: Actor, to: str) -> str:
+    """Prueba lo que quedaría al guardar ``given``, sin guardarlo. Devuelve la huella de lo
+    probado, que ``accept`` pide después.
+
+    Como ``check``, habla con otro servidor: nunca dentro de una transacción.
+    """
+    if capability.check is None:
+        raise CapabilityError("No necesita prueba.")
+    row = _row(capability)
+    found = draft(capability, given, row.latest if row else None)
+    tried = Resolved(found.after, found.before.managed, frozenset())
+    if problems := _problems(capability, tried):
+        raise CapabilityError(" ".join(problems))
+    if not limits.attempt(CHECK_LIMIT, str(actor.id)).allowed:
+        raise TooManyChecksError
+    try:
+        capability.check(found.after, to)
+    except CheckError as error:
+        with transaction.atomic():
+            _record("capability.checked", capability, actor, Outcome.FAILURE, reason=error.reason)
+        raise CapabilityError(f"La prueba falla: {capability.failures[error.reason]}") from None
+    return _fingerprint(capability, found.after)
+
+
+@transaction.atomic
+def accept(capability: Capability, proof: str, actor: Actor) -> None:
+    """Da por probado lo último guardado, si es justo lo que se probó."""
+    row = _row(capability, lock=True)
+    values = resolve(capability, row.latest).values if row else {}
+    if row is None or _fingerprint(capability, values) != proof:
+        raise CapabilityError("La configuración ha cambiado mientras tanto. Vuelve a probarla.")
+    _note(row.latest, capability, values, "")
+    _record("capability.checked", capability, actor)
 
 
 def start_trial(capability: Capability, request: HttpRequest, actor: Actor) -> str:

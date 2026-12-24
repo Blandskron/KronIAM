@@ -20,6 +20,20 @@ Con una biblioteca de OpenID Connect bastan el issuer, el `client_id` y, si es d
 
 Si no usas una biblioteca, compruébalo tú: `state` e `iss` de la respuesta, también si trae un error; y del ID Token, la firma, `iss`, `aud`, `exp` y que `nonce` sea el que enviaste. Generar el `nonce` y no compararlo no protege de nada. `iss` llega siempre: si falta, rechaza la respuesta. El [ejemplo de frontend](../../examples/frontend/app.js) no comprueba la firma, porque recibe el ID Token directamente de KronIAM y solo lo usa para mostrar el nombre.
 
+## Enviar a crear una cuenta
+
+Un botón «Crear cuenta» usa la misma petición que «Entrar», con `prompt=create` ([especificación](https://openid.net/specs/openid-connect-prompt-create-1_0.html)). Desde la 1.1.0. La persona crea su cuenta, entra y vuelve a tu aplicación con tu `state`, tu `nonce` y tu PKCE.
+
+| Caso | Qué ocurre |
+|---|---|
+| El registro abierto está apagado | `invalid_request`, como con cualquier `prompt` que no se admite. **Mira antes** si `prompt_values_supported` contiene `create` y, si no, no muestres el botón |
+| Ya hay una sesión abierta | No se crea nada ni se cierra la sesión: la persona ve con qué cuenta va a entrar, también en una aplicación propia, y continúa, cancela o cambia de cuenta |
+| Junto a otro valor, como `create login` | `invalid_request`: va solo |
+| El correo ya tiene cuenta | La página responde lo mismo. Solo lo dice el mensaje que llega a ese correo |
+| Abre el enlace del correo en otro navegador, o pasada una hora | La cuenta se crea, pero no vuelve sola a tu aplicación: que pulse «Entrar» en ella |
+
+Volver con un código no demuestra que la cuenta sea nueva: búscala por `iss` y `sub`, como siempre. Y quien se registra entra en la organización inicial; si esa organización no usa tu aplicación, vuelve con `access_denied`.
+
 ## Cuánto duran
 
 | Qué | Duración |
@@ -58,9 +72,9 @@ Quien pregunta se identifica con el identificador y el secreto de un cliente con
 | `active` | `false`, sin nada más, si el token caducó, se revocó, es de otra audiencia, o su usuario, servicio, cliente u organización no están activos, o la persona ya no puede usar la aplicación por esa organización |
 | `iss` | La URL pública |
 | `sub` | UUID del usuario. De un [servicio o agente](servicios.md), su `client_id` |
-| `subject_type` | `person`, `service` o `agent`, desde la versión siguiente a la 1.0.1. **Míralo antes de tratar `sub` como una persona** |
+| `subject_type` | `person`, `service` o `agent`, desde la 1.1.0. **Míralo antes de tratar `sub` como una persona** |
 | `aud` | Recursos registrados para los que vale |
-| `client_id`, `scope`, `iat`, `exp` | Los del token. `iat`, cuándo se emitió, desde la versión siguiente a la 1.0.1 |
+| `client_id`, `scope`, `iat`, `exp` | Los del token. `iat`, cuándo se emitió, desde la 1.1.0 |
 | `organization` | UUID de la organización elegida al entrar ([ADR-23](../06-decisiones.md#adr-23)). El ID Token y `userinfo` la dicen también |
 | `roles` | Códigos de los roles del usuario **en la aplicación de `aud` y esa organización**. Se calculan al preguntar |
 
@@ -108,7 +122,7 @@ Con lo que devuelve la introspección, tu servidor puede decidir qué documentos
 
 `client_credentials` sirve para dos cosas:
 
-- Un [servicio o un agente](servicios.md) llama a la API de la aplicación donde está registrado, con `resource` obligatorio. Desde la versión siguiente a la 1.0.1.
+- Un [servicio o un agente](servicios.md) llama a la API de la aplicación donde está registrado, con `resource` obligatorio. Desde la 1.1.0.
 - Un cliente **API** lee el [directorio de miembros](organizaciones.md#directorio-de-miembros-para-una-aplicación) de una organización que se lo dio.
 
 No hay todavía canje de tokens ni agentes que actúen en nombre de una persona. El resto de la API de KronIAM necesita la sesión de una persona.
@@ -118,6 +132,7 @@ No hay todavía canje de tokens ni agentes que actúen en nombre de una persona.
 | Respuesta | Qué hacer |
 |---|---|
 | `access_denied` al volver | La persona no dio permiso o no puede usar tu aplicación. No lo reintentes solo |
+| `invalid_request` con `prompt=create` | El registro abierto está apagado, o va con otro valor: repite sin él |
 | `login_required`, `consent_required` | Pediste `prompt=none` y hace falta la persona: repite sin él |
 | `invalid_grant` al canjear o renovar | Envía a la persona a iniciar sesión. Ocurre al caducar, al retirar el permiso, al suspenderla o si su organización [exige más](organizaciones.md#exigir-más-para-entrar) |
 | `invalid_target` | `resource` no es el de tu aplicación, o falta y es obligatorio |
@@ -134,7 +149,7 @@ KronIAM usa versiones `MAYOR.MENOR.PARCHE`. Dentro de la misma versión mayor se
 
 - los parámetros, claims y errores de esta página y de la introspección;
 - `/api/v1/`, según su [esquema](../api/openapi-v1.json);
-- el manifiesto de `kroniam register-application` y las variables `KRONIAM_*` documentadas.
+- el manifiesto de `kroniam register-application`, el archivo de `kroniam config apply` y las variables `KRONIAM_*` documentadas.
 
 Pueden añadirse claims, campos, alcances y valores nuevos: **ignora lo que no conozcas**. No son contrato el HTML de las páginas, las tablas de la base, el texto de los mensajes ni la forma de los tokens.
 

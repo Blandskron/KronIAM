@@ -48,6 +48,10 @@ docker exec kroniam kroniam register-application /data/tareas.toml
 
 Las claves del archivo están en la [referencia](referencia.md#manifiesto-de-una-aplicación). `resource` solo hace falta si la aplicación tiene una API: es la audiencia de sus tokens.
 
+## Un botón para crear la cuenta
+
+Con el [registro abierto](correo.md#qué-puedes-activar-después) activo, añade `prompt=create` a la petición de «Entrar» y la persona llega directamente a «Crear una cuenta». Los casos están en el [contrato](contrato.md#enviar-a-crear-una-cuenta).
+
 ## Que tus usuarios no vean KronIAM
 
 Marca la aplicación como **propia**: en la consola, al registrarla o en su página; o en el manifiesto, con `first_party = true`. Lo decide solo quien gestiona las aplicaciones de toda la plataforma. Desde la 1.0.1.

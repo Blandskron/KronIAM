@@ -46,7 +46,7 @@ Cada módulo es una carpeta en la raíz del repositorio. `config/` los compone: 
 |---|---|---|
 | `core` | Configuración, peticiones salientes protegidas, reloj, cifrado, claves de firma, límites de intentos, errores, plantilla base y estáticos | — |
 | `audit` | Eventos | core |
-| `capabilities` | Centro de configuración y correo SMTP. Quien lo llama comprueba el permiso: está por debajo de `authorization` | core, audit |
+| `capabilities` | Centro de configuración, su archivo (`kroniam config apply`) y correo SMTP. Quien lo llama comprueba el permiso: está por debajo de `authorization` | core, audit |
 | `accounts` | Usuario, correo, sesiones y segundo factor | core, audit, capabilities |
 | `organizations` | Organización, membresía e invitación | core, accounts, audit |
 | `authorization` | Permisos, roles, asignaciones, decisión | core, accounts, organizations, audit |
@@ -57,7 +57,7 @@ Cada módulo es una carpeta en la raíz del repositorio. `config/` los compone: 
 | `importing` | `kroniam import-users` y la correspondencia con los identificadores de origen | core, audit, accounts, organizations, authorization, installation, social_access |
 | `invitations` | Invitar a una organización y aceptar, con cuenta o creándola. La tabla es de `organizations` | core, audit, capabilities, accounts, organizations, authorization, installation, email_access |
 | `applications` | Aplicación, cliente OAuth y qué organizaciones la usan | core, accounts, organizations, authorization, audit |
-| `oidc` | Integración con DOT: autorización, tokens, claims, descubrimiento, consentimiento | core, accounts, organizations, applications, authorization, installation, audit |
+| `oidc` | Integración con DOT: autorización, tokens, claims, descubrimiento, consentimiento | core, accounts, organizations, applications, authorization, installation, capabilities, audit |
 | `console`, `account_portal`, `api` | Presentación | servicios de los anteriores |
 
 Reglas:

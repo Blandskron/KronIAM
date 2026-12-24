@@ -2,13 +2,16 @@
 
 Versiones `MAYOR.MENOR.PARCHE`. Qué se mantiene entre ellas está en el [contrato](docs/guias/contrato.md#qué-no-cambiará-sin-aviso).
 
-## Sin publicar
+## 1.1.0 (sin publicar)
 
+La base se migra sola al arrancar y no hay vuelta atrás salvo restaurarla: haz antes una [copia](docs/guias/copia.md). Lo que ya funcionaba con la 1.0 sigue igual.
+
+- **[Alta directa](docs/guias/contrato.md#enviar-a-crear-una-cuenta):** una aplicación envía a «Crear una cuenta» con `prompt=create`, y la persona vuelve a ella al terminar. Solo con el registro abierto, y se anuncia en `prompt_values_supported`.
+- **[`kroniam config apply`](docs/guias/referencia.md#archivo-de-capacidades):** el correo, el registro abierto y las demás capacidades se configuran con un archivo sin secretos y una orden repetible. Prueba el correo antes de guardar y, si algo falla, no cambia nada. Los proveedores externos los sigue probando una persona.
 - **[Servicios y agentes](docs/guias/servicios.md):** un programa o un agente de IA llama a la API de una aplicación con su propia identidad, sus roles y su caducidad. Un agente lleva un responsable y se desactiva sin él. En la consola y en el manifiesto.
 - **Servidores MCP:** una aplicación puede exigir `resource` (`requires_resource`), y la API de KronIAM publica sus metadatos RFC 9728 y los anuncia en el 401.
 - La introspección devuelve `subject_type`: `person`, `service` o `agent`.
 - El identificador de recurso se guarda con el servidor en minúsculas y sin el puerto por defecto. Los ya registrados no cambian.
-- La base se migra sola al arrancar: haz antes una [copia](docs/guias/copia.md).
 - **Seguridad:** los registros ocultan los correos, los JWT y `client_assertion`. Un correo podía aparecer dentro de un error de PostgreSQL.
 - **Auditoría:** si vuelve un código o una renovación ya usados, queda anotado como `token.replayed`, *Denegado*. Lo emitido ya se revocaba.
 - Los registros llevan el `trace_id` de quien llama si envía `traceparent`.

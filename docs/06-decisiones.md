@@ -278,6 +278,25 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 - **`requires_resource`** es de cada aplicación y nace apagado: exigirlo a todas rompería a quien hoy entra sin él. Para servicios y agentes es obligatorio siempre.
 - **RFC 9728:** los metadatos de `/api/v1/` se anuncian en su 401. La consola y el resto de la API siguen con sesión.
 
+## ADR-28
+
+**Alta directa desde una aplicación, con `prompt=create`.** Lo pidió el propietario el 2026-12-23. Sigue [Initiating User Registration via OpenID Connect 1.0](https://openid.net/specs/openid-connect-prompt-create-1_0.html), final desde diciembre de 2022 ([views.py](../oidc/views.py), [test_direct_signup.py](../tests/test_direct_signup.py)).
+
+- **Solo con el registro abierto en uso** se anuncia en `prompt_values_supported` y se acepta. Si no, responde `invalid_request` al retorno, como ante cualquier valor desconocido.
+- **Con una sesión abierta**, que la especificación no trata: se muestra la página de permiso, con la cuenta con la que se va a entrar, también a una aplicación propia o con permiso previo. Entrar en silencio daría una cuenta que quizá no quería; cerrar la sesión permitiría a cualquier web echar a la persona. Si no era esa cuenta, sale desde ahí y la página de acceso la lleva de vuelta a la aplicación.
+- **Va solo.** La especificación recomienda no combinarlo y con `none` se contradice. Se rechaza cualquier combinación en vez de inventar un orden.
+- **La petición espera sin `create`** en la dirección y en la cookie que ya recordaba la entrada (ADR-25). Al volver se comprueba entera, retorno incluido, y no depende de que el registro siga activo.
+- **No inicia sesión al terminar:** la persona escribe la contraseña que acaba de fijar, como hasta ahora. Toda entrada sigue pasando por `accounts.services.enter`.
+
+## ADR-29
+
+**Las capacidades se configuran también con un archivo: `kroniam config apply`.** Lo pidió el propietario el 2026-12-23 ([manifest.py](../capabilities/manifest.py), [test_config_apply.py](../tests/test_config_apply.py)).
+
+- **Los servicios son los de la consola,** con sus validaciones, límites y auditoría, y `actor=cli`. El archivo no lleva secretos: nombra los archivos montados.
+- **Se prueba antes de guardar.** La prueba habla con otro servidor y no cabe en una transacción; después, todo se escribe en una sola, y solo se activa si lo guardado es exactamente lo probado. Un fallo deja un evento de auditoría y nada más.
+- **Lo que no está en el archivo se conserva y se avisa,** como en `register-application`. No hay `--prune`: para apagar algo se escribe `enabled = false`.
+- **Los proveedores externos quedan pendientes** de una persona: su prueba es entrar en ellos. **Descartado:** activarlos sin prueba, que rompería la regla de la consola, y sondear su extremo de tokens con un código falso, que no demuestra que la vuelta funcione.
+
 ## Pendientes del propietario
 
 | ID | Decisión | Recomendación | Bloquea |

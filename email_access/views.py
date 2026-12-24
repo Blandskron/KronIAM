@@ -82,12 +82,15 @@ def recover(request: HttpRequest) -> HttpResponse:
 @requires(SIGNUP)
 @form_view
 def signup(request: HttpRequest) -> HttpResponse:
+    # Llega aquí quien pulsó «Crear cuenta» en una aplicación: si ya tiene una, vuelve con ella.
+    target = local_path(request.POST.get("next") or request.GET.get("next"), "")
     return _ask(
         request,
         title="Crear una cuenta",
         lead="Te enviaremos un enlace para terminar. Así sabemos que el correo es tuyo.",
         act=lambda email: services.request_signup(request, email),
         done=lambda: _sent(request, "Te hemos enviado un mensaje con el siguiente paso."),
+        target=target,
     )
 
 

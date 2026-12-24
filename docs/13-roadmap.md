@@ -7,9 +7,9 @@ Solo lo pendiente. Lo hecho está en [ESTADO](ESTADO.md#hecho); lo publicado, en
 | Etapa | Al terminar se puede… | Versión | Puntos |
 |---|---|---|---|
 | T1-18 | Confiar en que las guías bastan para integrar una aplicación real | 1.0.x | 1 |
-| E6 | Dar identidad a servicios y agentes, y proteger un servidor MCP | 1.1 | 51 |
-| E7 | Delegar en un agente con aprobación humana | 1.2 | 34 |
-| E8 | Operar con réplicas, SSO empresarial y SCIM. Se elige por demanda | 1.3+ | 79 |
+| E6 | Dar identidad a servicios y agentes, y proteger un servidor MCP | 1.2 | 51 |
+| E7 | Delegar en un agente con aprobación humana | 1.3 | 34 |
+| E8 | Operar con réplicas, SSO empresarial y SCIM. Se elige por demanda | 1.4+ | 79 |
 | Con personas | Saber cuánto tarda y cómo se oye | — | 2 |
 
 E7 depende de E6. E6 y E8 no dependen de nada pendiente. Se trabaja por paquetes: cada tarea conserva sus criterios, y las suites completas se ejecutan una vez, al final.

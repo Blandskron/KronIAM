@@ -10,6 +10,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from django.conf import settings
+from django.contrib.auth.views import redirect_to_login
 from django.db import transaction
 from django.http import (
     Http404,
@@ -40,6 +41,8 @@ from accounts.views import form_view
 from applications.models import Client
 from applications.services import access_organizations
 from authorization import policies
+from capabilities.catalog import SIGNUP
+from capabilities.services import in_use
 from core import entry, signing
 from core.access import ask_to_log_in, internal, public, via_internal
 from core.http import leave
@@ -62,6 +65,8 @@ from organizations.models import Organization
 # Lo que cabe en la base: PostgreSQL no recorta, falla.
 NONCE_LENGTH = 255
 PROMPTS = {"none", "login", "consent", "select_account"}
+# Abre «Crear una cuenta» (Initiating User Registration via OpenID Connect 1.0).
+CREATE = "create"
 
 
 def issuer_required(view: Callable[..., HttpResponse]) -> Callable[..., HttpResponse]:
@@ -129,7 +134,7 @@ def metadata(request: HttpRequest) -> HttpResponse:
                 *("amr", "acr"),
                 *(name for name in Validator.oidc_claim_scope if name != "sub"),
             ],
-            "prompt_values_supported": sorted(PROMPTS),
+            "prompt_values_supported": sorted(_prompts()),
             "acr_values_supported": [ONE_FACTOR, TWO_FACTORS],
             # Los que valen «sí» si no se dice nada, o que alguien podría suponer.
             "request_parameter_supported": False,
@@ -227,7 +232,7 @@ def _authorize(request: HttpRequest) -> HttpResponse:
     if not request.user.is_authenticated:
         if silent:
             return _refuse(request, LoginRequired(**refuse))
-        return _to_log_in(request)
+        return _to_sign_up(request) if CREATE in prompt else _to_log_in(request)
     if lacks_second_factor(request):
         if silent:
             return _refuse(request, LoginRequired(**refuse))
@@ -252,7 +257,8 @@ def _authorize(request: HttpRequest) -> HttpResponse:
     remembered = services.last_organization(user, client, choices)
     if len(choices) == 1:
         remembered = choices[0]
-    if remembered and not prompt & {"consent", "select_account"}:
+    # Quien quería otra cuenta y ya tenía una sesión ve con cuál va a entrar (ADR-28).
+    if remembered and not prompt & {"consent", "select_account", CREATE}:
         if services.has_consent(user, client, scopes):
             return _accept(request, user, client, scopes, credentials, remembered)
         if services.skips_consent(client, credentials["redirect_uri"]):
@@ -270,12 +276,22 @@ def _authorize(request: HttpRequest) -> HttpResponse:
         "remembered": remembered or choices[0],
         "allow": "Continuar" if client.application.first_party else "Permitir",
     }
-    return render(request, "oidc/consent.html", context)
+    response = render(request, "oidc/consent.html", context)
+    if CREATE in prompt:
+        # Si no es la cuenta que quería, sale desde aquí y no pierde el camino.
+        entry.remember(response, _without_login(request))
+    return response
 
 
 def _to_log_in(request: HttpRequest) -> HttpResponse:
     path = _without_login(request)
     return entry.remember(ask_to_log_in(request, path), path)
+
+
+def _to_sign_up(request: HttpRequest) -> HttpResponse:
+    """A crear la cuenta. La petición espera sin ``create``: al volver sigue como cualquiera."""
+    path = _without_login(request)
+    return entry.remember(redirect_to_login(path, reverse("signup")), path)
 
 
 def _log_in_again(request: HttpRequest) -> HttpResponse | None:
@@ -313,6 +329,11 @@ def _chosen(request: HttpRequest, choices: list[Organization]) -> Organization |
 authorize.leaves_site = True  # type: ignore[attr-defined]
 
 
+def _prompts() -> set[str]:
+    """Los que se admiten ahora: ``create``, solo con el registro abierto en uso."""
+    return PROMPTS | {CREATE} if in_use(SIGNUP) else PROMPTS
+
+
 def _options(request: HttpRequest, credentials: dict[str, Any]) -> tuple[set[str], int | None]:
     """Lo que oauthlib no mira. Lo que no se admite se rechaza: ignorarlo engañaría."""
     asked = credentials["request"]
@@ -335,8 +356,10 @@ def _options(request: HttpRequest, credentials: dict[str, Any]) -> tuple[set[str
     if not wanted and must_ask_resource(asked.client):
         raise target_error("resource is required.", request=asked)
     prompt = set(request.GET.get("prompt", "").split())
-    if not prompt <= PROMPTS:
+    if not prompt <= (_prompts() if CREATE in prompt else PROMPTS):
         raise errors.InvalidRequestError("Unknown prompt value.", request=asked)
+    if CREATE in prompt and len(prompt) > 1:
+        raise errors.InvalidRequestError("prompt=create goes alone.", request=asked)
     max_age = request.GET.get("max_age")
     if max_age is None:
         return prompt, None
@@ -346,12 +369,12 @@ def _options(request: HttpRequest, credentials: dict[str, Any]) -> tuple[set[str
 
 
 def _without_login(request: HttpRequest) -> str:
-    """La misma petición, para después de entrar: ya no hay que volver a pedirlo.
+    """La misma petición, para después de entrar o de crear la cuenta: ya no hay que pedirlo.
 
     La aplicación lo comprueba con ``auth_time``, que siempre va en el ID Token.
     """
     query = QueryDict(request.META.get("QUERY_STRING", ""), mutable=True)
-    prompt = [value for value in query.get("prompt", "").split() if value != "login"]
+    prompt = [value for value in query.get("prompt", "").split() if value not in {"login", CREATE}]
     query.pop("max_age", None)
     query.pop("prompt", None)
     if prompt:
