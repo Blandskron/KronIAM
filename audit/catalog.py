@@ -5,6 +5,7 @@ ACTIONS = {
     "application_role.group_revoked": "Rol de aplicación retirado a un grupo",
     "external.linked": "Cuenta externa vinculada",
     "external.unlinked": "Cuenta externa desvinculada",
+    "email.changed": "Correo cambiado",
     "email.verified": "Correo verificado",
     "group.created": "Grupo creado",
     "group.deleted": "Grupo eliminado",

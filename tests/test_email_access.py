@@ -20,8 +20,10 @@ from processes import run_together
 from pytest_django import Settings
 from smtp_box import Mailbox, mailbox, read
 
+from account_portal.personal_data import export
 from accounts.models import (
     EXPIRING,
+    EmailChangeLink,
     LoginCode,
     PasswordLink,
     RecoveryLink,
@@ -116,6 +118,8 @@ def test_deactivated_does_not_exist(client: Client, person: User, path: str) -> 
     assert "/login/code/" not in page
     client.force_login(person)
     assert client.post("/account/email/").status_code == 404
+    assert client.get("/account/email/change/").status_code == 404
+    assert "Cambiar correo" not in text(client.get("/account/"))
     assert "Verificar correo" not in text(client.get("/account/"))
 
 
@@ -316,6 +320,109 @@ def test_a_person_verifies_their_own_email(box: Mailbox, person: User) -> None:
     # Ya verificado, no envía más.
     client.post("/account/email/")
     assert len(box.messages) == 1
+
+
+# Cambiar el correo
+
+
+CHANGE = "/account/email/change/"
+
+
+def ask_change(box: Mailbox, email: str = "nueva@x.org") -> tuple[Client, str]:
+    client = visitor()
+    assert log_in(client, "eva@x.org", PASSWORD)
+    assert "Hemos escrito al correo nuevo" in text(client.post(CHANGE, {"email": email}))
+    return client, link(box, CHANGE)
+
+
+def test_a_person_changes_their_email(box: Mailbox, person: User) -> None:
+    before = person.pk
+    # Alguien que lee el correo anterior entró con un código y pidió además recuperarla.
+    intruder, sent = ask_code(box)
+    verified("eva@x.org")
+    intruder.post("/login/code/enter/", {"code": sent})
+    assert intruder.get("/account/").status_code == 200
+    client, url = ask_change(box)
+    visitor().post("/recover/", {"email": "eva@x.org"})
+    recovery = link(box, "/recover/")
+
+    # Nada cambia hasta confirmarlo, ni basta con abrirlo o con tener el enlace.
+    page = text(client.get(url))
+    assert "eva@x.org" in page
+    assert "nueva@x.org" in page
+    other = visitor()
+    log_in(other, "ana@x.org", PASSWORD)
+    assert other.post(url).status_code == 404
+    assert visitor().post(url)["Location"].startswith("/login/")
+    person.refresh_from_db()
+    assert person.email == "eva@x.org"
+    assert export(person)["account"]["requested_email"] == "nueva@x.org"
+
+    assert client.post(url).status_code == 302
+    person.refresh_from_db()
+    assert (person.pk, person.email) == (before, "nueva@x.org")
+    assert person.email_verified_at is not None
+    assert "nueva@x.org" in text(client.get("/account/"))
+    assert client.post(url).status_code == 404
+    # Lo que se consiguió con el anterior ya no sirve, y su dueño lo sabe sin leer el nuevo.
+    assert intruder.get("/account/").status_code == 302
+    assert visitor().get(recovery).status_code == 404
+    recipients, message = box.messages[-1]
+    assert "eva@x.org" in str(recipients)
+    assert "nueva@x.org" not in read(message)[1]
+    assert not log_in(visitor(), "eva@x.org", PASSWORD)
+    assert log_in(visitor(), "nueva@x.org", PASSWORD)
+    event = AuditEvent.objects.get(action="email.changed")
+    assert event.subject_id == before
+    assert "@" not in str(event.metadata)
+
+
+def test_changing_to_a_taken_email_is_told_only_by_email(box: Mailbox, person: User) -> None:
+    client = visitor()
+    log_in(client, "eva@x.org", PASSWORD)
+    free = neutral(client.post(CHANGE, {"email": "nadie@x.org"}))
+    taken = neutral(client.post(CHANGE, {"email": "ana@x.org"}))
+    assert free == taken
+    assert "ya tiene la suya" in read(box.messages[-1][1])[1]
+    assert EmailChangeLink.objects.get().email == "nadie@x.org"
+    assert "Ya es el de tu cuenta" in text(client.post(CHANGE, {"email": "EVA@x.org"}))
+
+
+def test_an_email_taken_meanwhile_is_not_stolen(box: Mailbox, person: User) -> None:
+    client, url = ask_change(box)
+    User.objects.create_user("nueva@x.org", PASSWORD, status=User.Status.ACTIVE)
+    assert client.post(url).status_code == 404
+    person.refresh_from_db()
+    assert person.email == "eva@x.org"
+    assert not AuditEvent.objects.filter(action="email.changed").exists()
+
+
+def test_changing_needs_a_recent_password_and_the_link_ends(box: Mailbox, person: User) -> None:
+    client, url = ask_change(box)
+    session = client.session
+    session[AUTHENTICATED_AT] = int(timezone.now().timestamp()) - 3600
+    session.save()
+    sent = len(box.messages)
+    assert "Contraseña" in text(client.post(CHANGE, {"email": "otra@x.org"}))
+    assert len(box.messages) == sent
+    EmailChangeLink.objects.update(expires_at=timezone.now())
+    assert client.post(url).status_code == 404
+
+    # Quien recupera la cuenta anula el cambio que otro dejara pedido.
+    client, url = ask_change(box)
+    visitor().post("/recover/", {"email": "eva@x.org"})
+    visitor().post(link(box, "/recover/"), FORM)
+    assert not EmailChangeLink.objects.exists()
+
+
+def test_changes_requested_are_limited(box: Mailbox, person: User) -> None:
+    client = visitor()
+    log_in(client, "eva@x.org", PASSWORD)
+    for _ in range(5):
+        assert client.post(CHANGE, {"email": "nueva@x.org"}).status_code == 200
+    response = client.post(CHANGE, {"email": "nueva@x.org"})
+    assert response.status_code == 429
+    assert response["Retry-After"]
 
 
 # Registro
@@ -576,12 +683,13 @@ def test_maintenance_forgets_what_expired(box: Mailbox, person: User) -> None:
     visitor().post("/signup/", {"email": "luis@x.org"})
     services._send_verification(person)
     maintenance.run()
-    kept = (RecoveryLink, SignupLink, LoginCode, VerificationLink)
+    services._send_change(person, "nueva@x.org")
+    kept = (RecoveryLink, SignupLink, LoginCode, VerificationLink, EmailChangeLink)
     assert all(model._base_manager.exists() for model in kept)
     for model in EXPIRING:
         model._base_manager.update(expires_at=timezone.now())
 
-    assert maintenance.run().links == 4
+    assert maintenance.run().links == 5
     assert not any(model._base_manager.exists() for model in EXPIRING)
 
 

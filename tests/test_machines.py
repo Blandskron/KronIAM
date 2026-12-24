@@ -215,6 +215,22 @@ def test_a_secret_is_renewed_without_a_cut(
         renew_secret(owner, client, SECRET_OVERLAP + timedelta(seconds=1))
 
 
+def test_a_web_application_keeps_working_with_either_secret(owner: User, notes: App) -> None:
+    after = App(notes.client, renew_secret(owner, notes.client, SECRET_OVERLAP), notes.user)
+    for app in (notes, after):
+        tokens = app.tokens(resource=RESOURCE)
+        assert app.introspect(tokens["access_token"]).json()["active"]
+        assert app.refresh(tokens["refresh_token"]).status_code == 200
+    # Una sesión empezada con el anterior sigue con el nuevo, después del plazo.
+    tokens = notes.tokens(resource=RESOURCE)
+    Client.objects.filter(pk=notes.client.pk).update(previous_secret_until=timezone.now())
+    assert notes.introspect(tokens["access_token"]).status_code == 401
+    assert notes.refresh(tokens["refresh_token"]).status_code == 401
+    assert notes.token(notes.code()).status_code == 401
+    assert after.introspect(tokens["access_token"]).json()["active"]
+    assert after.refresh(tokens["refresh_token"]).status_code == 200
+
+
 def test_the_previous_secret_does_not_open_a_disabled_client(
     owner: User, service: tuple[Client, str]
 ) -> None:

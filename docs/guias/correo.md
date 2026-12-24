@@ -13,7 +13,7 @@ Para cambiar algo, repite los pasos: hasta que actives lo nuevo se sigue usando 
 
 ## Qué puedes activar después
 
-Con el correo activo, cada persona puede verificar el suyo en **Tu cuenta**. Lo demás está en **Capacidades**: **Añadir** y **Activar**, sin nada que configurar.
+Con el correo activo, cada persona puede verificar el suyo y [cambiarlo](personas.md#cambiar-el-correo) en **Tu cuenta**. Lo demás está en **Capacidades**: **Añadir** y **Activar**, sin nada que configurar.
 
 | Capacidad | Qué permite | Antes de activarla |
 |---|---|---|

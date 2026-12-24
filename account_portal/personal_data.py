@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST, require_safe
 
 from accounts import second_factor, services
 from accounts.confirmation import recent_login_to_open
-from accounts.models import User
+from accounts.models import EmailChangeLink, User
 from accounts.sessions import open_sessions
 from accounts.views import form_view
 from applications.models import ApplicationRoleAssignment, Client
@@ -46,6 +46,9 @@ def export(user: User) -> dict[str, Any]:
             "id": user.pk,
             "email": user.email,
             "email_verified_at": user.email_verified_at,
+            "requested_email": EmailChangeLink.objects.filter(user=user)
+            .values_list("email", flat=True)
+            .first(),
             "name": user.display_name,
             "status": user.status,
             "created_at": user.created_at,

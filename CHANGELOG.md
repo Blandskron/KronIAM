@@ -10,6 +10,8 @@ La base se migra sola al arrancar y no hay vuelta atrás salvo restaurarla: haz 
 - **[`kroniam config apply`](docs/guias/referencia.md#archivo-de-capacidades):** el correo, el registro abierto y las demás capacidades se configuran con un archivo sin secretos y una orden repetible. Prueba el correo antes de guardar y, si algo falla, no cambia nada. Los proveedores externos los sigue probando una persona.
 - **[Servicios y agentes](docs/guias/servicios.md):** un programa o un agente de IA llama a la API de una aplicación con su propia identidad, sus roles y su caducidad. Un agente lleva un responsable y se desactiva sin él. En la consola y en el manifiesto.
 - **Servidores MCP:** una aplicación puede exigir `resource` (`requires_resource`), y la API de KronIAM publica sus metadatos RFC 9728 y los anuncia en el 401.
+- **[Cambiar el correo](docs/guias/personas.md#cambiar-el-correo) de la propia cuenta:** se demuestra el nuevo, se avisa al anterior y las aplicaciones siguen viendo a la misma persona.
+- **[Cambiar el secreto de una aplicación sin pararla](docs/guias/integrar.md#cambiar-el-secreto-sin-parar):** el anterior puede valer hasta 24 horas más. En la consola y con `--keep-previous`. Sin pedirlo, deja de valer en el acto, como antes.
 - La introspección devuelve `subject_type`: `person`, `service` o `agent`.
 - El identificador de recurso se guarda con el servidor en minúsculas y sin el puerto por defecto. Los ya registrados no cambian.
 - **Seguridad:** los registros ocultan los correos, los JWT y `client_assertion`. Un correo podía aparecer dentro de un error de PostgreSQL.

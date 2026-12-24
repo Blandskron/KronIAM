@@ -5,6 +5,7 @@
 {% ui "card" title="Datos" id="data-title" %}
   <p>Correo: {{ user.email }} · {% if verified %}Verificado{% else %}Sin verificar{% endif %}</p>
   {% if can_verify and not verified %}{% url 'email-verification' as verify %}{% ui "post" action=verify %}{% ui "button" label="Verificar correo" variant="secondary" %}{% endui %}{% endif %}
+  {% if can_verify %}<p><a href="{% url 'email-change' %}">Cambiar correo</a></p>{% endif %}
   {% ui "post" layout="stack" %}
     {{ form }}
     <div>{% ui "button" label="Guardar nombre" variant="secondary" %}</div>

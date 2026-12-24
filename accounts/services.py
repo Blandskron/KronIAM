@@ -21,7 +21,7 @@ from accounts.attempts import AccessError as AccessError
 from accounts.attempts import TooManyLoginsError as TooManyLoginsError
 from accounts.attempts import logged_in as logged_in
 from accounts.attempts import spend_attempt as spend_attempt
-from accounts.models import LoginCode, PasswordLink, RecoveryLink, User
+from accounts.models import EmailChangeLink, LoginCode, PasswordLink, RecoveryLink, User
 from accounts.sessions import (
     AUTHENTICATED_AT,
     PASSKEY,
@@ -356,8 +356,8 @@ def set_password_with_link(token: str, password: str, proven: str = "") -> User:
 
 
 def forget_links(user: User) -> None:
-    """Con otra contraseña, lo que se entregó antes para entrar deja de valer."""
-    for model in (PasswordLink, RecoveryLink, LoginCode):
+    """Con otra contraseña, o con otro correo, lo que se entregó antes deja de valer."""
+    for model in (PasswordLink, RecoveryLink, EmailChangeLink, LoginCode):
         model.objects.filter(user=user).delete()
 
 

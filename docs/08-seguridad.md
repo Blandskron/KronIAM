@@ -67,6 +67,8 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 
 **Renovación.** Se emite con cada código, cambia en cada uso y caduca 30 días después que su último token. Presentar una ya usada revoca toda su familia y lo anota una vez en la auditoría, como `token.replayed`; de dos renovaciones a la vez vale una. La aplicación la revoca en `/oauth/revoke` (RFC 7009), y retirar el permiso en la cuenta también.
 
+**Dos secretos durante un cambio.** El anterior de un cliente vale el plazo elegido, 24 horas como mucho, y da lo mismo que el nuevo: si se ha filtrado, se renueva sin plazo o se anula, y eso borra también los tokens de un servicio ([services.py](../applications/services.py), [test_machines.py](../tests/test_machines.py)).
+
 **Salida desde la aplicación.** `/oauth/logout` pregunta antes de cerrar la sesión: un enlace no basta para sacar a nadie. Solo se omite con una aplicación [propia](06-decisiones.md#adr-25) que envía el ID Token de esa misma persona. Solo vuelve a un retorno de salida registrado en el cliente, que se identifica con `client_id` o con un ID Token propio, aunque haya caducado o lo firmara una clave que se sigue publicando.
 
 **Consentimiento.** Se pide la primera vez y cuando la aplicación quiere más, salvo a las [propias](06-decisiones.md#adr-25), que lo dejan anotado. Nombra la aplicación, su organización, los datos y el destino. Se retira en la cuenta, lo que anula códigos y tokens de esa aplicación, pero no la sesión que ella mantenga.
@@ -96,6 +98,8 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 **Recuperación y verificación.** Enlace aleatorio de un uso, guardado como hash: 15 minutos desde el servidor, 48 horas el que un propietario entrega en mano y 30 minutos por correo. Recuperar no inicia sesión, así que no salta el segundo factor, y cierra las sesiones y revoca los tokens. Verificar exige la sesión de esa cuenta y pulsar un botón: algunos programas de correo abren solos los enlaces.
 
 **Pedir algo por correo.** La respuesta es idéntica haya o no cuenta. Buscarla, crear el enlace y enviarlo ocurre después de responder ([background.py](../core/background.py)), así que el tiempo tampoco lo dice. Límites: 5 mensajes por hora a una dirección, sumando todos los motivos; 30 peticiones cada 15 minutos por cliente; 200 altas por hora en la instancia ([services.py](../email_access/services.py)). Quien conozca un correo puede agotar los suyos durante una hora: quedan la contraseña, el enlace de un propietario y `kroniam recover owner`. Los envíos pendientes se pierden si el proceso muere.
+
+**Cambiar el correo.** Pide la contraseña si no es reciente, y el enlace, que va al correo nuevo, solo sirve en la sesión de esa cuenta: ni leer ese correo ni tener la sesión basta. Al confirmarlo se anulan los enlaces y códigos pendientes y se cierran las demás sesiones, porque quien leyera el anterior pudo entrar con un código; los tokens de las aplicaciones siguen. El aviso al anterior no dice cuál es el nuevo ([services.py](../email_access/services.py), [test_email_access.py](../tests/test_email_access.py)).
 
 **Código por correo.** 8 cifras, 10 minutos, 5 intentos y solo en el navegador que lo pidió. Sustituye a la contraseña y no es un segundo factor. Una sesión abierta así escribe la contraseña antes de cada operación sensible.
 
