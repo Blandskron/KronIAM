@@ -101,6 +101,7 @@ En [Docker Hub](https://hub.docker.com/r/blandskron/kroniam/tags). Desde la `1.0
 | Etiqueta | Arquitecturas | Commit |
 |---|---|---|
 | `latest` | `amd64` y `arm64`, con SBOM | El último de `main` publicado |
+| `1.1.0` | `amd64` y `arm64`, con SBOM y procedencia | `9bda1ab` |
 | `1.0.1` | `amd64` y `arm64`, con SBOM y procedencia | `ad27446` |
 | `1.0.0` | `amd64` y `arm64`, con SBOM. Tiene un fallo de seguridad corregido en la 1.0.1 | `7d62434` |
 

@@ -2,7 +2,7 @@
 
 > Esto es para **cambiar** KronIAM. Si te han pedido **añadirlo a otro proyecto**, sigue [docs/guias/agente.md](docs/guias/agente.md).
 
-KronIAM está en fase de **estabilidad**: se corrige y se mantiene, no se amplía sin una necesidad demostrada ([ADR-30](docs/06-decisiones.md#adr-30)). La versión estable es la 1.0.1. Empieza por [docs/ESTADO.md](docs/ESTADO.md); el índice es [docs/README.md](docs/README.md).
+KronIAM está en fase de **estabilidad**: se corrige y se mantiene, no se amplía sin una necesidad demostrada ([ADR-30](docs/06-decisiones.md#adr-30)). La versión estable es la 1.1.0. Empieza por [docs/ESTADO.md](docs/ESTADO.md); el índice es [docs/README.md](docs/README.md).
 
 ## Qué es producto y qué no
 

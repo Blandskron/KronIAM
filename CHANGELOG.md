@@ -2,7 +2,7 @@
 
 Versiones `MAYOR.MENOR.PARCHE`. Qué se mantiene entre ellas está en el [contrato](docs/guias/contrato.md#qué-no-cambiará-sin-aviso).
 
-## 1.1.0 (sin publicar)
+## 1.1.0 (2026-12-24)
 
 La base se migra sola al arrancar y no hay vuelta atrás salvo restaurarla: haz antes una [copia](docs/guias/copia.md). Lo que ya funcionaba con la 1.0 sigue igual.
 

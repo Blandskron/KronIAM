@@ -16,7 +16,7 @@ KronIAM es una plataforma open source de identidad y gestión de acceso, desarro
   <img src="docs/images/organizacion.webp" alt="Consola de KronIAM con una organización: miembros, invitaciones, roles y grupos">
 </picture>
 
-> **Versión estable: 1.0.1.** Ninguna persona ajena al proyecto ha revisado su seguridad, ni se ha probado con un lector de pantalla. Lee los [límites](SECURITY.md) antes de usarla con personas reales.
+> **Versión estable: 1.1.0.** Ninguna persona ajena al proyecto ha revisado su seguridad, ni se ha probado con un lector de pantalla. Lee los [límites](SECURITY.md) antes de usarla con personas reales.
 
 ## Añádelo a tu proyecto con un agente de código
 
