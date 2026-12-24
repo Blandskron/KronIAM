@@ -208,7 +208,7 @@ def test_a_session_or_a_person_token_is_not_enough(
     url = f"/api/v1/organizations/{acme.pk}/members/"
     assert owner_client.get(url).status_code == 401
     assert Http().get(url).status_code == 401
-    assert Http().get(url).headers["WWW-Authenticate"] == 'Bearer realm="kroniam"'
+    assert Http().get(url).headers["WWW-Authenticate"].startswith('Bearer realm="kroniam"')
     assert members("inventado", acme).status_code == 401
 
     # El token de una persona, ni siquiera de la misma aplicación.

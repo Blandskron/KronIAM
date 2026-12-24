@@ -13,7 +13,9 @@ from applications.models import Client
 from authorization.catalog import Permission
 from authorization.services import is_allowed
 from core.access import APPLICATION, PUBLIC, SESSION
+from installation.services import public_url
 from oidc.services import service_caller
+from oidc.validator import api_metadata_url
 
 if TYPE_CHECKING:
     # DRF importa este módulo mientras carga sus vistas.
@@ -39,7 +41,9 @@ class ApplicationAuthentication(authentication.BaseAuthentication):
         return None, client
 
     def authenticate_header(self, request: Request) -> str:
-        return 'Bearer realm="kroniam"'
+        """Con la dirección de los metadatos, un cliente sabe a quién pedir el token."""
+        found = f', resource_metadata="{api_metadata_url()}"' if public_url() else ""
+        return f'Bearer realm="kroniam"{found}'
 
 
 class HasDeclaredAccess(BasePermission):

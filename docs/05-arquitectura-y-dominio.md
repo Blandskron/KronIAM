@@ -120,7 +120,7 @@ erDiagram
 | **UserSession** | Sesión de servidor, hora de la contraseña, dirección y navegador. La última actividad y cómo se entró salen de la sesión de Django |
 | **Authenticator** (allauth), **TotpUse** | Secreto TOTP y semilla de los códigos de recuperación, cifrados. La segunda tabla guarda el último código usado, para que no valga dos veces |
 | **Application**, **ApplicationAccess** | Producto registrado; pertenece a una organización. Declara un código único en la instancia y su identificador de recurso (audiencia). La segunda tabla dice qué organizaciones la usan, incluida la dueña; un rol de aplicación se asigna a un usuario en una de ellas |
-| **Client** | Modelo intercambiable de DOT ligado a la aplicación, que puede tener varios: hoy, web con secreto o frontend sin él. Retornos exactos |
+| **Client**, **ClientRole** | Modelo intercambiable de DOT ligado a la aplicación, que puede tener varios: web, frontend sin secreto, API, cuenta de servicio o agente. Retornos exactos en los que inician sesión. Un servicio o un agente puede caducar y tener roles de la aplicación; un agente lleva responsable ([ADR-27](06-decisiones.md#adr-27)) |
 | **SigningKey** | `kid`, clave privada cifrada con la maestra y desde cuándo firma. Siguiente, activa o retirándose se deduce de las fechas |
 | **Consent** | Único por (usuario, cliente): alcances y fecha. Retirarlo borra la fila y lo emitido; la auditoría lo conserva |
 | **SocialAccount** (allauth) | Única por (proveedor, `sub` externo), y una por persona y proveedor. Solo guarda además el correo, informativo, nunca clave. Sin tokens del proveedor |

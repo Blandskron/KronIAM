@@ -172,7 +172,7 @@ def test_a_secret_can_be_supplied_and_renewed(manifest: Path) -> None:
             ('secret_file = "web.secret"', 'secret = "abc"'),
             "Clave desconocida en un cliente: secret",
         ),
-        (('kind = "api"', 'kind = "movil"'), "web, frontend o api"),
+        (('kind = "api"', 'kind = "movil"'), "web, frontend, api, service o agent"),
         (('secret_file = "api.secret"', ""), "necesita secret_file"),
         (('code = "notas"', 'code = "Notas"'), "minúsculas"),
         (('code = "lector"', 'code = "editor"'), "repetido"),

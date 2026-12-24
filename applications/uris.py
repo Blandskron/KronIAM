@@ -41,3 +41,26 @@ def _problem(uri: str) -> str | None:
 
 def _is_local(parts: SplitResult) -> bool:
     return parts.hostname in {host.strip("[]") for host in LOCAL_HOSTS}
+
+
+def origin_of(uri: str) -> str:
+    """El origen como lo envía un navegador: esquema y servidor en minúsculas, sin puerto por
+    defecto."""
+    parts = urlsplit(uri)
+    scheme, host = parts.scheme.lower(), (parts.hostname or "").lower()
+    if ":" in host:
+        host = f"[{host}]"
+    default = {"http": 80, "https": 443}.get(scheme)
+    port = f":{parts.port}" if parts.port and parts.port != default else ""
+    return f"{scheme}://{host}{port}"
+
+
+def canonical(uri: str) -> str:
+    """El recurso con el servidor en minúsculas y sin el puerto por defecto (RFC 3986, 6.2).
+
+    La ruta no se toca: con barra final y sin ella son dos recursos. Lo que no sea una
+    dirección se devuelve igual, así que no coincide con ninguno registrado.
+    """
+    if _problem(uri):
+        return uri
+    return origin_of(uri) + uri.split("://", 1)[1][len(urlsplit(uri).netloc) :]

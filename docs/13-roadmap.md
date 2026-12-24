@@ -7,7 +7,7 @@ Solo lo pendiente. Lo hecho está en [ESTADO](ESTADO.md#hecho); lo publicado, en
 | Etapa | Al terminar se puede… | Versión | Puntos |
 |---|---|---|---|
 | T1-18 | Confiar en que las guías bastan para integrar una aplicación real | 1.0.x | 1 |
-| E6 | Dar identidad a servicios y agentes, y proteger un servidor MCP | 1.2 | 66 |
+| E6 | Dar identidad a servicios y agentes, y proteger un servidor MCP | 1.2 | 51 |
 | E7 | Delegar en un agente con aprobación humana | 1.3 | 34 |
 | E8 | Operar con réplicas, SSO empresarial y SCIM. Se elige por demanda | 1.4+ | 79 |
 | Con personas | Saber cuánto tarda y cómo se oye | — | 2 |
@@ -22,7 +22,7 @@ De la auditoría del 2026-12-23 para ecosistemas de agentes, que leyó también 
 
 | Prioridad | Tareas | Por qué |
 |---|---|---|
-| **P0 Seguridad** | T6-01, T6-05, T6-04, **+**[T6-09](#t6-09--canje-de-tokens-entre-servicios), **+**[T6-10](#t6-10--auditar-los-accesos-denegados) | Sin ellas, un servicio que llama a otro reenvía el token de la persona o usa una clave fija |
+| **P0 Seguridad** | **+**[T6-09](#t6-09--canje-de-tokens-entre-servicios), **+**[T6-10](#t6-10--auditar-los-accesos-denegados) | Sin la primera, un servicio que actúa por una persona ante otro reenvía su token. Las cuentas de servicio, los agentes y la audiencia obligatoria ya están ([ADR-27](06-decisiones.md#adr-27)) |
 | **P1 Contratos e interoperabilidad** | **+**[T6-11](#t6-11--contrato-de-permisos-para-el-ecosistema), T6-06, T6-02, **+**[T6-12](#t6-12--tokens-ligados-a-quien-los-usa), T6-08 | Que cada proyecto no invente su propia lectura de los permisos |
 | **P2 Operación y escala** | [T8-08](#t8-08--trazas-y-métricas), **+**[T8-13](#t8-13--rotar-un-secreto-sin-corte), T8-01, T8-02 | Seguir una petición entre servicios y cambiar credenciales sin parar |
 
@@ -40,26 +40,23 @@ El resto de E6, E7 y E8 no cambia de orden.
 - **Objetivo observable:** un cliente MCP que no usa Agnara obtiene un token de KronIAM para un servidor MCP de ejemplo, y otro servidor lo rechaza.
 - **Depende de:** E3.
 - **Riesgos:** especificación MCP y CIMD en cambio (versión fijada, etiqueta experimental); dependencia de Agnara (solo T6-07).
-- **Documentación:** proteger un servidor MCP; cuentas de servicio.
+- **Documentación:** proteger un servidor MCP. La de [servicios y agentes](guias/servicios.md) está hecha.
 
 | ID | Tarea y resultado | Depende | Criterios de aceptación | Est. |
 |---|---|---|---|---|
-| T6-01 | Cuentas de servicio | — | `client_credentials`, alcance y audiencia limitados; caducidad; rotar el secreto y revocar son inmediatos; un token para un recurso se rechaza en otro; ejemplo documentado | 5 |
-| T6-02 | Autenticación asimétrica de cliente | T6-01 | Confirmada en versión publicada de DOT, o informe de aplazamiento | 5 |
-| T6-03 | Claves de API | T6-01 | Hash, prefijo, caducidad, rotación; autentican de verdad; limitadas a un recurso; revocar conserva el rastro | 5 |
-| T6-04 | Identidades de agente | T6-01 | Responsable activo obligatorio; al desactivarlo, el agente se suspende | 5 |
-| T6-05 | Recursos MCP y audiencia | T6-01 | Sin `resource` válido no hay token; `iss` presente; el recurso se guarda en forma canónica y dos que solo difieren en mayúsculas del servidor o en el puerto por defecto son el mismo; `/api/v1/` publica sus metadatos RFC 9728 y los anuncia en el 401 | 5 |
-| T6-06 | CIMD experimental | T6-05 | Lista de dominios; batería SSRF; apagado por defecto; se descarga por `core.outbound`, no con el cliente de DOT; el `client_id` del documento es idéntico a su URL; el registro dinámico (RFC 7591) sigue sin ruta | 5 |
-| T6-07 | Herramientas MCP de consulta con Agnara | T6-04, T6-05 | Extra opcional; la suite base pasa sin él; mismos permisos que la consola | 8 |
-| T6-08 | Guía y prueba con cliente MCP oficial | T6-05 | Pasa en CI sin Agnara instalada | 5 |
-| T6-09 | Canje de tokens entre servicios | T6-01, T6-05 | [Ficha](#t6-09--canje-de-tokens-entre-servicios) | 8 |
+| T6-02 | Autenticación asimétrica de cliente | — | Confirmada en versión publicada de DOT, o informe de aplazamiento | 5 |
+| T6-03 | Claves de API | — | Hash, prefijo, caducidad, rotación; autentican de verdad; limitadas a un recurso; revocar conserva el rastro | 5 |
+| T6-06 | CIMD experimental | — | Lista de dominios; batería SSRF; apagado por defecto; se descarga por `core.outbound`, no con el cliente de DOT; el `client_id` del documento es idéntico a su URL; el registro dinámico (RFC 7591) sigue sin ruta | 5 |
+| T6-07 | Herramientas MCP de consulta con Agnara | — | Extra opcional; la suite base pasa sin él; mismos permisos que la consola | 8 |
+| T6-08 | Guía y prueba con cliente MCP oficial | — | Pasa en CI sin Agnara instalada | 5 |
+| T6-09 | Canje de tokens entre servicios | — | [Ficha](#t6-09--canje-de-tokens-entre-servicios) | 8 |
 | T6-10 | Auditar los accesos denegados | — | [Ficha](#t6-10--auditar-los-accesos-denegados) | 5 |
-| T6-11 | Contrato de permisos para el ecosistema | T6-05 | [Ficha](#t6-11--contrato-de-permisos-para-el-ecosistema) | 5 |
+| T6-11 | Contrato de permisos para el ecosistema | — | [Ficha](#t6-11--contrato-de-permisos-para-el-ecosistema) | 5 |
 | T6-12 | Tokens ligados a quien los usa | T6-02 | [Ficha](#t6-12--tokens-ligados-a-quien-los-usa) | 5 |
 
 ### T6-09 · Canje de tokens entre servicios
 
-- **Problema:** no hay forma de llamar a otra aplicación en nombre de una persona sin reenviar su token. KronDocs lo hace hoy: su orquestador de agentes envía el token de la persona a su servidor MCP y a los de búsqueda, acceso y exportación. Todos aceptan la misma audiencia, así que cualquiera de ellos, comprometido, actúa como la persona en los demás. Hacia KronRAG y KronLLM solo queda una clave fija, que no dice quién pregunta.
+- **Problema:** no hay forma de llamar a otra aplicación en nombre de una persona sin reenviar su token. KronDocs lo hace hoy: su orquestador de agentes envía el token de la persona a su servidor MCP y a los de búsqueda, acceso y exportación. Todos aceptan la misma audiencia, así que cualquiera de ellos, comprometido, actúa como la persona en los demás. Hacia KronRAG y KronLLM queda una clave fija; una [cuenta de servicio](guias/servicios.md) la sustituye, pero dice qué servicio pregunta, no por quién.
 - **Diseño:** RFC 8693 en `/oauth/token`.
   - Lo pide un cliente confidencial de la aplicación de la audiencia del token recibido, con `resource` de **otra** aplicación. Nadie canjea un token que no era para él.
   - Una organización autoriza cada par origen → destino, como ya hace con el directorio ([ADR-23](06-decisiones.md#adr-23)). Sin esa fila, se deniega.
@@ -104,10 +101,10 @@ El resto de E6, E7 y E8 no cambia de orden.
 
 | ID | Tarea y resultado | Depende | Criterios de aceptación | Est. |
 |---|---|---|---|---|
-| T7-01 | Delegaciones | T6-04 | Permiso efectivo por intersección; pierde alcance si la persona lo pierde | 8 |
+| T7-01 | Delegaciones | — | Permiso efectivo por intersección; pierde alcance si la persona lo pierde | 8 |
 | T7-02 | Aprobaciones ligadas a operación | T7-01 | Cambiar un argumento o repetir falla; sobrevive a reinicio | 8 |
 | T7-03 | Operaciones administrativas con aprobación por MCP | T7-02, T6-07 | Lista cerrada; sin evidencia, deniega | 5 |
-| T7-04 | Guía de KronIAM como esquema de seguridad A2A | T6-05 | Cliente A2A oficial se autentica contra un servicio de ejemplo | 3 |
+| T7-04 | Guía de KronIAM como esquema de seguridad A2A | — | Cliente A2A oficial se autentica contra un servicio de ejemplo | 3 |
 | T7-05 | Habilidad A2A de consulta | T7-04, T6-07 | Subconjunto declarado; experimental | 5 |
 | T7-06 | Pruebas adversarias | T7-03, T7-05 | Inyección de instrucciones, repetición y suplantación no cambian decisiones | 5 |
 

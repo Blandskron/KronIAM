@@ -1,7 +1,7 @@
 """Aplicaciones: registrarlas, sus clientes, sus roles y a quién se conceden."""
 
 from collections.abc import Callable
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -19,7 +19,7 @@ from accounts.confirmation import recent_password_required
 from accounts.forms import EmailField
 from accounts.models import User
 from accounts.views import form_view
-from applications import roles
+from applications import machines, roles
 from applications import services as registry
 from applications.models import Application, ApplicationRoleAssignment, Client
 from authorization import groups
@@ -37,6 +37,8 @@ KINDS = [
     (Client.Kind.WEB, "Web: se ejecuta en un servidor y guarda un secreto"),
     (Client.Kind.FRONTEND, "Frontend: se ejecuta en el navegador o el móvil, sin secreto"),
     (Client.Kind.API, "API: no inicia sesión, solo consulta tokens con su secreto"),
+    (Client.Kind.SERVICE, "Cuenta de servicio: un programa que llama a la API de la aplicación"),
+    (Client.Kind.AGENT, "Agente: un sistema de IA que llama a esa API; caduca y tiene responsable"),
 ]
 
 
@@ -46,6 +48,25 @@ def _uris(label: str, help_text: str) -> forms.CharField:
         required=False,
         help_text=help_text,
         widget=forms.Textarea(attrs={"rows": 3, "autocomplete": "off"}),
+    )
+
+
+def _until(help_text: str) -> forms.DateField:
+    return forms.DateField(
+        label="Hasta el día",
+        required=False,
+        help_text=help_text,
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+    )
+
+
+def _responsible() -> EmailField:
+    return EmailField(
+        label="Correo del responsable",
+        required=False,
+        help_text="Solo de un agente: un miembro activo de la organización. Si deja de estarlo, "
+        "el agente se desactiva.",
+        widget=forms.EmailInput(attrs={"autocomplete": "off"}),
     )
 
 
@@ -66,6 +87,12 @@ class ApplicationForm(KronForm):
         widget=forms.TextInput(attrs={"autocomplete": "off"}),
     )
 
+    requires_resource = forms.BooleanField(
+        label="Exigir ese identificador en cada acceso",
+        required=False,
+        help_text="Para un servidor MCP: sin el parámetro resource no se emite ningún token.",
+    )
+
 
 class OwnApplicationForm(ApplicationForm):
     """Para quien gestiona las aplicaciones de toda la plataforma."""
@@ -81,8 +108,22 @@ class OwnApplicationForm(ApplicationForm):
 class ClientForm(KronForm):
     name = forms.CharField(label="Nombre", max_length=255)
     kind = forms.ChoiceField(label="Tipo", choices=KINDS, widget=forms.RadioSelect)
-    redirects = _uris("Retornos tras entrar", "Uno por línea, exactos. No se usan en una API.")
+    redirects = _uris(
+        "Retornos tras entrar", "Uno por línea, exactos. Solo de un cliente web o frontend."
+    )
     logouts = _uris("Retornos tras salir", "Uno por línea. Opcional.")
+    until = _until("Incluido, en UTC. Obligatorio en un agente; opcional en un servicio.")
+    responsible = _responsible()
+
+
+class TermsForm(KronForm):
+    until = _until("Incluido, en UTC. Un servicio puede quedar sin fecha; un agente, no.")
+    responsible = _responsible()
+
+    def __init__(self, *args: Any, client: Client, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        if client.kind != Client.Kind.AGENT:
+            del self.fields["responsible"]
 
 
 class RedirectsForm(KronForm):
@@ -229,6 +270,20 @@ def set_first_party(request: HttpRequest, application_id: UUID) -> HttpResponse:
     return redirect("application", application.pk)
 
 
+@permission_required(Permission.APPLICATIONS_MANAGE, within=current)
+@require_POST
+def set_requires_resource(request: HttpRequest, application_id: UUID) -> HttpResponse:
+    application = _application(request, application_id)
+    required = request.POST.get("required") == "1"
+    done = "Sin resource ya no se emite nada." if required else "resource vuelve a ser opcional."
+    return _apply(
+        request,
+        application,
+        lambda: registry.set_requires_resource(_actor(request), application, required),
+        done,
+    )
+
+
 # Clientes
 
 
@@ -248,6 +303,8 @@ def add_client(request: HttpRequest, application_id: UUID) -> HttpResponse:
                 Client.Kind(data["kind"]),
                 _lines(data["redirects"]),
                 _lines(data["logouts"]),
+                expires_at=_end_of(data["until"]),
+                responsible=_person(data["responsible"]),
             )
         except ValidationError as error:
             _add_errors(form, error)
@@ -291,15 +348,88 @@ def redirects(request: HttpRequest, application_id: UUID, client_id: int) -> Htt
     return _client_page(request, application, current, form)
 
 
+@permission_required(Permission.APPLICATIONS_MANAGE, within=current)
+@recent_password_required
+@require_POST
+def terms(request: HttpRequest, application_id: UUID, client_id: int) -> HttpResponse:
+    """Caducidad y responsable de un servicio o un agente."""
+    application = _application(request, application_id)
+    current = _machine(request, application, client_id)
+    form = TermsForm(request.POST, client=current)
+    if form.is_valid():
+        data = form.cleaned_data
+        try:
+            machines.set_terms(
+                _actor(request),
+                current,
+                _end_of(data["until"]),
+                _person(data.get("responsible", "")),
+            )
+        except ValidationError as error:
+            _add_errors(form, error)
+        else:
+            messages.success(request, "Guardado.")
+            return redirect("application-client", application.pk, current.pk)
+    return _client_page(request, application, _client(request, application, client_id), None, form)
+
+
+@permission_required(Permission.ROLES_ASSIGN, within=current)
+@recent_password_required
+@require_POST
+def client_role(request: HttpRequest, application_id: UUID, client_id: int) -> HttpResponse:
+    """Da o retira un rol a un servicio o un agente."""
+    actor, application = _actor(request), _application(request, application_id)
+    current = _machine(request, application, client_id)
+    defined = {role.code: role for role in roles.listing(actor, application)}
+    role = defined.get(request.POST.get("role", ""))
+    if role is None:
+        messages.error(request, "Elige un rol.")
+        return redirect("application-client", application.pk, current.pk)
+    give = request.POST.get("give") == "1"
+    try:
+        (machines.grant_role if give else machines.revoke_role)(actor, current, role)
+    except PeopleError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, "Rol concedido." if give else "Rol retirado.")
+    return redirect("application-client", application.pk, current.pk)
+
+
+def _machine(request: HttpRequest, application: Application, client_id: int) -> Client:
+    found = _client(request, application, client_id)
+    if not found.is_machine:
+        raise Http404
+    return found
+
+
 def _client_page(
-    request: HttpRequest, application: Application, current: Client, form: RedirectsForm
+    request: HttpRequest,
+    application: Application,
+    current: Client,
+    form: RedirectsForm | None,
+    terms_form: TermsForm | None = None,
 ) -> HttpResponse:
-    context = {
+    context: dict[str, Any] = {
         "application": application,
         "client": current,
-        "form": form if current.kind != Client.Kind.API else None,
+        "form": form if current.signs_in else None,
         "can_manage": _can_manage(request),
     }
+    if current.is_machine:
+        given = machines.assigned(current)
+        last = current.expires_at - timedelta(days=1) if current.expires_at else None
+        initial = {
+            "until": last.date() if last else None,
+            "responsible": current.responsible.email if current.responsible else "",
+        }
+        context |= {
+            "machine_roles": given,
+            "free_roles": [
+                r for r in roles.listing(_actor(request), application) if r not in given
+            ],
+            "can_assign": is_allowed(request.user, Permission.ROLES_ASSIGN, _organization(request)),
+            "terms_form": terms_form or TermsForm(initial=initial, client=current),
+        }
     return render(request, "console/applications/client.html", context)
 
 
@@ -332,8 +462,12 @@ def set_client_enabled(request: HttpRequest, application_id: UUID, client_id: in
     application = _application(request, application_id)
     current = _client(request, application, client_id)
     enabled = request.POST.get("enabled") == "1"
-    registry.set_client_enabled(_actor(request), current, enabled)
-    messages.success(request, "Cliente activado." if enabled else "Cliente desactivado.")
+    try:
+        registry.set_client_enabled(_actor(request), current, enabled)
+    except ValidationError as error:
+        messages.error(request, " ".join(error.messages))
+    else:
+        messages.success(request, "Cliente activado." if enabled else "Cliente desactivado.")
     return redirect("application-client", application.pk, current.pk)
 
 
@@ -369,8 +503,7 @@ def grant(request: HttpRequest, application_id: UUID) -> HttpResponse:
         return redirect("application", application.pk)
     data = form.cleaned_data
     person = User.objects.filter(email=data["email"]).first()
-    until = data["until"]
-    expires_at = datetime.combine(until + timedelta(days=1), time(), UTC) if until else None
+    expires_at = _end_of(data["until"])
 
     def change() -> None:
         if person is None:
@@ -472,6 +605,16 @@ def _client(request: HttpRequest, application: Application, client_id: int) -> C
     return found
 
 
+def _end_of(day: date | None) -> datetime | None:
+    """El final de ese día en UTC: el día elegido todavía vale."""
+    return datetime.combine(day + timedelta(days=1), time(), UTC) if day else None
+
+
+def _person(email: str) -> User | None:
+    """Que sirva como responsable lo comprueba el servicio, sin decir si la cuenta existe."""
+    return User.objects.filter(email=email).first() if email else None
+
+
 def _uuid(value: str) -> UUID:
     try:
         return UUID(value)
@@ -486,6 +629,7 @@ def _lines(value: str) -> list[str]:
 def _add_errors(form: forms.Form, error: ValidationError) -> None:
     """Los errores del modelo, junto a su campo del formulario."""
     fields = {"redirect_uris": "redirects", "post_logout_redirect_uris": "logouts"}
+    fields["expires_at"] = "until"
     if not hasattr(error, "error_dict"):
         form.add_error(None, error)
         return

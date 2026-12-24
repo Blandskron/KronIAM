@@ -1,6 +1,6 @@
 # 11. Agentes, MCP, A2A y Agnara
 
-Estado: `PROPUESTA`, etapas E6 y E7 del [roadmap](13-roadmap.md). No hay código. Versiones de referencia: **MCP 2026-07-28** y **A2A 1.0**.
+Estado: las identidades de servicio y de agente y la audiencia obligatoria están hechas ([guía](guias/servicios.md), [ADR-27](06-decisiones.md#adr-27)). Lo demás es `PROPUESTA`, etapas E6 y E7 del [roadmap](13-roadmap.md). Versiones de referencia: **MCP 2026-07-28** y **A2A 1.0**.
 
 ## Dos cosas que no deben confundirse
 
@@ -19,14 +19,14 @@ Registrar un agente crea una **identidad**; no implementa A2A.
 | | Cuenta de servicio | Agente |
 |---|---|---|
 | Representa | Un proceso con comportamiento fijo | Un sistema que decide qué herramienta usar |
-| Responsable | Equipo o persona | **Persona activa, obligatoria** |
-| Caducidad | Recomendada | Obligatoria, renovable |
-| En nombre de un usuario | No | Sí, con delegación |
-| Suspensión | Revoca tokens | Igual, y cancela aprobaciones pendientes |
+| Responsable | No se guarda | **Persona activa, obligatoria** |
+| Caducidad | Opcional | Obligatoria, renovable, 365 días como mucho |
+| En nombre de un usuario | No | Con delegación (E7); hoy, no |
+| Suspensión | Revoca tokens | Igual; en E7, también cancela aprobaciones pendientes |
 
 - Si el responsable se desactiva, el agente queda suspendido hasta reasignarlo.
 - Ni agentes ni servicios tienen roles de plataforma ni entran en la consola.
-- Se autentican, por orden de preferencia, con `private_key_jwt`, secreto de cliente o clave de API. La primera [no existe en DOT 3.4.2](06-decisiones.md#adr-03).
+- Se autentican con el secreto de cliente. `private_key_jwt`, preferible, [no existe en DOT 3.4.2](06-decisiones.md#adr-03) (T6-02); las claves de API son T6-03.
 
 | | Autónomo | Delegado |
 |---|---|---|
@@ -52,9 +52,9 @@ El permiso delegado se recalcula al emitir y al introspeccionar. Llamar a otro s
 | Requisito de la especificación | KronIAM |
 |---|---|
 | Metadatos RFC 8414 o descubrimiento OIDC, `iss` (RFC 9207) y PKCE S256 | Hecho |
-| `resource` en autorización y token (RFC 8707) | Hecho para el recurso de la propia aplicación; falta exigirlo en recursos MCP |
+| `resource` en autorización y token (RFC 8707) | Hecho: solo el de la propia aplicación, y obligatorio si esta lo exige |
 | Registro de clientes | Preregistro. CIMD opcional, `EXPERIMENTAL`, con lista de dominios: es un borrador (`-03`, noviembre de 2026) y descargar documentos ajenos abre SSRF. **Registro dinámico desactivado**: la especificación lo declara obsoleto |
-| Metadatos del recurso (RFC 9728) | Los publica **cada servidor MCP**. KronIAM solo debe publicar los de su propia API, `/api/v1/`, que hoy no tiene (T6-05) |
+| Metadatos del recurso (RFC 9728) | Los publica **cada servidor MCP**. KronIAM publica los de su propia API, `/api/v1/`, y los anuncia en su 401 |
 
 Un servidor MCP no reenvía a otra API el token que recibe: pide el suyo para esa audiencia.
 

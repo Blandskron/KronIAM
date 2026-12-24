@@ -7,7 +7,7 @@
 - **Producto:** proveedor OpenID Connect autohospedable, con consola, cuenta personal, organizaciones, grupos, auditoría y API de solo lectura. Todo lo previsto para la 1.0 está hecho.
 - **Versión:** `1.0.1`, publicada el 2026-12-23. Las novedades, en el [registro de cambios](../CHANGELOG.md).
 - **En preparación:** la 1.1.0, sin publicar. Falta que el propietario confirme el número, el paso a `main` y la publicación.
-- **Siguiente:** T1-18, con lo que encuentren KronFlow y KronDocs. Después, E6, empezando por lo `P0`: cuentas de servicio (T6-01). La [auditoría del 2026-12-23](13-roadmap.md#prioridades) ordenó lo pendiente para agentes.
+- **Siguiente:** T1-18, con lo que encuentren KronFlow y KronDocs. Después, lo que queda de E6, empezando por lo `P0`: canje de tokens (T6-09) y accesos denegados (T6-10). La [auditoría del 2026-12-23](13-roadmap.md#prioridades) ordenó lo pendiente para agentes.
 - **Del propietario:** lanzar T1-18 en KronFlow y KronDocs, y las decisiones P-03 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). Comprobar los proveedores reales necesita una aplicación del propietario en Google, Microsoft y GitHub.
 
 ## Cómo retomar
@@ -35,6 +35,8 @@ La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, 
 | Auditoría y API | Filtros, conservación y `maintenance run`; cada respuesta contra su esquema; Swagger UI y ReDoc locales | [test_audit.py](../tests/test_audit.py), [test_auditing.py](../tests/test_auditing.py), [test_api.py](../tests/test_api.py) |
 | OpenID Connect | Código con PKCE, consentimiento, renovación con rotación, aviso en la auditoría si un código o una renovación vuelve, revocación, introspección, salida y rotación de la clave de firma en marcha | [test_oidc.py](../tests/test_oidc.py), [test_tokens.py](../tests/test_tokens.py), [conformidad](15-pruebas-y-compatibilidad.md#conformidad-openid-connect) |
 | Aplicaciones | Registro en la consola o con un manifiesto repetible, roles con caducidad, dirección interna | [test_applications.py](../tests/test_applications.py), [test_console_applications.py](../tests/test_console_applications.py), [test_manifest.py](../tests/test_manifest.py), [test_internal.py](../tests/test_internal.py) |
+| Servicios y agentes | Identidad propia para la API de una aplicación, con roles, caducidad y responsable; cambiar el secreto o desactivar anula lo emitido; un agente se desactiva sin su responsable; en la consola y en el manifiesto | [test_machines.py](../tests/test_machines.py) |
+| Recursos | Forma canónica sin cambiar los ya registrados; `resource` obligatorio para un servidor MCP; metadatos RFC 9728 de la API | [test_resources.py](../tests/test_resources.py) |
 | Aplicaciones propias | Quien entra ve el nombre de la aplicación, sin KronIAM ni permiso; vuelve a ella al recuperar la contraseña y al salir; solo las marca quien gestiona toda la plataforma | [test_own_applications.py](../tests/test_own_applications.py) |
 | Organizaciones | Grupos, administración delegada, organización elegida en el token y directorio de miembros; ninguna ruta deja ver ni cambiar lo de otra | [test_organizations.py](../tests/test_organizations.py), [test_directory.py](../tests/test_directory.py), [test_crossing.py](../tests/test_crossing.py), [test_isolation.py](../tests/test_isolation.py) |
 | Invitaciones | Un uso, 7 días y solo para ese correo, con cuenta o creándola; por correo o con enlace copiado; anular, repetir y desactivar las invalida; de otra organización no se ven | [test_invitations.py](../tests/test_invitations.py), [test_crossing.py](../tests/test_crossing.py), [test_browser.py](../tests/test_browser.py) |
@@ -55,7 +57,7 @@ La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, 
 | Paso a PostgreSQL y actualización | `database from-sqlite` compara cada fila y no toca el original; desde `0.3.0.dev1` siguen la sesión, el `sub`, los secretos, los permisos y las claves | [test_moving.py](../tests/test_moving.py), [test_upgrade.py](../tests/test_upgrade.py) |
 | Datos propios | Descargarlos en JSON y borrar la cuenta, sin ver nada de otra persona; la auditoría queda con un identificador; el último propietario no puede | [test_personal_data.py](../tests/test_personal_data.py) |
 | Imagen y producción | Sin privilegios y de solo lectura; SBOM y vulnerabilidades; Compose con PostgreSQL y TLS; publicación de lo que probó la CI | [test_image.py](../tests/test_image.py), [test_production.py](../tests/test_production.py), [test_publish.py](../tests/test_publish.py), [test_dockerhub.py](../tests/test_dockerhub.py) |
-| Interfaz | Recorridos en Chrome, Firefox y WebKit solo con teclado y sin errores de axe; 36 pantallas contra su captura, y todas las de dentro al 400 %, con contraste forzado y sin movimiento; firma de marca, todas las pantallas con las piezas, un solo tema también en Django Admin y Swagger UI, navegación según permisos y confirmación de lo irreversible; copia de KDS repetible | [test_browser.py](../tests/test_browser.py), [test_screens.py](../tests/test_screens.py), [test_console.py](../tests/test_console.py), [test_pieces.py](../tests/test_pieces.py), [test_update_kds.py](../tests/test_update_kds.py) |
+| Interfaz | Recorridos en Chrome, Firefox y WebKit solo con teclado y sin errores de axe; 37 pantallas contra su captura, y todas las de dentro al 400 %, con contraste forzado y sin movimiento; firma de marca, todas las pantallas con las piezas, un solo tema también en Django Admin y Swagger UI, navegación según permisos y confirmación de lo irreversible; copia de KDS repetible | [test_browser.py](../tests/test_browser.py), [test_screens.py](../tests/test_screens.py), [test_console.py](../tests/test_console.py), [test_pieces.py](../tests/test_pieces.py), [test_update_kds.py](../tests/test_update_kds.py) |
 
 ## No verificado
 
@@ -67,5 +69,5 @@ La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, 
 - Google, Microsoft y GitHub reales: las pruebas los simulan.
 - Passkeys con un dispositivo físico, y en Firefox o Safari: Chrome y Edge comparten motor.
 - El correo con un proveedor real: las pruebas usan un servidor simulado.
-- La compatibilidad real con Agnara (T6-07).
+- La compatibilidad real con Agnara (T6-07), y con un cliente y un servidor MCP reales (T6-08).
 - Uso real de la clave de Identity Bridge ([seguridad](08-seguridad.md#clave-comprometida-de-las-referencias)).

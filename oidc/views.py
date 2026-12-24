@@ -50,7 +50,16 @@ from installation.services import public_url
 from oidc import services
 from oidc.models import AuthorizationCode
 from oidc.settings import SCOPES
-from oidc.validator import ONE_FACTOR, TWO_FACTORS, Validator, audiences, target_error
+from oidc.validator import (
+    ONE_FACTOR,
+    TWO_FACTORS,
+    Validator,
+    api_audience,
+    as_registered,
+    audiences,
+    must_ask_resource,
+    target_error,
+)
 from organizations.models import Organization
 
 # Lo que cabe en la base: PostgreSQL no recorta, falla.
@@ -131,6 +140,23 @@ def metadata(request: HttpRequest) -> HttpResponse:
             "request_parameter_supported": False,
             "request_uri_parameter_supported": False,
             "claims_parameter_supported": False,
+        }
+    )
+
+
+@internal
+@public
+@require_safe
+@issuer_required
+def api_metadata(request: HttpRequest) -> HttpResponse:
+    """RFC 9728: quién emite los tokens que acepta la API de KronIAM."""
+    return _shared(
+        {
+            "resource": api_audience(),
+            "resource_name": "KronIAM",
+            "authorization_servers": [public_url()],
+            "bearer_methods_supported": ["header"],
+            "resource_documentation": f"{public_url()}{reverse('api-docs')}",
         }
     )
 
@@ -324,9 +350,11 @@ def _options(request: HttpRequest, credentials: dict[str, Any]) -> tuple[set[str
             raise errors.CustomOAuth2Error(f"{name}_not_supported", request=asked)
     if request.GET.get("response_mode", "query") != "query":
         raise errors.InvalidRequestError("response_mode must be query.", request=asked)
-    wanted = request.GET.getlist("resource")
+    wanted = as_registered(request.GET.getlist("resource"), asked.client)
     if wanted and wanted != sorted(audiences(asked.client)):
         raise target_error(request=asked)
+    if not wanted and must_ask_resource(asked.client):
+        raise target_error("resource is required.", request=asked)
     prompt = set(request.GET.get("prompt", "").split())
     if not prompt <= (_prompts() if CREATE in prompt else PROMPTS):
         raise errors.InvalidRequestError("Unknown prompt value.", request=asked)
@@ -371,7 +399,7 @@ def _accept(
         "redirect_uri": credentials["redirect_uri"],
         "auth_time": datetime.fromtimestamp(request.session.get(AUTHENTICATED_AT, 0), UTC),
         "amr": methods(request.session),
-        "resource": request.GET.getlist("resource"),
+        "resource": as_registered(request.GET.getlist("resource"), client),
         "organization": organization,
     }
     try:
@@ -469,7 +497,8 @@ def _caller(request: HttpRequest) -> Client | None:
     if not validator.authenticate_client(asked) or asked.client.is_usable(None) is False:
         return None
     client: Client = asked.client
-    return client if client.client_type == Client.CLIENT_CONFIDENTIAL else None
+    # Un servicio o un agente llama a la API; no le toca saber de los demás.
+    return client if client.kind in (Client.Kind.WEB, Client.Kind.API) else None
 
 
 def _shared_with_browser(request: HttpRequest, response: HttpResponse) -> HttpResponse:
