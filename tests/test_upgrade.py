@@ -1,4 +1,4 @@
-"""Actualizar desde 0.3 con datos (T9-08) y pasar a PostgreSQL (T4-09), con la imagen."""
+"""Actualizar con datos desde versiones publicadas y pasar a PostgreSQL, con la imagen."""
 
 import html
 import json
@@ -16,11 +16,12 @@ from relying import CALLBACK, REGISTER, VERIFIER, challenge
 from running import Browser, free_port
 from test_image import HARDENED, PASSWORD, create_owner
 
-# La primera que se publicó. Solo existe para amd64.
-OLD = "blandskron/kroniam:0.3.0.dev1"
+# La primera que se publicó, solo para amd64, y la estable que se usa hoy.
+FIRST = "blandskron/kroniam:0.3.0.dev1"
+STABLE = "blandskron/kroniam:1.0.1"
 pytestmark = [
     pytest.mark.skipif(not IMAGE, reason="sin KRONIAM_TEST_IMAGE"),
-    pytest.mark.skipif(platform.machine() in {"aarch64", "arm64"}, reason=f"{OLD} es amd64"),
+    pytest.mark.skipif(platform.machine() in {"aarch64", "arm64"}, reason=f"{FIRST} es amd64"),
 ]
 
 
@@ -100,8 +101,9 @@ class Relying:
         return found
 
 
+@pytest.mark.parametrize("published", [FIRST, STABLE])
 @pytest.mark.parametrize("engine", ["SQLite", "PostgreSQL"])
-def test_everything_still_works_after_upgrading(lab: Lab, engine: str) -> None:
+def test_everything_still_works_after_upgrading(lab: Lab, engine: str, published: str) -> None:
     network, volume = lab.network(), lab.volume()
     database = lab.run(f"--network={network}", "--env=POSTGRES_PASSWORD=x", image=POSTGRES)
     url = f"--env=KRONIAM_DATABASE_URL=postgresql://postgres:x@{database}/postgres"
@@ -113,7 +115,7 @@ def test_everything_still_works_after_upgrading(lab: Lab, engine: str) -> None:
     ]
     postgres = [*options, url]
 
-    old = lab.run(*(options if engine == "SQLite" else postgres), image=OLD)
+    old = lab.run(*(options if engine == "SQLite" else postgres), image=published)
     wait_healthy(old)
     create_owner(old)
     code = REGISTER.format(origin=app.issuer, callback=CALLBACK)

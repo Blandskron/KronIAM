@@ -22,4 +22,4 @@ KronIAM lo mantiene una sola persona: no hay un plazo de respuesta garantizado. 
 
 ## Revisión externa
 
-**Ninguna persona ajena al proyecto ha revisado su seguridad.** Lo que hay son pruebas propias y la suite de conformidad de OpenID Connect, con [sus resultados y sus fallos](docs/15-pruebas-y-compatibilidad.md#conformidad-openid-connect). Las amenazas consideradas y los límites conocidos están en [seguridad](docs/08-seguridad.md).
+**Ninguna persona ajena al proyecto ha revisado su seguridad.** Lo que hay son pruebas propias y la suite de conformidad de OpenID Connect, con [sus resultados y sus fallos](docs/ESTADO.md#conformidad-openid-connect). Las amenazas consideradas y los límites conocidos están en [seguridad](docs/08-seguridad.md).

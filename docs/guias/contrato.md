@@ -98,7 +98,7 @@ El token de una persona vale para **la aplicación de su audiencia y nada más**
 
 - **KronIAM lo impide solo en parte:** otra aplicación que pregunte por él recibe `active: false`. Pero quien lo recibe ya lo tiene, y los servicios de tu misma aplicación sí lo aceptan.
 - **Hoy, para llamar a otra aplicación,** usa una [cuenta de servicio](servicios.md) registrada en ella, comprueba antes el permiso en tu servidor y envía solo la persona y la organización que devolvió la introspección. El destino confía entonces en tu servicio, no en la persona: dale el mínimo.
-- **Aún no existe** el canje por un token de otra audiencia. Está en el [roadmap](../13-roadmap.md#t6-09--canje-de-tokens-entre-servicios).
+- **No existe** el canje por un token de otra audiencia ([ADR-30](../06-decisiones.md#adr-30)).
 
 ### Filtrar documentos y herramientas
 
@@ -112,7 +112,7 @@ Con lo que devuelve la introspección, tu servidor puede decidir qué documentos
 
 - Los principales de una consulta salen de esta respuesta, en el servidor. Nunca del navegador, del cuerpo de la petición ni del modelo.
 - El filtro va **dentro de la consulta**, no sobre los resultados.
-- KronIAM no conoce tus documentos: qué puede ver cada principal lo guarda tu aplicación. Los grupos no se comunican todavía ([roadmap](../13-roadmap.md#t6-11--contrato-de-permisos-para-el-ecosistema)); un rol de aplicación concedido a un grupo sí llega en `roles`.
+- KronIAM no conoce tus documentos: qué puede ver cada principal lo guarda tu aplicación. Los grupos no se comunican; un rol de aplicación concedido a un grupo sí llega en `roles`.
 
 **Cómo se pide.** La aplicación pide `resource` con su identificador de recurso al autorizar o al canjear; solo admite el suyo. Se guarda con el servidor en minúsculas y sin el puerto por defecto, y así llega en `aud`; las aplicaciones registradas antes conservan el que tenían. Sin él, el token sirve para `userinfo` pero ninguna API lo acepta. Un token de renovación o desconocido responde `active: false`. Sin identificarse, o con un cliente sin secreto, la respuesta es 401.
 
