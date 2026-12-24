@@ -1,28 +1,14 @@
 # Estado de KronIAM
 
-**Última actualización:** 2026-12-23. El detalle de cada tarea terminada está en el historial de Git; aquí queda lo que existe y qué lo prueba.
+**Última actualización:** 2026-12-24. El detalle de cada cambio está en el historial de Git; aquí queda lo que existe y qué lo prueba. Lo que falta, en el [roadmap](13-roadmap.md).
 
-## Dónde estamos
-
-- **Producto:** proveedor OpenID Connect autohospedable, con consola, cuenta personal, organizaciones, grupos, auditoría y API de solo lectura. Todo lo previsto para la 1.0 está hecho.
-- **Versión:** `1.0.1`, publicada el 2026-12-23. Las novedades, en el [registro de cambios](../CHANGELOG.md).
-- **En preparación:** la 1.1.0, sin publicar. Falta que el propietario confirme el número, el paso a `main` y la publicación.
-- **Siguiente:** T1-18, con lo que encuentren KronFlow y KronDocs. Después, lo que queda de E6, empezando por lo `P0`: canje de tokens (T6-09) y accesos denegados (T6-10). La [auditoría del 2026-12-23](13-roadmap.md#prioridades) ordenó lo pendiente para agentes.
-- **Del propietario:** lanzar T1-18 en KronFlow y KronDocs, y las decisiones P-03 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). Comprobar los proveedores reales necesita una aplicación del propietario en Google, Microsoft y GitHub.
-
-## Cómo retomar
-
-1. Leer [AGENTS.md](../AGENTS.md) y este archivo.
-2. Tomar el primer paquete pendiente del [roadmap](13-roadmap.md). **Uno solo.**
-3. Leer sus fichas y los documentos que enlaza.
-4. Confirmar versiones de dependencias: los datos externos del roadmap son del 2026-12-20.
-5. Implementar con pruebas, en ambos motores cuando afecte a datos.
-6. Retirar las fichas del roadmap y reflejar lo nuevo en [Hecho](#hecho), con su prueba.
-7. Si un hecho contradice el plan, cambiar el documento y la decisión afectada, no solo el código.
+- **Producto:** proveedor OpenID Connect autohospedable, con consola, cuenta personal, organizaciones, grupos, servicios y agentes, auditoría y API de solo lectura. **Completo para integrarlo:** no queda código por escribir antes de la 1.1.0.
+- **Versión estable:** `1.0.1`, del 2026-12-23. La 1.1.0 está preparada y sin publicar ([novedades](../CHANGELOG.md)).
+- **Fase:** estabilidad. Se corrige y se mantiene ([ADR-30](06-decisiones.md#adr-30)).
 
 ## Hecho
 
-La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, Django 6; repite los recorridos en Firefox y WebKit y compara las capturas; construye y prueba la imagen en `amd64` y `arm64`. En Windows se prueba con SQLite y PostgreSQL 18.
+La CI ejecuta la suite, en cada cambio y cada lunes, en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, Django 6; repite los recorridos en Firefox y WebKit y compara las capturas; construye y prueba la imagen en `amd64` y `arm64`. En Windows se prueba con SQLite y PostgreSQL 18.
 
 | Área | Qué funciona | Prueba |
 |---|---|---|
@@ -33,7 +19,7 @@ La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, 
 | Permisos | Una sola decisión que deniega por defecto; una ruta sin clasificar rompe la suite | [test_authorization.py](../tests/test_authorization.py), [test_contract.py](../tests/test_contract.py) |
 | Personas y cuenta | Alta con enlace de un uso, suspensión, baja y roles; siempre queda un propietario; sesiones revocables y contraseña reciente antes de lo sensible | [test_people.py](../tests/test_people.py), [test_account.py](../tests/test_account.py) |
 | Auditoría y API | Filtros, conservación y `maintenance run`; cada respuesta contra su esquema; Swagger UI y ReDoc locales | [test_audit.py](../tests/test_audit.py), [test_auditing.py](../tests/test_auditing.py), [test_api.py](../tests/test_api.py) |
-| OpenID Connect | Código con PKCE, consentimiento, renovación con rotación, aviso en la auditoría si un código o una renovación vuelve, revocación, introspección, salida y rotación de la clave de firma en marcha | [test_oidc.py](../tests/test_oidc.py), [test_tokens.py](../tests/test_tokens.py), [conformidad](15-pruebas-y-compatibilidad.md#conformidad-openid-connect) |
+| OpenID Connect | Código con PKCE, consentimiento, renovación con rotación, aviso en la auditoría si un código o una renovación vuelve, revocación, introspección, salida y rotación de la clave de firma en marcha | [test_oidc.py](../tests/test_oidc.py), [test_tokens.py](../tests/test_tokens.py), [conformidad](#conformidad-openid-connect) |
 | Aplicaciones | Registro en la consola o con un manifiesto repetible, roles con caducidad, dirección interna | [test_applications.py](../tests/test_applications.py), [test_console_applications.py](../tests/test_console_applications.py), [test_manifest.py](../tests/test_manifest.py), [test_internal.py](../tests/test_internal.py) |
 | Servicios y agentes | Identidad propia para la API de una aplicación, con roles, caducidad y responsable; cambiar el secreto o desactivar anula lo emitido; un agente se desactiva sin su responsable; en la consola y en el manifiesto | [test_machines.py](../tests/test_machines.py) |
 | Recursos | Forma canónica sin cambiar los ya registrados; `resource` obligatorio para un servidor MCP; metadatos RFC 9728 de la API | [test_resources.py](../tests/test_resources.py) |
@@ -54,20 +40,82 @@ La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, 
 | Peticiones salientes | Descubrimiento solo por HTTPS y a direcciones públicas, también si cambia el DNS; las privadas, por nombre desde el despliegue | [test_outbound.py](../tests/test_outbound.py) |
 | Passkeys | Crear, entrar y retirar, con verificación de la persona y contador; valen por dos factores; aviso si la URL no lo permite. Recorrido en Chrome y Edge con su dispositivo virtual | [test_passkeys.py](../tests/test_passkeys.py), [test_browser.py](../tests/test_browser.py) |
 | Importación | `import-users`: ensayo, todo o nada, repetible, conflictos juntos y correspondencia de identificadores | [test_importing.py](../tests/test_importing.py) |
-| Paso a PostgreSQL y actualización | `database from-sqlite` compara cada fila y no toca el original; desde `0.3.0.dev1` siguen la sesión, el `sub`, los secretos, los permisos y las claves | [test_moving.py](../tests/test_moving.py), [test_upgrade.py](../tests/test_upgrade.py) |
+| Paso a PostgreSQL y actualización | `database from-sqlite` compara cada fila y no toca el original; desde `0.3.0.dev1` y desde la `1.0.1` siguen la sesión, el `sub`, los secretos, los permisos y las claves | [test_moving.py](../tests/test_moving.py), [test_upgrade.py](../tests/test_upgrade.py) |
 | Datos propios | Descargarlos en JSON y borrar la cuenta, sin ver nada de otra persona; la auditoría queda con un identificador; el último propietario no puede | [test_personal_data.py](../tests/test_personal_data.py) |
 | Imagen y producción | Sin privilegios y de solo lectura; SBOM y vulnerabilidades; Compose con PostgreSQL y TLS; publicación de lo que probó la CI | [test_image.py](../tests/test_image.py), [test_production.py](../tests/test_production.py), [test_publish.py](../tests/test_publish.py), [test_dockerhub.py](../tests/test_dockerhub.py) |
 | Interfaz | Recorridos en Chrome, Firefox y WebKit solo con teclado y sin errores de axe; 37 pantallas contra su captura, y todas las de dentro al 400 %, con contraste forzado y sin movimiento; firma de marca, todas las pantallas con las piezas, un solo tema también en Django Admin y Swagger UI, navegación según permisos y confirmación de lo irreversible; copia de KDS repetible | [test_browser.py](../tests/test_browser.py), [test_screens.py](../tests/test_screens.py), [test_console.py](../tests/test_console.py), [test_pieces.py](../tests/test_pieces.py), [test_update_kds.py](../tests/test_update_kds.py) |
 
+## Uso real
+
+Comprobado en sus repositorios el 2026-12-24. Ninguno ha encontrado un defecto de KronIAM que le impida integrarse.
+
+| Aplicación | Qué usa | Estado |
+|---|---|---|
+| KronDocs | Entrada, renovación, introspección, salida, directorio e importación, con la 1.0.0 | KronIAM es su única identidad; retiró la propia |
+| KronFlow | Entrada con segundo factor, introspección y registro con manifiesto, con `latest` | Entrada completa en pruebas, apagada por defecto. Retirar la suya es trabajo de KronFlow |
+| KronRAG | Introspección, para saber quién pregunta | Su prueba con KronIAM real pasa sin cambios con la 1.1.0 |
+| KronLearn | — | Sin empezar |
+
 ## No verificado
 
 - KronIAM desde el código, sin Docker, en macOS.
-- Que un agente ajeno siga la [guía](guias/agente.md) de principio a fin en un proyecto suyo: lo prueba T1-18.
 - M4: que otra persona instale con la guía, y cuánto tarda. M5, con una persona que siga la guía de integración; el recorrido automático tarda entre 11 y 15 s.
-- La interfaz con un lector de pantalla (T9-06) y en el Safari de Apple: el WebKit de Playwright no es el mismo.
+- La interfaz con un lector de pantalla y en el Safari de Apple: el WebKit de Playwright no es el mismo.
 - La latencia de la introspección de extremo a extremo, con red y TLS.
 - Google, Microsoft y GitHub reales: las pruebas los simulan.
 - Passkeys con un dispositivo físico, y en Firefox o Safari: Chrome y Edge comparten motor.
 - El correo con un proveedor real: las pruebas usan un servidor simulado.
-- La compatibilidad real con Agnara (T6-07), y con un cliente y un servidor MCP reales (T6-08).
+- Un cliente y un servidor MCP reales.
+- La seguridad, por alguien ajeno al proyecto.
 - Uso real de la clave de Identity Bridge ([seguridad](08-seguridad.md#clave-comprometida-de-las-referencias)).
+
+## Matriz de compatibilidad
+
+| Componente | Probado | Sin probar |
+|---|---|---|
+| Python | 3.14, en Windows y Linux | |
+| Django | 5.2.20 y, sin bloquear, 6.0 | 6.2 LTS |
+| PostgreSQL | 18 y 19 en la CI; 18 en Windows | |
+| SQLite | La de la imagen, 3.46.1 | |
+| Arquitectura | `linux/amd64` y `linux/arm64`, cada una en su equipo de la CI; las guías en Chrome, solo en `amd64` | |
+| DOT y allauth | 3.4.2 y 65.23.3, en ambos motores | |
+| Navegadores | Chrome, y los Firefox y WebKit de Playwright; passkeys, solo en Chrome y Edge | Safari de Apple |
+| MCP | Los metadatos y la audiencia que pide | Un cliente y un servidor MCP reales |
+
+## Conformidad OpenID Connect
+
+**Pasar la suite no es estar certificado**: la certificación la concede la OpenID Foundation, y KronIAM no la ha pedido.
+
+El 2026-12-22, con `0.3.0.dev2`, la suite `release-v5.3.5` y el plan `oidcc-basic-certification-test-plan`, sobre el Compose de producción: **2 módulos pasan, 30 fallan y 3 se omiten**. Se repite con [run.py](../tests/conformance/run.py).
+
+| Módulos | Resultado | Motivo |
+|---|---|---|
+| `oidcc-ensure-request-with-valid-pkce-succeeds`, `oidcc-response-type-missing` | Pasan | |
+| 28 | Fallan | El plan no envía PKCE y KronIAM lo exige a todos. Se mantiene ([ADR-30](06-decisiones.md#adr-30)) |
+| `oidcc-ensure-registered-redirect-uri`, `oidcc-ensure-request-object-with-redirect-uri` | Fallan | KronIAM hace lo debido, mostrar su error sin volver a la aplicación; la suite espera que una persona aporte una captura |
+| `oidcc-scope-address`, `oidcc-scope-phone`, `oidcc-scope-all` | Omitidos | KronIAM no ofrece esos datos |
+
+La tabla completa está en el commit `4b675c9`, `docs/conformidad/README.md`.
+
+## Tiempos
+
+Medidos el 2026-12-21 con [measure_startup.py](../deploy/measure_startup.py), imagen `0.1.0.dev1` y SQLite, 20 repeticiones, en un portátil con Intel Core i7-1165G7, Windows 11 y Docker Desktop. Es un solo equipo: en un servidor modesto será más lento.
+
+| Medida | p50 | p95 | Objetivo |
+|---|---|---|---|
+| M1, descarga | 65,6 MB comprimidos (`amd64`) | — | Se publica el tamaño, no el tiempo |
+| M2, arranque en frío, sin descarga | 2,9 s | 3,4 s | p95 ≤ 30 s: cumplido |
+| M3, rearranque | 2,4 s | 2,8 s | p95 ≤ 10 s: cumplido |
+| M4, crear la cuenta de administrador | — | — | ≤ 2 min, una persona con la guía: **sin medir** |
+| M5, primera integración | — | — | ≤ 15 min, una persona con la guía: **sin medir**. La parte mecánica tarda entre 11 y 15 s |
+
+## Afirmaciones públicas
+
+| Para decir… | Hace falta |
+|---|---|
+| «Proveedor OpenID Connect» | Los ejemplos de integración verdes: se cumple |
+| «Pasa la suite de conformidad» | Que pase, con informe y versión: hoy no pasa |
+| «OpenID Certified» | La certificación formal, no planificada |
+| «Compatible con MCP» o «con A2A» | Probarlo con un cliente real, con la versión y el subconjunto: hoy no |
+| «En segundos» | M2, aclarando que excluye la descarga |
+| «Seguro», «enterprise-ready», «soporte completo» | No se usan; se describe el control concreto |

@@ -55,7 +55,7 @@ El propietario entregó los dos de BLANDSKRON el 2026-12-21 y los dos de KronIAM
 | Oscura: círculo relleno con el símbolo calado y el nombre | Tema claro | WebP con transparencia: 2000 × 414 el de BLANDSKRON, 2000 × 500 el de KronIAM |
 | Blanca, pensada para fondo oscuro | Tema oscuro | Igual |
 
-**Falta el original vectorial (SVG)**, sin el que no hay icono de pestaña nítido. No se redibuja ni se vectoriza por cuenta propia ([P-04](06-decisiones.md#pendientes-del-propietario)). La marca queda fuera de la licencia del código ([NOTICE](../NOTICE)).
+**Falta el original vectorial (SVG)**, sin el que no hay icono de pestaña nítido. No se redibuja ni se vectoriza por cuenta propia: se añadirá si el propietario entrega el original. La marca queda fuera de la licencia del código ([NOTICE](../NOTICE)).
 
 ### Piezas
 

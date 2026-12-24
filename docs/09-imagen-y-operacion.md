@@ -128,7 +128,7 @@ En [Docker Hub](https://hub.docker.com/r/blandskron/kroniam/tags). Desde la `1.0
 |---|---|---|
 | Base | SQLite, WAL, transacciones inmediatas | PostgreSQL con versión en soporte |
 | Acceso | `http://localhost:<puerto>` | HTTPS por proxy |
-| Réplicas | 1 | 1; varias, en T8-02 |
+| Réplicas | 1 | 1 |
 | Comandos | `docker run` o Compose, y el enlace del arranque | Compose con PostgreSQL, secretos y URL pública |
 | Apto para | Probar, desarrollar | Usuarios reales |
 

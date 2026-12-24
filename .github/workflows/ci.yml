@@ -3,6 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
+  # Aunque nada cambie: una dependencia o la imagen base pueden dejar de ser seguras. No publica.
+  schedule:
+    - cron: "17 6 * * 1"
   pull_request:
 
 permissions:

@@ -1,6 +1,6 @@
 # 05. Arquitectura, dominio y capacidades
 
-Describe lo que existe; lo previsto está en el [roadmap](13-roadmap.md) y en [agentes](11-agentes-mcp-a2a.md). Las decisiones y sus alternativas están en [06](06-decisiones.md).
+Describe lo que existe; lo que falta está en el [roadmap](13-roadmap.md). Las decisiones y sus alternativas están en [06](06-decisiones.md).
 
 ## Alcance
 
@@ -12,7 +12,7 @@ KronIAM es un proveedor de identidad y acceso autohospedable, para equipos con v
 | Proveedor OIDC/OAuth 2.0 | Provisión operativa de otros productos (WhatsApp, CRM, IA) |
 | Consola, panel personal, Django Admin técnico | Gateway de API: el patrón de Identity Bridge es una opción del consumidor |
 | Capacidades opcionales: correo, MFA, passkeys, proveedores externos, invitaciones | Directorio de red (LDAP/Kerberos), gestión de dispositivos y PAM |
-| Identidad para agentes y servidores MCP/A2A (previsto) | Ejecutar o alojar modelos de IA |
+| Identidad para servicios, agentes y servidores MCP | Ejecutar o alojar modelos de IA |
 
 ## Forma general
 

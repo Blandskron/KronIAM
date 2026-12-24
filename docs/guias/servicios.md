@@ -92,8 +92,11 @@ Regístralo como una aplicación cuyo identificador de recurso es la URL del ser
 
 El servidor MCP publica sus propios metadatos ([RFC 9728](https://www.rfc-editor.org/rfc/rfc9728)) con tu issuer en `authorization_servers`. Los de la API de KronIAM están en `<issuer>/.well-known/oauth-protected-resource/api/v1/`.
 
-## Qué no hace todavía
+KronIAM no admite el registro dinámico de clientes: registra cada cliente MCP en la consola o en el manifiesto.
 
-- Actuar en nombre de una persona: [canje de tokens](../13-roadmap.md#t6-09--canje-de-tokens-entre-servicios) y delegación (E7).
-- Autenticarse sin secreto compartido (T6-02) ni ligar el token a quien lo usa ([T6-12](../13-roadmap.md#t6-12--tokens-ligados-a-quien-los-usa)).
+## Qué no hace
+
+- Actuar en nombre de una persona, ni canjear su token.
+- Autenticarse sin secreto compartido, ni ligar el token a quien lo usa.
+- Implementar MCP o A2A: registrar un agente le da una identidad, nada más.
 - Trabajar en una organización que no sea la dueña de la aplicación.
