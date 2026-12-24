@@ -1,6 +1,6 @@
 # KronIAM
 
-> Proveedor de identidad y acceso autohospedable: OpenID Connect y OAuth 2.0 en un contenedor de Docker, con consola, organizaciones, roles y auditoría. Código abierto, Apache-2.0. Versión estable: 1.0.1.
+> Proveedor de identidad y acceso autohospedable: OpenID Connect y OAuth 2.0 en un contenedor de Docker, con consola, organizaciones, roles y auditoría. Código abierto, Apache-2.0. Versión estable: 1.1.0.
 
 Si te han pedido añadir KronIAM a un proyecto, lee y sigue la primera guía. No necesitas clonar este repositorio.
 

@@ -36,7 +36,7 @@ Abre el enlace que aparece y crea tu cuenta de administrador. No hay usuario ni 
 
 | Etiqueta | Para qué |
 |---|---|
-| Un número, como `1.0.1` | Personas reales. Es estable y no se sobrescribe. Usa siempre la [última](https://github.com/Blandskron/KronIAM/releases): es la única que recibe correcciones de seguridad |
+| Un número, como `1.1.0` | Personas reales. Es estable y no se sobrescribe. Usa siempre la [última](https://github.com/Blandskron/KronIAM/releases): es la única que recibe correcciones de seguridad |
 | `latest` | Probar e integrar. Sigue a la rama `main` y cambia sin aviso |
 | `.devN` | Nada: son anteriores a la 1.0 |
 
