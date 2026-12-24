@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "API de KronIAM",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "description": "Consulta de personas, roles y auditoría con la sesión de la consola y sus mismos permisos. El directorio de miembros es para aplicaciones: un cliente API con un token de credenciales de cliente. OAuth 2.0 y OpenID Connect no forman parte de esta API."
   },
   "paths": {

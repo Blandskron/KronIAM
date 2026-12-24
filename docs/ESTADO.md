@@ -6,6 +6,7 @@
 
 - **Producto:** proveedor OpenID Connect autohospedable, con consola, cuenta personal, organizaciones, grupos, auditoría y API de solo lectura. Todo lo previsto para la 1.0 está hecho.
 - **Versión:** `1.0.1`, publicada el 2026-12-23. Las novedades, en el [registro de cambios](../CHANGELOG.md).
+- **En preparación:** la 1.1.0, sin publicar. Falta que el propietario confirme el número, el paso a `main` y la publicación.
 - **Siguiente:** T1-18, con lo que encuentren KronFlow y KronDocs. Después, E6, empezando por lo `P0`: cuentas de servicio (T6-01). La [auditoría del 2026-12-23](13-roadmap.md#prioridades) ordenó lo pendiente para agentes.
 - **Del propietario:** lanzar T1-18 en KronFlow y KronDocs, y las decisiones P-03 a P-05 ([decisiones](06-decisiones.md#pendientes-del-propietario)). Comprobar los proveedores reales necesita una aplicación del propietario en Google, Microsoft y GitHub.
 
@@ -43,6 +44,8 @@ La CI ejecuta la suite en Linux con SQLite, PostgreSQL 18 y 19 y, sin bloquear, 
 | Añadirlo con un agente | [Guía](guias/agente.md) y [archivos](../deploy/local) que instalan, registran la aplicación y escriben su configuración con una orden, en `sh` y PowerShell; repetible y sin contraseñas de serie | [test_local_kit.py](../tests/test_local_kit.py) |
 | Documentación | Todo enlace y apartado existe | [test_docs.py](../tests/test_docs.py) |
 | Capacidades y correo | Siete estados calculados, prueba antes de activar, vuelta a lo último que funcionó, dependencias, secretos cifrados y precedencia del despliegue; SMTP con STARTTLS o TLS y prueba a quien la pide | [test_capabilities.py](../tests/test_capabilities.py), [test_browser.py](../tests/test_browser.py) |
+| Capacidades con una orden | `config apply` con un archivo sin secretos: repetible, prueba antes de guardar, todo o nada; lo que falta se conserva y se avisa. Los proveedores externos quedan pendientes de una persona | [test_config_apply.py](../tests/test_config_apply.py) |
+| Alta directa | `prompt=create` abre «Crear una cuenta» y vuelve a la aplicación; solo existe con el registro abierto; con una sesión dice con qué cuenta se entra | [test_direct_signup.py](../tests/test_direct_signup.py) |
 | Acceso por correo | Recuperación, verificación, registro abierto y código; misma respuesta y mismo trabajo haya o no cuenta, un solo uso también a la vez, límites por dirección, cliente e instancia; quien demuestra por primera vez un correo retira lo que otro dejara para entrar; desactivado no existe | [test_email_access.py](../tests/test_email_access.py), [test_browser.py](../tests/test_browser.py) |
 | Segundo factor y bloqueo | TOTP y códigos de recuperación de un solo uso, también en procesos simultáneos; obligatorio sin dejar fuera a nadie; `amr` y `acr` en el ID Token; perderlo revoca sesiones y tokens; siempre queda un propietario que puede entrar; `auth restore-local` | [test_second_factor.py](../tests/test_second_factor.py), [test_browser.py](../tests/test_browser.py) |
 | Proveedores externos | Google, Microsoft, GitHub y OpenID Connect: asistente con prueba que no crea nada; se identifica por emisor y `sub`, y un correo que coincide nunca vincula; cuenta nueva solo con registro abierto y un correo del que responda el proveedor | [test_social_access.py](../tests/test_social_access.py), [test_providers.py](../tests/test_providers.py) |

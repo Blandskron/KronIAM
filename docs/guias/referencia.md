@@ -38,6 +38,7 @@ Se ejecutan en el servidor, con `docker exec kroniam kroniam …`. Quien puede h
 | `kroniam setup-code` | Código de un uso, 30 minutos, para el asistente. Invalida el anterior. En una prueba local, el arranque ya enseña uno en un enlace |
 | `kroniam create-owner --email …` | Crea al propietario sin navegador. Pide la contraseña o la lee de `--password-file`; no existe `--password`, que quedaría en el historial. Si ya hay propietario, sale con código 3; con `--exists-ok`, con 0 sin cambiar nada |
 | `kroniam register-application <archivo>` | Registra o actualiza una [aplicación](#manifiesto-de-una-aplicación) |
+| `kroniam config apply <archivo>` | Deja las [capacidades](#archivo-de-capacidades) como dice un archivo. Desde la 1.1.0 |
 | `kroniam import-users <archivo>` | [Trae personas](importar.md) de otro sistema |
 | `kroniam backup create`, `verify`, `restore` | [Copia](copia.md) cifrada, solo con SQLite |
 | `kroniam maintenance run` | Borra lo caducado. [Prográmala](auditoria.md#programar-el-mantenimiento) una vez al día |
@@ -71,3 +72,52 @@ docker exec kroniam kroniam register-application /data/notas.toml
 | `[[clients]]` | `name`, `kind` (`web`, `frontend` o `api`), `redirect_uris`, `post_logout_redirect_uris` y `secret_file` |
 
 Si el archivo de `secret_file` existe, su contenido es el secreto (32 caracteres o más); si no, se genera uno y se escribe allí una sola vez, legible solo por su dueño. Repetirlo dice qué cambió o «Sin cambios.». Lo que no está en el manifiesto se conserva y se avisa; `--prune` retira esos roles y desactiva esos clientes. `--renew-secret <cliente>` crea otro secreto. Todo queda auditado con `actor=cli`.
+
+## Archivo de capacidades
+
+Un archivo TOML sin secretos, que se puede repetir. Hace lo mismo que **Consola → Capacidades**, con sus mismas validaciones y pruebas. La instancia tiene que estar inicializada.
+
+```text
+# capacidades.toml
+test_recipient = "sistemas@example.org"
+
+[email]
+host = "smtp.example.org"
+port = 587
+security = "starttls"
+username = "kroniam"
+password_file = "/run/secrets/smtp"
+sender = "Tareas <hola@example.org>"
+
+[recovery]
+
+[signup]
+```
+
+```bash
+docker exec kroniam kroniam config apply /data/capacidades.toml
+```
+
+| Clave | Contenido |
+|---|---|
+| `test_recipient` | A quién se envía el mensaje de prueba del correo. Solo hace falta si hay algo que probar |
+| `[capacidad]` | Una tabla por cada una: `email`, `recovery`, `signup`, `login-code`, `invitations`, `passkeys`, `second-factor`, `google`, `microsoft`, `github` y `oidc`. Con nombrarla se activa |
+| `enabled` | Opcional. `false` la desactiva y conserva sus datos |
+| `<secreto>_file` | El archivo montado con el secreto, desde la carpeta del TOML si la ruta es relativa. Escribir el secreto en el TOML es un error |
+
+Los datos de cada una:
+
+| Capacidad | Datos |
+|---|---|
+| `email` | `host`, `port` (587), `security` (`starttls`, `tls` o `none`), `username`, `password_file`, `sender` |
+| `google`, `github` | `client_id`, `client_secret_file` |
+| `microsoft` | Los mismos y `tenant` |
+| `oidc` | Los mismos y `label`, `issuer`, `domains` |
+| Las demás | Ninguno |
+
+- **Repetirla** sin cambios dice «Sin cambios.» y no envía nada.
+- **Todo o nada:** el correo se prueba antes de guardar. Si falla la prueba, un secreto o cualquier dato, sale con error y sigue funcionando lo que había. El fallo de la prueba queda en la auditoría.
+- **Dependencias:** el registro, la recuperación y el código necesitan el correo activo, en el archivo o de antes. El orden no importa. No se activa nada que no esté escrito.
+- **Lo que no está** en el archivo se conserva y se avisa, sea una capacidad o un dato.
+- **Lo que fijan las variables** `KRONIAM_SMTP_*` no se repite aquí: deja `[email]` sin esos datos.
+- **Google, Microsoft, GitHub y OpenID Connect:** su prueba es que una persona entre en el proveedor, así que la orden los deja guardados, dice «Pendiente» y **no los activa**. Alguien los prueba y activa en la consola. Con una configuración ya probada, la orden sí los vuelve a activar. Lo pendiente no es un error: la orden termina con código 0.
