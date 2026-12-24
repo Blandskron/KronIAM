@@ -17,6 +17,7 @@
 - **Porque** todas las dependencias elegidas declaran 5.2. DOT 3.4.2 declara hasta Django 6.0. Agnara exige Python 3.14.
 - **Descartado:** Django 6.1, que DOT aún no declara y cuyo soporte termina en diciembre de 2027; Python 3.13, incompatible con Agnara.
 - **Consecuencia:** la CI prueba 5.2 y, sin bloquear, la siguiente versión. El salto a 6.2 debe terminar antes de abril de 2028.
+- **Revisada el 2026-12-24 con Django 6.1.4:** el mismo código sirve para las dos. Lo único obsoleto era cómo se creaba la conexión SMTP, y ya no se usa ([email.py](../capabilities/email.py)).
 
 ## ADR-03
 

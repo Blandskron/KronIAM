@@ -76,7 +76,7 @@ Comprobado en sus repositorios el 2026-12-24. Ninguno ha encontrado un defecto d
 | Componente | Probado | Sin probar |
 |---|---|---|
 | Python | 3.14, en Windows y Linux | |
-| Django | 5.2.20 y, sin bloquear, 6.0 | 6.2 LTS |
+| Django | 5.2.20 y, sin bloquear, 6.1 | 6.2 LTS, que sale en abril de 2027 |
 | PostgreSQL | 18 y 19 en la CI; 18 en Windows | |
 | SQLite | La de la imagen, 3.46.1 | |
 | Arquitectura | `linux/amd64` y `linux/arm64`, cada una en su equipo de la CI; las guías en Chrome, solo en `amd64` | |
