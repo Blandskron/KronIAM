@@ -166,6 +166,7 @@ def test_a_token_for_the_api_of_its_application(
         "iss": ISSUER,
         "sub": str(app.user.pk),
         "aud": [API],
+        "subject_type": "person",
         "client_id": app.client.client_id,
         "scope": "openid",
         "iat": seen["exp"] - 600,

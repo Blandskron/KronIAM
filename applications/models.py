@@ -1,19 +1,19 @@
 import uuid
 from functools import cached_property
 from typing import Any, ClassVar, Self
-from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
+from django.utils import timezone
 from jwcrypto import jwk
 from oauth2_provider.models import AbstractApplication
 
-from applications.uris import only_this_machine, validate_redirects, validate_resource
+from applications.uris import only_this_machine, origin_of, validate_redirects, validate_resource
 from authorization.models import Group
 from core import signing
-from organizations.models import Organization, OrganizationManager
+from organizations.models import Membership, Organization, OrganizationManager
 
 
 class Application(models.Model):
@@ -42,6 +42,8 @@ class Application(models.Model):
     resource = models.CharField(
         "identificador de recurso", max_length=255, blank=True, validators=[validate_resource]
     )
+    # Para un servidor MCP: sin pedir ``resource`` no se emite nada (ADR-27).
+    requires_resource = models.BooleanField("exige pedir su recurso", default=False)
     status = models.CharField("estado", max_length=16, choices=Status, default=Status.ACTIVE)
     # De quien opera la plataforma: quien entra ve su nombre y no se le pide permiso (ADR-25).
     first_party = models.BooleanField("aplicación propia", default=False)
@@ -61,6 +63,10 @@ class Application(models.Model):
             models.CheckConstraint(
                 condition=models.Q(status__in=["active", "disabled"]),
                 name="application_status_valid",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(requires_resource=False) | ~models.Q(resource=""),
+                name="application_required_resource_exists",
             ),
         ]
 
@@ -146,16 +152,29 @@ class Client(AbstractApplication):  # type: ignore[misc]
     class Kind(models.TextChoices):
         """Quien se ejecuta en un servidor guarda un secreto; quien llega a la persona, no.
 
-        Una API no inicia sesión: solo se identifica para consultar tokens.
+        Una API no inicia sesión: solo se identifica para consultar tokens. Un servicio y un
+        agente llaman a la API de la aplicación con su propia identidad, sin una persona.
         """
 
         WEB = "web", "Web"
         FRONTEND = "frontend", "Frontend"
         API = "api", "API"
+        SERVICE = "service", "Cuenta de servicio"
+        AGENT = "agent", "Agente"
 
     application = models.ForeignKey(Application, on_delete=models.PROTECT, related_name="clients")
     kind = models.CharField("tipo", max_length=16, choices=Kind, default=Kind.WEB)
     enabled = models.BooleanField("activo", default=True)
+    # Solo de un servicio, si se quiere, y de un agente, siempre.
+    expires_at = models.DateTimeField("caduca", null=True, blank=True)
+    # Quien responde de un agente. Si deja de estar activo, el agente se desactiva.
+    responsible = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="agents",
+    )
 
     objects: ClassVar[ClientManager] = ClientManager()
 
@@ -163,7 +182,7 @@ class Client(AbstractApplication):  # type: ignore[misc]
         verbose_name = "cliente"
         verbose_name_plural = "clientes"
         constraints: ClassVar[list[models.BaseConstraint]] = [
-            # Lo demás de DOT no se ofrece. Las cuentas de servicio amplían la primera.
+            # Lo demás de DOT no se ofrece. Quien no inicia sesión lo limita ``allows_grant_type``.
             models.CheckConstraint(
                 condition=models.Q(authorization_grant_type="authorization-code"),
                 name="client_grant_type_allowed",
@@ -176,33 +195,77 @@ class Client(AbstractApplication):  # type: ignore[misc]
             ),
             models.CheckConstraint(
                 condition=models.Q(kind="frontend", client_type="public")
-                | models.Q(kind__in=["web", "api"], client_type="confidential"),
+                | models.Q(kind__in=["web", "api", "service", "agent"], client_type="confidential"),
                 name="client_kind_matches_type",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(kind__in=["service", "agent"]) | models.Q(expires_at=None),
+                name="client_only_machines_expire",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(kind="agent") | models.Q(responsible=None),
+                name="client_only_agents_have_responsible",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(kind="agent")
+                | models.Q(enabled=False)
+                | models.Q(responsible__isnull=False, expires_at__isnull=False),
+                name="client_agent_has_responsible_and_end",
             ),
         ]
 
+    @property
+    def is_machine(self) -> bool:
+        """Un servicio o un agente: el ``sub`` de sus tokens es él."""
+        return self.kind in (self.Kind.SERVICE, self.Kind.AGENT)
+
+    @property
+    def signs_in(self) -> bool:
+        """Si lleva a una persona a la página de acceso."""
+        return self.kind in (self.Kind.WEB, self.Kind.FRONTEND)
+
+    @property
+    def expired(self) -> bool:
+        return self.expires_at is not None and self.expires_at <= timezone.now()
+
+    @property
+    def answered_for(self) -> bool:
+        """Si el responsable sigue activo, él y su membresía en la organización dueña."""
+        person = self.responsible
+        return (
+            person is not None
+            and person.is_active
+            and Membership.objects.in_organization(self.application.organization)
+            .filter(user=person, status=Membership.Status.ACTIVE)
+            .exists()
+        )
+
     def clean(self) -> None:
-        api = self.kind == self.Kind.API
         try:
             super().clean()
         except ValidationError as error:
             problems = error.message_dict
-            if api:
-                # DOT exige un retorno a todo cliente de código; una API no lo usa.
+            if not self.signs_in:
+                # DOT exige un retorno a todo cliente de código; estos no lo usan.
                 problems.pop("redirect_uris", None)
             if problems:
                 raise ValidationError(problems) from None
-        if api and (self.redirect_uris.strip() or self.post_logout_redirect_uris.strip()):
-            raise ValidationError(
-                {"redirect_uris": ["Una API no inicia sesión: no lleva retornos."]}
+        if not self.signs_in and (
+            self.redirect_uris.strip() or self.post_logout_redirect_uris.strip()
+        ):
+            text = (
+                "Una API no inicia sesión: no lleva retornos."
+                if self.kind == self.Kind.API
+                else "Un servicio o un agente no inicia sesión: no lleva retornos."
             )
+            raise ValidationError({"redirect_uris": [text]})
         validate_redirects(self.redirect_uris.split())
         logouts = self.post_logout_redirect_uris.split()
         validate_redirects(logouts, "post_logout_redirect_uris")
 
     def allows_grant_type(self, *grant_types: str) -> bool:
-        """Una API solo pide tokens para sí misma; un cliente que inicia sesión, nunca."""
-        if self.kind == self.Kind.API:
+        """Quien no inicia sesión solo pide tokens para sí mismo; quien la inicia, nunca."""
+        if not self.signs_in:
             return grant_types == (self.GRANT_CLIENT_CREDENTIALS,)
         return bool(super().allows_grant_type(*grant_types))
 
@@ -213,6 +276,8 @@ class Client(AbstractApplication):  # type: ignore[misc]
             self.enabled
             and application.status == Application.Status.ACTIVE
             and application.organization.status == Organization.Status.ACTIVE
+            and not self.expired
+            and (self.kind != self.Kind.AGENT or self.answered_for)
         )
 
     def redirect_uri_allowed(self, uri: str) -> bool:
@@ -304,6 +369,34 @@ class ApplicationRoleAssignment(models.Model):
         return f"{self.role_id} para {self.user_id}"
 
 
+class ClientRole(models.Model):
+    """Rol de la aplicación dado a uno de sus servicios o agentes.
+
+    Vale en la organización dueña de la aplicación, la única en la que actúa.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    client = models.ForeignKey(Client, on_delete=models.CASCADE, related_name="machine_roles")
+    role = models.ForeignKey(
+        ApplicationRole, on_delete=models.CASCADE, related_name="machine_grants"
+    )
+    # Nadie, si lo dio el manifiesto.
+    granted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    created_at = models.DateTimeField("creado", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "rol de un servicio o agente"
+        verbose_name_plural = "roles de servicios y agentes"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(fields=["client", "role"], name="client_role_unique"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.role_id} para {self.client_id}"
+
+
 class ApplicationRoleGroupAssignment(models.Model):
     """Rol de aplicación concedido a un grupo: lo tiene cada miembro mientras siga en él."""
 
@@ -333,15 +426,3 @@ class ApplicationRoleGroupAssignment(models.Model):
     def save(self, *args: Any, **kwargs: Any) -> None:
         self.organization_id = self.group.organization_id
         super().save(*args, **kwargs)
-
-
-def origin_of(uri: str) -> str:
-    """El origen como lo envía un navegador: esquema y servidor en minúsculas, sin puerto por
-    defecto."""
-    parts = urlsplit(uri)
-    scheme, host = parts.scheme.lower(), (parts.hostname or "").lower()
-    if ":" in host:
-        host = f"[{host}]"
-    default = {"http": 80, "https": 443}.get(scheme)
-    port = f":{parts.port}" if parts.port and parts.port != default else ""
-    return f"{scheme}://{host}{port}"

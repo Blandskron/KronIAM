@@ -264,6 +264,20 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 
 **GitHub Packages** se publica desde el mismo día como copia firmada; Docker Hub sigue siendo el registro de las guías.
 
+## ADR-27
+
+**Un servicio o un agente es un cliente de la aplicación cuya API llama, y solo vale para ella.** Implementada el 2026-12-23 en T6-01, T6-04 y T6-05 ([machines.py](../applications/machines.py), [validator.py](../oidc/validator.py), [uris.py](../applications/uris.py); [test_machines.py](../tests/test_machines.py), [test_resources.py](../tests/test_resources.py)).
+
+- **Dónde se registra:** en la aplicación dueña de la API, así que decide quien responde de ella y no hace falta una autorización cruzada. Quien llama a dos APIs tiene dos identidades. **Descartado:** una identidad con una lista de destinos, que al filtrarse los abriría todos.
+- **Qué puede hacer:** lo dicen los roles de esa aplicación, que concede quien los concede a las personas. No hay `scope`: una petición no pide permisos. En KronIAM no puede nada, ni preguntar por tokens ajenos.
+- **Organización:** la dueña de la aplicación, siempre. Trabajar en otra exigiría que esa lo autorizara; se decidirá si hace falta.
+- **`sub`** es su `client_id` (RFC 9068, 2.2, para `client_credentials`), y `subject_type` distingue `person`, `service` y `agent`. Un token así solo existe si la dueña de la API lo registró: nadie los recibe por actualizar.
+- **Agente:** responsable activo y caducidad de hasta 365 días, exigidos también por la base. Si el responsable se suspende, se da de baja o sale de la organización, se desactiva en la misma transacción y no vuelve solo.
+- **Revocar es inmediato:** cambiar el secreto o desactivarlo borra lo emitido. La emisión comprueba el secreto otra vez con el turno del cliente, para que no salga nada después.
+- **Recurso canónico:** servidor en minúsculas y sin puerto por defecto; la ruta se respeta, también la barra final. Los de antes se comparan así, pero **no se reescriben**: sus APIs comparan `aud` con lo que ya reciben.
+- **`requires_resource`** es de cada aplicación y nace apagado: exigirlo a todas rompería a quien hoy entra sin él. Para servicios y agentes es obligatorio siempre.
+- **RFC 9728:** los metadatos de `/api/v1/` se anuncian en su 401. La consola y el resto de la API siguen con sesión.
+
 ## Pendientes del propietario
 
 | ID | Decisión | Recomendación | Bloquea |

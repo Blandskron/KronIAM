@@ -14,7 +14,7 @@ ALLOWED: dict[str, set[str]] = {
     "organizations": {"core", "accounts", "audit"},
     "authorization": {"core", "accounts", "organizations", "audit"},
     "api": {"core", "accounts", "audit", "organizations", "authorization", "applications"}
-    | {"oidc"},
+    | {"oidc", "installation"},
     "installation": {"core", "audit", "accounts", "organizations", "authorization"}
     | {"applications", "capabilities"},
     "applications": {"core", "audit", "accounts", "organizations", "authorization"},

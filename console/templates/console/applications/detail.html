@@ -99,6 +99,20 @@
   {% endif %}
 {% endui %}
 
+{% if can_manage and application.resource %}
+{% url 'application-requires-resource' application.pk as require_resource %}
+{% ui "card" title="Servidor MCP" id="resource-title" %}
+  {% if application.requires_resource %}
+  <p>Sin el parámetro <code>resource</code> no se emite ningún token.</p>
+  {% else %}
+  <p>Si su API es un servidor MCP, exige <code>resource</code>: así cada token dice para qué servidor es.</p>
+  {% endif %}
+  {% ui "post" action=require_resource %}
+    {% if application.requires_resource %}{% ui "button" label="Dejar de exigirlo" name="required" value="0" variant="secondary" %}{% else %}{% ui "button" label="Exigir resource" name="required" value="1" variant="secondary" %}{% endif %}
+  {% endui %}
+{% endui %}
+{% endif %}
+
 {% if can_own %}
 {% url 'application-first-party' application.pk as own %}
 {% ui "card" title="Aplicación propia" id="own-title" %}

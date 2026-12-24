@@ -13,7 +13,9 @@ PASSWORD_HELP = "Al menos 15 caracteres. Una frase larga es mejor que símbolos 
 
 class EmailField(forms.EmailField):
     def clean(self, value: Any) -> str:
-        return normalize_email(super().clean(value))
+        email = super().clean(value)
+        # Vacío solo llega aquí si el campo es opcional.
+        return normalize_email(email) if email else ""
 
 
 class LoginForm(KronForm):

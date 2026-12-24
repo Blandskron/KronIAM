@@ -107,6 +107,7 @@ def test_public_endpoints_are_the_expected_ones() -> None:
         *("/login/second-factor/", "/login/with/x/", "/login/with/x/callback/", "/login/passkey/"),
         "/invitation/x/",
         *("/.well-known/openid-configuration", "/.well-known/oauth-authorization-server"),
+        "/.well-known/oauth-protected-resource/api/v1/",
         *("/oauth/authorize", "/oauth/token", "/oauth/userinfo", "/oauth/jwks.json"),
         *("/oauth/revoke", "/oauth/introspect", "/oauth/logout"),
     }
