@@ -1,6 +1,8 @@
 """El script de publicación, sin red ni registro: las órdenes se simulan."""
 
+import io
 import json
+import tarfile
 from pathlib import Path
 
 import build_image
@@ -11,11 +13,33 @@ COMMIT = "a" * 40
 VERSION = build_image.reference().partition(":")[2]
 
 
+DIGEST = "sha256:" + "c" * 64
+NAMES = {
+    "io.containerd.image.name": f"docker.io/library/kroniam:{VERSION}-amd64",
+    "org.opencontainers.image.ref.name": f"{VERSION}-amd64",
+}
+
+
+def save(archive: Path, name: str = "index.json") -> None:
+    """Un archivo como el de ``docker save`` en la CI, con la marca que deja allí Docker."""
+    notes = {"containerd.io/distribution.source.docker.io": "library/kroniam"} | NAMES
+    index = {"schemaVersion": 2, "manifests": [{"digest": DIGEST, "annotations": notes}]}
+    with tarfile.open(archive, "w") as tar:
+        folder = tarfile.TarInfo("blobs")
+        folder.type = tarfile.DIRTYPE
+        tar.addfile(folder)
+        for path, data in (("blobs/capa", b"capa"), (name, json.dumps(index).encode())):
+            member = tarfile.TarInfo(path)
+            member.size = len(data)
+            tar.addfile(member, io.BytesIO(data))
+
+
 class Fake:
     """Responde como gh y docker. Guarda cada orden."""
 
     def __init__(self, conclusion: str = "success", arm64: str = "success", **labels: str) -> None:
         self.commands: list[list[str]] = []
+        self.loaded: list[dict[str, bytes]] = []
         self.main, self.registry = COMMIT, "not found"
         self.conclusion, self.arm64 = conclusion, arm64
         self.labels = {
@@ -38,6 +62,12 @@ class Fake:
                 folder = Path(command[command.index("--dir") + 1])
                 folder.mkdir(parents=True)
                 (folder / "sbom.cdx.json").write_text("{}")
+                save(folder / f"kroniam-{folder.name}.tar")
+                return ""
+            case ["docker", "load", "--input"]:
+                with tarfile.open(command[3]) as tar:
+                    files = {m.name: tar.extractfile(m) for m in tar if m.isfile()}
+                    self.loaded.append({name: f.read() for name, f in files.items() if f})
                 return ""
             case ["docker", "image", "inspect"]:
                 arch = command[3].rpartition("-")[2]
@@ -80,6 +110,26 @@ def test_publishes_the_index_of_both_after_typing_the_tag() -> None:
     assert create[create.index("--tag") + 1] == tag
     assert create[-2:] == [f"{tag}-amd64", f"{tag}-arm64"]
     assert not any("latest" in part for c in fake.commands for part in c)
+
+
+def test_docker_never_looks_for_the_layers_in_a_foreign_repository() -> None:
+    """Con la marca de ``library/kroniam``, Docker Hub rechaza la subida."""
+    fake = Fake()
+
+    assert publish(fake) == 0
+
+    assert len(fake.loaded) == 2
+    for files in fake.loaded:
+        assert files["blobs/capa"] == b"capa"
+        [image] = json.loads(files["index.json"])["manifests"]
+        assert image == {"digest": DIGEST, "annotations": NAMES}
+
+
+def test_an_archive_that_is_not_an_image_is_refused(tmp_path: Path) -> None:
+    save(tmp_path / "x.tar", name="otro.json")
+
+    with pytest.raises(publish_image.Refused):
+        publish_image.forget_source(tmp_path / "x.tar")
 
 
 def latest(fake: Fake, confirm: str = "blandskron/kroniam:latest") -> int:

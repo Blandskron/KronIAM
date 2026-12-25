@@ -17,9 +17,11 @@ conserva el SBOM al cargar la imagen, y haber entrado en el registro con ``docke
 """
 
 import argparse
+import io
 import json
 import subprocess
 import sys
+import tarfile
 import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -31,6 +33,8 @@ ARCHITECTURES = ("amd64", "arm64")
 WORKFLOW = "ci.yml"
 # Etiquetas de los trabajos de la imagen en ci.yml.
 JOBS = {arch: f"image ({arch}" for arch in ARCHITECTURES}
+# Marca con la que Docker apunta de qué repositorio salió una imagen.
+SOURCE = "containerd.io/distribution.source."
 
 type Runner = Callable[[list[str]], str]
 
@@ -92,6 +96,35 @@ def ci_run(commit: str, run_id: str | None, call: Runner) -> str:
     return run_id
 
 
+def forget_source(archive: Path) -> None:
+    """Quita de ``index.json`` el repositorio del que Docker cree que salió la imagen.
+
+    La CI la llama ``kroniam``, que para Docker es ``library/kroniam`` en Docker Hub, un repositorio
+    ajeno. Al subirla intenta reutilizar sus capas, Docker Hub lo rechaza y Docker 28 se detiene con
+    ``insufficient_scope``. La marca está fuera de la imagen: su digest no cambia.
+    """
+    clean = archive.with_suffix(".clean")
+    found = False
+    with tarfile.open(archive, "r:") as old, tarfile.open(clean, "w") as new:
+        for member in old:
+            content = old.extractfile(member) if member.isfile() else None
+            if content and member.name == "index.json":
+                found = True
+                index = json.load(content)
+                for image in index["manifests"]:
+                    notes = image.get("annotations") or {}
+                    image["annotations"] = {
+                        name: value for name, value in notes.items() if not name.startswith(SOURCE)
+                    }
+                data = json.dumps(index).encode()
+                member.size = len(data)
+                content = io.BytesIO(data)
+            new.addfile(member, content)
+    if not found:
+        raise Refused(f"{archive.name} no es una imagen OCI.")
+    clean.replace(archive)
+
+
 def load(run_id: str, version: str, commit: str, folder: Path, call: Runner) -> dict[str, str]:
     """Descarga y carga cada imagen; comprueba arquitectura, versión, commit y SBOM."""
     images = {}
@@ -100,7 +133,9 @@ def load(run_id: str, version: str, commit: str, folder: Path, call: Runner) -> 
         call(["gh", "run", "download", run_id, "--name", f"image-{arch}", "--dir", str(target)])
         if not (target / "sbom.cdx.json").is_file():
             raise Refused(f"Falta el SBOM de {arch}.")
-        call(["docker", "load", "--input", str(target / f"kroniam-{arch}.tar")])
+        archive = target / f"kroniam-{arch}.tar"
+        forget_source(archive)
+        call(["docker", "load", "--input", str(archive)])
         image = f"kroniam:{version}-{arch}"
         seen = json.loads(call(["docker", "image", "inspect", image]))[0]
         labels = seen["Config"].get("Labels") or {}
