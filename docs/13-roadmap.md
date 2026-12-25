@@ -4,11 +4,11 @@ La única lista de tareas de KronIAM. Lo hecho está en [ESTADO](ESTADO.md#hecho
 
 ## Ahora
 
-La 1.1.0 está publicada. Solo quedan dos ajustes en Docker Hub y GitHub, y **ninguno es código**.
+La 1.1.0 está publicada. Solo quedan una comprobación y un ajuste, en Docker Hub y GitHub.
 
 | ID | Tarea | Quién | Hecha cuando |
 |---|---|---|---|
-| R-01 | Dar al token de Docker Hub (`DOCKERHUB_TOKEN`) el permiso «Read, Write, Delete». El actual entra, pero no puede subir imágenes (`insufficient_scope`) ni cambiar la ficha (403), y un parche de seguridad habría que subirlo a mano | Propietario | El flujo de publicación termina bien en los dos registros, y el de la ficha también |
+| R-01 | Confirmar que GitHub vuelve a subir `latest` a Docker Hub. Fallaba con `insufficient_scope` porque Docker buscaba las capas en `library/kroniam`, no por el token; el guion ya quita esa marca, pero solo se comprueba al publicar desde `main` | Mantenimiento | El flujo de publicación termina bien en los dos registros |
 | R-02 | Activar las alertas de Dependabot en GitHub, hoy apagadas | Propietario | GitHub avisa de una dependencia vulnerable sin esperar a un cambio |
 
 ## Futuro lejano

@@ -75,7 +75,7 @@ uv run python deploy/publish_image.py --repository blandskron/kroniam           
 Con `--latest`, el commit tiene que ser el último de `main` en GitHub. Sin ella, la versión no puede estar ya en el registro: una estable no se sobrescribe.
 
 1. Busca la ejecución de la CI del commit actual, que debe haber pasado entera, con los dos trabajos de la imagen.
-2. Descarga sus artefactos: la imagen probada de cada arquitectura y su SBOM CycloneDX. Comprueba arquitectura, versión y commit en las etiquetas OCI.
+2. Descarga sus artefactos: la imagen probada de cada arquitectura y su SBOM CycloneDX. Les quita la marca `library/kroniam`, que hacía a Docker Hub rechazar la subida, y comprueba arquitectura, versión y commit en las etiquetas OCI.
 3. Enseña el plan y **solo sigue si se escribe la etiqueta completa**, o si ya se dio con `--confirm <etiqueta>`. Sin terminal ni `--confirm`, o con el árbol cambiado, no publica.
 4. Sube `<etiqueta>-amd64` y `<etiqueta>-arm64`, con el SBOM de BuildKit adjunto, y crea el índice `<etiqueta>`.
 
