@@ -31,7 +31,7 @@ La interfaz es **KronIAM by BLANDSKRON** sobre el [KronDesignSystem](https://git
 
 ### KronDesignSystem
 
-Consultado el 2026-12-22: `HEAD` `980c122`, licencia MIT. `@blandskron/design-system` **0.1.0-alpha.1** es su única versión útil en npm: `EXPERIMENTAL`.
+Consultado el 2026-12-29: `@blandskron/design-system` **0.2.0** (`e67873d`), licencia MIT. Es anterior a la 1.0, y una versión menor puede cambiar su API.
 
 - La copia de [core/static/kds](../core/static/kds/origin.json) lleva la integridad de npm y el hash de cada archivo, que una prueba compara. Incluye los avisos de sus tipografías (OFL) e iconos (ISC/MIT). No se edita: [update_kds.py](../deploy/update_kds.py) la rehace desde una versión exacta, sin Node.
 - Se activa en la plantilla base con `.kron`, `data-brand="kroniam"`, `data-theme` y `data-density`.
