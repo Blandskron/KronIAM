@@ -2,6 +2,12 @@
 
 Versiones `MAYOR.MENOR.PARCHE`. Qué se mantiene entre ellas está en el [contrato](docs/guias/contrato.md#qué-no-cambiará-sin-aviso).
 
+## Sin publicar
+
+- Los enlaces con aspecto de botón, como «Añadir persona» o «Crear organización», se leen al pasar el cursor. Antes su texto casi se confundía con el fondo.
+- Cada estado tiene su propio color de fondo en las listas y las fichas; antes todos compartían el de la marca. Los campos de varias líneas son algo más altos.
+- La interfaz usa KronDesignSystem 0.2.0.
+
 ## 1.1.0 (2026-12-24)
 
 La base se migra sola al arrancar y no hay vuelta atrás salvo restaurarla: haz antes una [copia](docs/guias/copia.md). Lo que ya funcionaba con la 1.0 sigue igual.
