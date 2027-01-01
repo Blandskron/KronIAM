@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 from allauth.mfa.models import Authenticator
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import connection
 from django.test import Client
 from front import Front, conforms
 from pytest_django import Settings
@@ -131,13 +131,14 @@ def test_no_operation_fails_with_what_nobody_should_send(
         for name, value in found.items():
             url = url.replace(f"<{name}>", value)
         for query, body in attempts(route, method):
-            before = transaction.savepoint()
+            # No ``atomic``: contar un intento exige no ir dentro de otra transacción.
+            before = connection.savepoint()
             response = front.http.generic(
                 *(method.upper(), url + query, body),
                 content_type="application/json",
                 headers={"X-CSRFToken": front.token},
             )
-            transaction.savepoint_rollback(before)
+            connection.savepoint_rollback(before)
             front.http.cookies = deepcopy(cookies)
             conforms(method, url + query, response)
             seen[response.status_code] += 1

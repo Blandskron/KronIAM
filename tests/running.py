@@ -83,7 +83,8 @@ def kroniam(*arguments: str, **extra: str) -> subprocess.CompletedProcess[str]:
         env=environment(**extra),
         capture_output=True,
         encoding="utf-8",
-        timeout=60,
+        # Migrar son 90 pasos: medio minuto en un portátil, y más si hace otras cosas a la vez.
+        timeout=180,
     )
 
 
