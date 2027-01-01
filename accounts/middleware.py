@@ -2,7 +2,7 @@ from collections.abc import Callable
 from typing import Any
 from urllib.parse import urlencode
 
-from django.http import HttpRequest, HttpResponse, HttpResponseRedirect, JsonResponse
+from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.urls import reverse
 
 from accounts import second_factor, services
@@ -11,6 +11,7 @@ from accounts.sessions import SECOND_FACTOR
 from capabilities import catalog
 from capabilities.services import in_use
 from core.access import PUBLIC, ask_to_log_in
+from core.http import API, problem
 
 type View = Callable[..., Any]
 
@@ -59,8 +60,8 @@ class SecondFactorMiddleware:
             return None
         if hasattr(view, "allowed_without_second_factor") or not lacks_second_factor(request):
             return None
-        if request.path.startswith("/api/"):
+        if request.path.startswith(API):
             detail = "Hace falta un segundo factor. Abre tu cuenta y configúralo."
-            return JsonResponse({"code": "second_factor_required", "detail": detail}, status=403)
+            return problem("second_factor_required", detail, 403)
         path = request.get_full_path() if request.method in {"GET", "HEAD"} else "/"
         return ask_for_second_factor(request, path)

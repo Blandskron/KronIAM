@@ -157,6 +157,7 @@ def test_headers_and_cookies(client: Client, owner: User) -> None:
     assert "unsafe" not in policy
     assert page["X-Frame-Options"] == "DENY"
     assert page["X-Content-Type-Options"] == "nosniff"
+    assert "camera=()" in page["Permissions-Policy"]
     assert page["Cache-Control"] == "no-store"
     static = get_static(client, "/static/kds/core.css")
     assert static.status_code == 200
@@ -164,10 +165,17 @@ def test_headers_and_cookies(client: Client, owner: User) -> None:
 
 
 @pytest.mark.parametrize(
-    ("url", "prefix", "secure"),
-    [("https://id.example.org", "__Host-", True), ("http://localhost:8080", "", False)],
+    ("url", "prefix", "secure", "years"),
+    [
+        ("https://id.example.org", "__Host-", True, 1),
+        ("http://localhost:8080", "", False, 0),
+        # El navegador lo guarda por nombre: dejaría sin abrir los demás puertos de localhost.
+        ("https://localhost:8443", "__Host-", True, 0),
+    ],
 )
-def test_https_protects_every_cookie(url: str, prefix: str, secure: bool) -> None:
+def test_https_protects_every_cookie_and_stays(
+    url: str, prefix: str, secure: bool, years: int
+) -> None:
     code = """
 import json
 from config import settings as s
@@ -175,6 +183,7 @@ print(json.dumps({
     s.SESSION_COOKIE_NAME: s.SESSION_COOKIE_SECURE,
     s.CSRF_COOKIE_NAME: s.CSRF_COOKIE_SECURE,
     s.THEME_COOKIE_NAME: s.SESSION_COOKIE_SECURE,
+    "hsts": s.SECURE_HSTS_SECONDS,
 }))
 """
     result = subprocess.run(
@@ -189,6 +198,7 @@ print(json.dumps({
         f"{prefix}kroniam_session": secure,
         f"{prefix}kroniam_csrf": secure,
         f"{prefix}kroniam_theme": secure,
+        "hsts": years * 365 * 24 * 3600,
     }
 
 

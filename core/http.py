@@ -1,10 +1,11 @@
 import secrets
 from urllib.parse import urlsplit
 
-from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
+from django.http import HttpRequest, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import render
 from django.urls import Resolver404, resolve
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.views import defaults
 from django.views.decorators.http import require_safe
 
 from core.access import public
@@ -15,6 +16,42 @@ def local_path(value: str | None, default: str) -> str:
     if value and value.startswith("/") and url_has_allowed_host_and_scheme(value, None):
         return value
     return default
+
+
+API = "/api/v1/"
+
+
+def problem(code: str, detail: str, status: int) -> JsonResponse:
+    """Un error de la API antes de llegar a ella, con la forma de los suyos (``api.errors``)."""
+    return JsonResponse({"code": code, "detail": detail}, status=status)
+
+
+def refuse(request: HttpRequest, title: str, text: str, *, status: int, code: str) -> HttpResponse:
+    """Una página con el motivo o, a quien llama a la API, el mismo motivo en JSON."""
+    if request.path.startswith(API):
+        return problem(code, f"{title}. {text}", status)
+    return render(request, "core/message.html", {"title": title, "text": text}, status=status)
+
+
+# Los tres de ``config.urls``: lo que falla sin llegar a una vista, o dentro de ella.
+
+
+def invalid(request: HttpRequest, exception: Exception) -> HttpResponse:
+    if request.path.startswith(API):
+        return problem("bad_request", "La petición no es válida. Revisa la dirección.", 400)
+    return defaults.bad_request(request, exception)
+
+
+def missing(request: HttpRequest, exception: Exception) -> HttpResponse:
+    if request.path.startswith(API):
+        return problem("not_found", "Esta ruta no existe. Las de la API terminan en «/».", 404)
+    return defaults.page_not_found(request, exception)
+
+
+def failed(request: HttpRequest) -> HttpResponse:
+    if request.path.startswith(API):
+        return problem("error", "Algo ha fallado y ha quedado registrado.", 500)
+    return defaults.server_error(request)
 
 
 # Destinos pendientes en la sesión, por clave. Pocos: se usan al momento.

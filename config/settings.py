@@ -71,7 +71,7 @@ MIDDLEWARE = [
     "whitenoise.middleware.WhiteNoiseMiddleware",
     # Antes de la sesión: sin inicializar no hay nada que consultar.
     "installation.middleware.InstallationMiddleware",
-    "django.contrib.sessions.middleware.SessionMiddleware",
+    "core.middleware.SessionMiddleware",
     "core.middleware.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -118,6 +118,9 @@ CSRF_COOKIE_NAME = f"{_prefix}kroniam_csrf"
 THEME_COOKIE_NAME = f"{_prefix}kroniam_theme"
 ENTRY_COOKIE_NAME = f"{_prefix}kroniam_entry"
 CSRF_COOKIE_HTTPONLY = True
+# Un año sin volver a HTTP, solo en este host. En la propia máquina no: el navegador lo guarda
+# por nombre, sin mirar el puerto, y dejaría de abrir lo demás que haya en ``localhost``.
+SECURE_HSTS_SECONDS = 365 * 24 * 60 * 60 if _https and "localhost" not in ALLOWED_HOSTS else 0
 CSRF_TRUSTED_ORIGINS = [KRONIAM.public_url] if KRONIAM.public_url else []
 X_FRAME_OPTIONS = "DENY"
 
@@ -190,25 +193,25 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["api.access.SessionAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["api.access.HasDeclaredAccess"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
-    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_PARSER_CLASSES": ["api.parsers.SmallJsonParser"],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "api.errors.handle",
 }
 SPECTACULAR_SETTINGS = {
+    # Los textos y lo de OAuth 2.0 los añade ``api.schema``.
     "TITLE": "API de KronIAM",
-    "DESCRIPTION": (
-        "Consulta de personas, roles y auditoría con la sesión de la consola y sus mismos "
-        "permisos. El directorio de miembros es para aplicaciones: un cliente API con un "
-        "token de credenciales de cliente. OAuth 2.0 y OpenID Connect no forman parte de "
-        "esta API."
-    ),
     # La del contrato, no la de KronIAM.
-    "VERSION": "1.1.0",
+    "VERSION": "1.2.0",
     "OAS_VERSION": "3.1.0",
     "SCHEMA_PATH_PREFIX": "/api/v1",
+    # En el orden de ``api.urls``, que es el de uso.
+    "SORT_OPERATIONS": False,
     # El de personas conserva el nombre que ya tenía en el esquema publicado.
     "ENUM_NAME_OVERRIDES": {
         "StatusEnum": "accounts.models.User.Status",
         "MemberStatusEnum": ["active", "invited", "suspended"],
+        "OrganizationStatusEnum": "organizations.models.Organization.Status",
+        "ApplicationStatusEnum": "applications.models.Application.Status",
+        "AccessStatusEnum": "api.entering.STATUSES",
     },
 }

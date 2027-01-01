@@ -45,6 +45,8 @@ def test_only_setup_answers_before_initializing(client: Client, path: str) -> No
     assert client.get("/setup/").status_code == 200
     assert get_static(client, "/static/kds/core.css").status_code == 200
     assert client.get("/health/live").status_code == 200
+    # Un programa lo entiende sin leer una página.
+    assert client.get("/api/v1/me/").json()["code"] == "unavailable"
 
 
 def test_setup_creates_the_owner_and_logs_in(client: Client) -> None:

@@ -6,6 +6,7 @@ acertar, la operación continúa sin repetirla.
 
 import time
 from datetime import timedelta
+from enum import Enum, auto
 from functools import wraps
 from typing import Any
 
@@ -103,6 +104,32 @@ def recent_login_to_open(view: View) -> View:
         return view(request, *args, **kwargs)
 
     return wrapper
+
+
+class Missing(Enum):
+    """Lo que falta para seguir, a quien no lo pide con una página: la API."""
+
+    NOTHING = auto()
+    # Escribirla otra vez.
+    PASSWORD = auto()
+    # No tiene ninguna: hay que fijarla antes.
+    NEW_PASSWORD = auto()
+    # Tampoco, pero basta con volver a entrar.
+    LOGIN = auto()
+
+
+def missing(request: HttpRequest, *, or_login: bool = False) -> Missing:
+    """Lo mismo que exigen ``recent_password_required`` y, con ``or_login``,
+    ``recent_login_to_open``."""
+    if or_login and not services.logged_in(request).has_usable_password():
+        return Missing.LOGIN if _age(request) > RECENT.total_seconds() else Missing.NOTHING
+    return missing_password(request) if _is_stale(request) else Missing.NOTHING
+
+
+def missing_password(request: HttpRequest) -> Missing:
+    """Lo que hace falta para confirmar, sin mirar cuándo se hizo la última vez."""
+    has_one = services.logged_in(request).has_usable_password()
+    return Missing.PASSWORD if has_one else Missing.NEW_PASSWORD
 
 
 def _is_stale(request: HttpRequest) -> bool:
