@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mi front</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <main>
+    <h1 id="title" tabindex="-1">Mi front</h1>
+    <p id="status" role="status"></p>
+
+    <section id="enter" hidden>
+      <form name="login">
+        <label>Correo <input name="email" type="email" autocomplete="username" required></label>
+        <label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label>
+        <button>Entrar</button>
+      </form>
+      <p id="providers"></p>
+      <form name="signup" hidden>
+        <label>Tu correo <input name="email" type="email" autocomplete="email" required></label>
+        <button>Crear una cuenta</button>
+      </form>
+      <form name="recovery" hidden>
+        <label>El correo de tu cuenta <input name="email" type="email" autocomplete="email" required></label>
+        <button>No recuerdo la contraseña</button>
+      </form>
+    </section>
+
+    <section id="factor" hidden>
+      <form name="factor">
+        <label>Código de tu aplicación de códigos <input name="code" autocomplete="one-time-code" required></label>
+        <button>Seguir</button>
+      </form>
+    </section>
+
+    <section id="setup" hidden>
+      <p>Escanea la imagen con tu aplicación de códigos, o escribe la clave.</p>
+      <img id="qr" alt="Código QR con la clave" width="200" height="200">
+      <p><code id="secret"></code></p>
+      <form name="enable">
+        <label>Código que te da <input name="code" inputmode="numeric" autocomplete="one-time-code" required></label>
+        <button>Activar</button>
+      </form>
+    </section>
+
+    <section id="link" hidden>
+      <p id="link-text"></p>
+      <form name="link">
+        <label id="link-name">Nombre <input name="display_name" autocomplete="name"></label>
+        <label>Contraseña nueva <input name="password" type="password" autocomplete="new-password" required></label>
+        <button>Guardar</button>
+      </form>
+      <button id="accept" type="button">Aceptar</button>
+    </section>
+
+    <section id="home" hidden>
+      <p><button id="leave" type="button">Salir</button> <button id="protect" type="button">Activar el segundo factor</button></p>
+      <h2>Lo que puedo hacer en cada aplicación</h2>
+      <form name="can">
+        <label>Identificador de la aplicación <input name="application" required></label>
+        <button>Ver</button>
+      </form>
+      <ul id="can"></ul>
+    </section>
+
+    <section id="admin" hidden>
+      <h2>Administrar</h2>
+      <label>Organización <select id="organization"></select></label>
+
+      <h3>Miembros</h3>
+      <ul id="members"></ul>
+      <form name="member">
+        <label>Correo de la persona <input name="email" type="email" required></label>
+        <button>Añadir</button>
+      </form>
+      <p id="invited" hidden>Envíale este enlace para que elija su contraseña: <code id="invitation"></code></p>
+
+      <h3>Grupos</h3>
+      <ul id="groups"></ul>
+      <form name="group">
+        <label>Nombre del grupo <input name="name" required></label>
+        <button>Crear grupo</button>
+      </form>
+      <form name="join">
+        <label>Persona <select name="person" data-list="members" required></select></label>
+        <label>Grupo <select name="group" data-list="groups" required></select></label>
+        <button>Meter en el grupo</button>
+      </form>
+
+      <h3>Aplicaciones</h3>
+      <form name="application">
+        <label>Identificador <input name="code" placeholder="tienda" required></label>
+        <label>Nombre <input name="name" required></label>
+        <button>Crear aplicación</button>
+      </form>
+      <label>Aplicación <select id="application" data-list="applications"></select></label>
+      <ul id="roles"></ul>
+      <form name="permission">
+        <label>Permiso <input name="code" placeholder="facturas:leer" required></label>
+        <label>Qué deja hacer <input name="name" required></label>
+        <button>Definir permiso</button>
+      </form>
+      <form name="role">
+        <label>Rol <input name="code" placeholder="contable" required></label>
+        <label>Nombre del rol <input name="name" required></label>
+        <label>Permisos que da <select name="permissions" data-list="permissions" multiple></select></label>
+        <button>Definir rol</button>
+      </form>
+      <form name="grant">
+        <label>Rol que recibe <select name="role" data-list="roles" required></select></label>
+        <label>Grupo que lo recibe <select name="group" data-list="groups" required></select></label>
+        <button>Dar rol al grupo</button>
+      </form>
+    </section>
+
+    <dialog id="confirm" aria-labelledby="confirm-title">
+      <h2 id="confirm-title">Confirma que eres tú</h2>
+      <form name="confirm" method="dialog">
+        <label>Tu contraseña <input name="password" type="password" autocomplete="current-password" required></label>
+        <label>Código, si usas segundo factor <input name="code" autocomplete="one-time-code"></label>
+        <button value="ok">Confirmar</button>
+        <button value="" formnovalidate>Cancelar</button>
+      </form>
+    </dialog>
+  </main>
+</body>
+</html>
