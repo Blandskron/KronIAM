@@ -198,7 +198,7 @@ def test_it_is_paginated(owner: User, api: tuple[Client, str, App], acme: Organi
     assert [row["email"] for row in second["results"]] == ["cris@acme.org"]
 
 
-def test_a_session_or_a_person_token_is_not_enough(
+def test_a_person_token_is_not_enough(
     owner: User,
     owner_client: Http,
     api: tuple[Client, str, App],
@@ -206,7 +206,8 @@ def test_a_session_or_a_person_token_is_not_enough(
 ) -> None:
     grant_permission(owner, acme, api[0].application, READ)
     url = f"/api/v1/organizations/{acme.pk}/members/"
-    assert owner_client.get(url).status_code == 401
+    # Una persona administra con su sesión y su rol, nunca con el token de una aplicación.
+    assert owner_client.get(url).status_code == 200
     assert Http().get(url).status_code == 401
     assert Http().get(url).headers["WWW-Authenticate"].startswith('Bearer realm="kroniam"')
     assert members("inventado", acme).status_code == 401
