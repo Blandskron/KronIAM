@@ -19,7 +19,7 @@ dependencies = [
     "cryptography>=51.0.1,<52",
     "django>=5.2.20,<5.3",
     # Exacta: accounts y social_access usan sus piezas internas, no sus páginas.
-    "django-allauth[mfa,socialaccount]==65.23.3",
+    "django-allauth[mfa,socialaccount]==65.23.4",
     # Exacta: oidc hereda de sus clases internas.
     "django-oauth-toolkit==3.4.2",
     "djangorestframework>=3.18.3,<3.19",
@@ -28,7 +28,7 @@ dependencies = [
     "gunicorn>=27.0.1,<28; sys_platform != 'win32'",
     "jwcrypto>=1.6.4,<2",
     "oauthlib>=4.0.1,<5",
-    "psycopg[binary]>=3.3.10,<3.4",
+    "psycopg[binary]>=3.3.11,<3.4",
     "whitenoise>=6.12,<7",
 ]
 
