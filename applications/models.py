@@ -180,6 +180,8 @@ class Client(AbstractApplication):  # type: ignore[misc]
         blank=True,
         related_name="agents",
     )
+    # Su destino es la API de KronIAM y no la de su aplicación. Se decide al crearlo (ADR-32).
+    manages_kroniam = models.BooleanField("administra KronIAM", default=False, editable=False)
 
     objects: ClassVar[ClientManager] = ClientManager()
 
@@ -222,12 +224,21 @@ class Client(AbstractApplication):  # type: ignore[misc]
                 | models.Q(responsible__isnull=False, expires_at__isnull=False),
                 name="client_agent_has_responsible_and_end",
             ),
+            models.CheckConstraint(
+                condition=models.Q(kind__in=["service", "agent"]) | models.Q(manages_kroniam=False),
+                name="client_only_machines_manage_kroniam",
+            ),
         ]
 
     @property
     def is_machine(self) -> bool:
-        """Un servicio o un agente: el ``sub`` de sus tokens es él."""
+        """Un servicio o un agente: actúa con su propia identidad."""
         return self.kind in (self.Kind.SERVICE, self.Kind.AGENT)
+
+    @property
+    def has_roles(self) -> bool:
+        """Si llama a la API de su aplicación, que es donde valen sus roles."""
+        return self.is_machine and not self.manages_kroniam
 
     @property
     def signs_in(self) -> bool:
@@ -456,6 +467,57 @@ class ClientRole(models.Model):
 
     def __str__(self) -> str:
         return f"{self.role_id} para {self.client_id}"
+
+
+class ClientPermission(models.Model):
+    """Un permiso de KronIAM que una organización da a un servicio o a un agente (ADR-32).
+
+    Vale solo en esa organización y solo mientras use su aplicación. Como mucho, lo que puede
+    quien la administra: nunca conceder roles, cambiar sus políticas ni nada de la plataforma.
+    """
+
+    class Code(models.TextChoices):
+        MEMBERS_READ = "kroniam:members:read", "Ver los miembros y los grupos"
+        MEMBERS_MANAGE = "kroniam:members:manage", "Gestionar los miembros y los grupos"
+        APPLICATIONS_READ = (
+            "kroniam:applications:read",
+            "Ver las aplicaciones y quién tiene sus roles",
+        )
+        APPLICATIONS_MANAGE = "kroniam:applications:manage", "Gestionar las aplicaciones"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    # Dice la organización. Si deja de usar la aplicación, se borra.
+    access = models.ForeignKey(
+        ApplicationAccess, on_delete=models.CASCADE, related_name="client_permissions"
+    )
+    client = models.ForeignKey(Client, on_delete=models.CASCADE, related_name="permissions")
+    permission = models.CharField("permiso", max_length=64, choices=Code)
+    # Nadie, si lo dio el manifiesto.
+    granted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    created_at = models.DateTimeField("concedido", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "permiso de un servicio o agente"
+        verbose_name_plural = "permisos de servicios y agentes"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(
+                fields=["access", "client", "permission"], name="client_permission_unique"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    permission__in=[
+                        *("kroniam:members:read", "kroniam:members:manage"),
+                        *("kroniam:applications:read", "kroniam:applications:manage"),
+                    ]
+                ),
+                name="client_permission_known",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.permission} para {self.client_id}"
 
 
 class ApplicationRoleGroupAssignment(models.Model):

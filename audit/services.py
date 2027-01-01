@@ -21,6 +21,9 @@ class Actor:
 
     type: ActorType
     id: UUID | None = None
+    # De un servicio o un agente: su ``client_id`` y quién responde de él.
+    client: str = ""
+    responsible: UUID | None = None
 
     @classmethod
     def user(cls, user_id: UUID) -> Actor:
@@ -57,6 +60,8 @@ def record(
         outcome=outcome,
         actor_type=actor.type,
         actor_id=actor.id,
+        actor_client=actor.client,
+        responsible_id=actor.responsible,
         subject_id=subject_id,
         target_type=target_type,
         target_id=str(target_id),

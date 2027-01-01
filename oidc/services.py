@@ -188,7 +188,7 @@ def _introspect_machine(token: Any) -> dict[str, Any] | None:
     client: Client = token.application
     organization = client.application.organization
     if (
-        not client.is_machine
+        not client.has_roles
         or not client.is_usable(None)
         or not organizations_using(client.application).filter(pk=organization.pk).exists()
     ):
@@ -217,10 +217,12 @@ def _active(
 
 
 def service_caller(value: str) -> Client | None:
-    """El cliente API dueño de un token de credenciales de cliente vigente para KronIAM.
+    """El dueño de un token de credenciales de cliente vigente para KronIAM: una API, o un
+    servicio o un agente que lo administra.
 
     Solo el que no es de una persona, con la audiencia de KronIAM y de un cliente que se
-    puede usar. Qué puede hacer lo decide cada organización (``application_may``).
+    puede usar. Qué puede hacer lo decide cada organización (``application_may`` y
+    ``applications.administration``).
     """
     if "\0" in value:
         return None
@@ -232,9 +234,9 @@ def service_caller(value: str) -> Client | None:
     if token is None or not token.is_valid() or api_audience() not in token.resource:
         return None
     client: Client = token.application
-    if client.kind != Client.Kind.API or not client.is_usable(None):
+    if not (client.kind == Client.Kind.API or client.manages_kroniam):
         return None
-    return client
+    return client if client.is_usable(None) else None
 
 
 @transaction.atomic

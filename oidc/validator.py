@@ -148,7 +148,8 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
         """Solo el recurso de la propia aplicación (RFC 8707). Sin él, no tiene audiencia.
 
         Lo de una API vale siempre y solo para KronIAM, lo pida o no. Un servicio, un agente
-        y quien entra en un servidor MCP tienen que pedirlo (ADR-27).
+        y quien entra en un servidor MCP tienen que pedirlo (ADR-27), también si es KronIAM
+        (ADR-32).
         """
         client = request.client
         asked = [value for name, value in request.decoded_body or [] if name == "resource"]
@@ -174,8 +175,8 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
     def validate_scopes(
         self, client_id: str, scopes: Any, client: Any, request: Any, *a: Any, **k: Any
     ) -> bool:
-        """Sin una persona no hay alcances: lo que puede hacer una API lo da cada organización
-        (T5-08), y lo de un servicio o un agente lo dicen sus roles."""
+        """Sin una persona no hay alcances: lo que puede hacer en KronIAM lo da cada organización
+        (T5-08, ADR-32), y en la API de su aplicación, sus roles."""
         if request.grant_type == "client_credentials":
             return not scopes
         return bool(super().validate_scopes(client_id, scopes, client, request, *a, **k))
@@ -221,8 +222,9 @@ def _with_either_secret(check: Callable[[Any], bool], request: Any) -> bool:
 
 
 def audiences(client: Client) -> set[str]:
-    """Para un cliente que inicia sesión, la API de su aplicación; para una API, KronIAM."""
-    if client.kind == Client.Kind.API:
+    """La API de su aplicación, o la de KronIAM si es una API o un servicio o agente que lo
+    administra. Nunca las dos: un token copiado abre una sola cosa."""
+    if client.kind == Client.Kind.API or client.manages_kroniam:
         return {api_audience()}
     resource = client.application.resource
     return {resource} if resource else set()
@@ -239,7 +241,7 @@ def must_ask_resource(client: Client) -> bool:
 
 
 def api_audience() -> str:
-    """La audiencia de la API de KronIAM: lo único para lo que una API pide tokens."""
+    """La audiencia de la API de KronIAM. Es siempre la pública, también por la interna."""
     return f"{public_url()}/api/v1/"
 
 

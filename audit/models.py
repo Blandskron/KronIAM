@@ -40,6 +40,9 @@ class AuditEvent(models.Model):
 
     class ActorType(models.TextChoices):
         USER = "user", "Usuario"
+        # Con su propio token (ADR-32).
+        SERVICE = "service", "Servicio"
+        AGENT = "agent", "Agente"
         CLI = "cli", "Línea de comandos"
         SYSTEM = "system", "Sistema"
         ANONYMOUS = "anonymous", "Anónimo"
@@ -56,6 +59,9 @@ class AuditEvent(models.Model):
     outcome = models.CharField("resultado", max_length=16, choices=Outcome)
     actor_type = models.CharField("tipo de actor", max_length=16, choices=ActorType)
     actor_id = models.UUIDField("actor", null=True, blank=True)
+    # El ``client_id`` del servicio o del agente, y quién respondía de este entonces.
+    actor_client = models.CharField("servicio o agente", max_length=100, blank=True)
+    responsible_id = models.UUIDField("responsable", null=True, blank=True)
     subject_id = models.UUIDField("persona afectada", null=True, blank=True)
     target_type = models.CharField("tipo de objetivo", max_length=50, blank=True)
     target_id = models.CharField("objetivo", max_length=100, blank=True)
@@ -75,8 +81,25 @@ class AuditEvent(models.Model):
             ),
             models.CheckConstraint(
                 condition=models.Q(actor_type="user", actor_id__isnull=False)
-                | models.Q(actor_type__in=["cli", "system", "anonymous"], actor_id__isnull=True),
+                | models.Q(
+                    actor_type__in=["service", "agent", "cli", "system", "anonymous"],
+                    actor_id__isnull=True,
+                ),
                 name="audit_event_actor_valid",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    (
+                        models.Q(actor_type="service", responsible_id__isnull=True)
+                        | models.Q(actor_type="agent", responsible_id__isnull=False)
+                    )
+                    & ~models.Q(actor_client="")
+                )
+                | (
+                    ~models.Q(actor_type__in=["service", "agent"])
+                    & models.Q(actor_client="", responsible_id__isnull=True)
+                ),
+                name="audit_event_machine_valid",
             ),
         ]
 

@@ -13,11 +13,12 @@ from django.db.models import QuerySet
 from accounts.models import User
 from applications.models import Application, ApplicationRole, DefinedPermission
 from applications.services import managed, record_change, require_reach
+from authorization.actors import Who
 from organizations.models import Organization
 
 
 def offered(
-    actor: User, application: Application, organization: Organization
+    actor: Who, application: Application, organization: Organization
 ) -> QuerySet[DefinedPermission]:
     """Los de una aplicación que es de la organización o que ella usa."""
     require_reach(actor, application, organization)
@@ -25,7 +26,7 @@ def offered(
 
 
 @transaction.atomic
-def define(actor: User, application: Application, code: str, name: str) -> DefinedPermission:
+def define(actor: Who, application: Application, code: str, name: str) -> DefinedPermission:
     current = managed(actor, application)
     permission = DefinedPermission(application=current, code=code, name=name)
     permission.full_clean()
@@ -45,7 +46,7 @@ def delete(actor: User, application: Application, code: str) -> bool:
 
 
 @transaction.atomic
-def assign(actor: User, role: ApplicationRole, codes: Iterable[str]) -> list[str]:
+def assign(actor: Who, role: ApplicationRole, codes: Iterable[str]) -> list[str]:
     """Deja en el rol estos permisos y ninguno más. Cambia lo que puede quien ya lo tiene."""
     application, wanted = managed(actor, role.application), set(codes)
     found = {

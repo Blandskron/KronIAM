@@ -21,6 +21,7 @@ from accounts.reach import passkeys, providers
 from accounts.services import forget_links, issue_password_link
 from accounts.sessions import close_sessions
 from audit.services import Actor, record
+from authorization.actors import Who
 from authorization.catalog import SYSTEM_ROLES, Permission, SystemRole
 from authorization.models import GroupMember, GroupRole, RoleAssignment, Scope
 from authorization.services import is_allowed, keeping_reachable_owner, require, system_role
@@ -56,6 +57,13 @@ class StatusError(PeopleError):
 
 class BeyondRoleError(PeopleError):
     message = "Daría o quitaría un rol que tú no puedes conceder. Pídeselo a un propietario."
+
+
+class NeedsPersonError(PeopleError):
+    message = (
+        "Daría un enlace para entrar con otra cuenta, y eso solo se le da a una persona. Con el "
+        "correo activo, invítala."
+    )
 
 
 class NoSecondFactorError(PeopleError):
@@ -323,12 +331,12 @@ def _changing(
         yield
 
 
-def can_delegate(actor: User, role: SystemRole, organization: Organization | None) -> bool:
+def can_delegate(actor: Who, role: SystemRole, organization: Organization | None) -> bool:
     needed = role.permissions | {Permission.ROLES_ASSIGN}
     return all(is_allowed(actor, permission, organization) for permission in needed)
 
 
-def require_delegable(actor: User, codes: Iterable[str], organization: Organization) -> None:
+def require_delegable(actor: Who, codes: Iterable[str], organization: Organization) -> None:
     """Nadie da ni quita dando un rodeo un rol que no podría conceder.
 
     El rodeo es un grupo que lo da, o suspender o sacar a quien lo tiene.

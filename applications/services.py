@@ -18,7 +18,8 @@ from oauth2_provider.models import get_access_token_model
 from accounts.models import User
 from applications.models import Application, ApplicationAccess, ApplicationPermission, Client
 from applications.uris import canonical
-from audit.services import Actor, record
+from audit.services import record
+from authorization.actors import Who, by
 from authorization.catalog import Permission
 from authorization.services import require
 from organizations.models import Membership, Organization
@@ -34,18 +35,18 @@ def client_type(kind: str) -> str:
     return str(Client.CLIENT_PUBLIC if kind == ClientKind.FRONTEND else Client.CLIENT_CONFIDENTIAL)
 
 
-def applications(actor: User, organization: Organization) -> QuerySet[Application]:
+def applications(actor: Who, organization: Organization) -> QuerySet[Application]:
     """Las que pertenecen a la organización."""
     require(actor, Permission.APPLICATIONS_READ, organization)
     return Application.objects.in_organization(organization).order_by("name")
 
 
-def application(actor: User, organization: Organization, pk: UUID) -> Application | None:
+def application(actor: Who, organization: Organization, pk: UUID) -> Application | None:
     """Una de las que pertenecen a la organización, si ``actor`` puede verlas."""
     return applications(actor, organization).filter(pk=pk).first()
 
 
-def reachable(actor: User, organization: Organization) -> QuerySet[Application]:
+def reachable(actor: Who, organization: Organization) -> QuerySet[Application]:
     """Las suyas y las que usa, aunque sean de otra."""
     require(actor, Permission.APPLICATIONS_READ, organization)
     used = ApplicationAccess.objects.in_organization(organization).values("application")
@@ -54,7 +55,7 @@ def reachable(actor: User, organization: Organization) -> QuerySet[Application]:
     )
 
 
-def require_reach(actor: User, application: Application, organization: Organization) -> None:
+def require_reach(actor: Who, application: Application, organization: Organization) -> None:
     """Que la organización sea su dueña o la use, y que ``actor`` vea sus aplicaciones."""
     if not reachable(actor, organization).filter(pk=application.pk).exists():
         raise PermissionDenied
@@ -66,7 +67,7 @@ def called(code: str) -> Application | None:
     return every.filter(code=code, status=Application.Status.ACTIVE).first()
 
 
-def clients(actor: User, application: Application) -> QuerySet[Client]:
+def clients(actor: Who, application: Application) -> QuerySet[Client]:
     require(actor, Permission.APPLICATIONS_READ, application.organization)
     return Client.objects.filter(application=application).order_by("created")
 
@@ -103,7 +104,7 @@ def can_use_in(user: User, application: Application, organization: Organization)
 
 @transaction.atomic
 def register(
-    actor: User,
+    actor: Who,
     organization: Organization,
     code: str,
     name: str,
@@ -135,7 +136,7 @@ def register(
 
 
 @transaction.atomic
-def set_active(actor: User, application: Application, active: bool) -> None:
+def set_active(actor: Who, application: Application, active: bool) -> None:
     """Al desactivarla nadie entra y sus tokens dejan de valer. Conserva todo lo demás."""
     current = managed(actor, application)
     status = Application.Status.ACTIVE if active else Application.Status.DISABLED
@@ -160,7 +161,7 @@ def set_first_party(actor: User, application: Application, first_party: bool) ->
 
 
 @transaction.atomic
-def set_requires_resource(actor: User, application: Application, required: bool) -> None:
+def set_requires_resource(actor: Who, application: Application, required: bool) -> None:
     """Sin ``resource`` no se emite nada: para un servidor MCP (ADR-27)."""
     current = managed(actor, application)
     if current.requires_resource != required:
@@ -194,7 +195,7 @@ def withdraw(actor: User, application: Application, organization: Organization) 
 # Permisos de KronIAM para una aplicación (T5-08)
 
 
-def used_by(actor: User, organization: Organization) -> list[tuple[ApplicationAccess, bool]]:
+def used_by(actor: Who, organization: Organization) -> list[tuple[ApplicationAccess, bool]]:
     """Las aplicaciones que usa la organización, y si leen su directorio."""
     require(actor, Permission.APPLICATIONS_READ, organization)
     rows = (
@@ -313,8 +314,13 @@ def add_client(
     *,
     expires_at: datetime | None = None,
     responsible: User | None = None,
+    manages_kroniam: bool = False,
 ) -> tuple[Client, str]:
-    """Devuelve el cliente y su secreto, que no se vuelve a ver. Sin él si es un frontend."""
+    """Devuelve el cliente y su secreto, que no se vuelve a ver. Sin él si es un frontend.
+
+    Con ``manages_kroniam``, sus tokens son para la API de KronIAM y no para la de la aplicación.
+    Así no puede nada: se lo da cada organización (``applications.administration``).
+    """
     current = managed(actor, application)
     secret = generate_client_secret()
     client = Client(
@@ -330,6 +336,7 @@ def add_client(
         post_logout_redirect_uris=" ".join(logouts),
         expires_at=expires_at,
         responsible=responsible,
+        manages_kroniam=manages_kroniam,
     )
     check_machine(client)
     client.full_clean()
@@ -398,7 +405,7 @@ def forget_previous_secret(actor: User, client: Client) -> None:
 
 
 @transaction.atomic
-def set_client_enabled(actor: User, client: Client, enabled: bool) -> None:
+def set_client_enabled(actor: Who, client: Client, enabled: bool) -> None:
     current = managed_client(actor, client)
     if current.enabled != enabled:
         current.enabled = enabled
@@ -413,7 +420,9 @@ def set_client_enabled(actor: User, client: Client, enabled: bool) -> None:
 def check_machine(client: Client) -> None:
     """Lo que un servicio o un agente necesita para estar activo ahora."""
     problems: dict[str, list[str]] = {}
-    if client.is_machine and not client.application.resource:
+    if client.manages_kroniam and not client.is_machine:
+        problems["manages_kroniam"] = ["Solo lo administra un servicio o un agente."]
+    elif client.is_machine and not (client.manages_kroniam or client.application.resource):
         problems["kind"] = ["La aplicación no tiene API: ponle antes un identificador de recurso."]
     if client.expires_at and not client.is_machine:
         problems["expires_at"] = ["Solo caduca un servicio o un agente."]
@@ -462,19 +471,19 @@ def resource_taken(application: Application) -> bool:
     return any(canonical(value) == wanted for value in others.values_list("resource", flat=True))
 
 
-def managed(actor: User, application: Application) -> Application:
+def managed(actor: Who, application: Application) -> Application:
     """La aplicación tal como está ahora, si ``actor`` puede cambiarla."""
     require(actor, Permission.APPLICATIONS_MANAGE, application.organization)
     owned = Application.objects.in_organization(application.organization)
     return owned.select_for_update().get(pk=application.pk)
 
 
-def managed_client(actor: User, client: Client) -> Client:
+def managed_client(actor: Who, client: Client) -> Client:
     application = managed(actor, client.application)
     return Client.objects.get(pk=client.pk, application=application)
 
 
-def _give(actor: User, application: Application, organization: Organization) -> None:
+def _give(actor: Who, application: Application, organization: Organization) -> None:
     accesses = ApplicationAccess.objects.in_organization(organization)
     if not accesses.filter(application=application).exists():
         ApplicationAccess.objects.create(application=application, organization=organization)
@@ -483,7 +492,7 @@ def _give(actor: User, application: Application, organization: Organization) -> 
 
 def record_change(
     action: str,
-    actor: User,
+    actor: Who,
     application: Application,
     organization: Organization | None = None,
     *,
@@ -504,7 +513,7 @@ def record_change(
         metadata = {"first_party": first_party}
     record(
         action,
-        actor=Actor.user(actor.pk),
+        actor=by(actor),
         target=("application", application.pk),
         organization_id=(organization or application.organization).pk,
         # ``client_id`` es público.

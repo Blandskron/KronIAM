@@ -1,7 +1,7 @@
 """Servicios y agentes: quién responde de ellos, hasta cuándo y con qué roles (ADR-27).
 
-Son clientes de la aplicación cuya API llaman. No tienen cuenta, ni sesión, ni permisos en
-KronIAM: solo los roles que esa aplicación define.
+Son clientes de una aplicación, sin cuenta ni sesión. Llaman a la API de esa aplicación con los
+roles que ella define o, si se crearon para eso, a la de KronIAM (``applications.administration``).
 """
 
 from datetime import datetime
@@ -45,7 +45,7 @@ def role_codes(client: Client) -> list[str]:
 @transaction.atomic
 def grant_role(actor: User, client: Client, role: ApplicationRole) -> None:
     current = _assignable(actor, client)
-    if not current.is_machine or role.application_id != current.application_id:
+    if not current.has_roles or role.application_id != current.application_id:
         raise ValueError("El rol y el servicio deben ser de la misma aplicación.")
     _, created = ClientRole.objects.get_or_create(
         client=current, role=role, defaults={"granted_by": actor}

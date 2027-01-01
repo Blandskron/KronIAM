@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from accounts.reach import can_enter
+from authorization.actors import Machine, Who
 from authorization.catalog import PLATFORM_OWNER, SYSTEM_ROLES, Permission, roles_with
 from authorization.models import GroupMember, GroupRole, Role, RoleAssignment, Scope
 from organizations.models import Membership, Organization
@@ -21,7 +22,12 @@ def is_allowed(
     cuentan además los de esa organización, propios o de sus grupos, si está activa y la
     persona es miembro activo. Todo se lee de la base: un objeto antiguo en memoria no
     conserva el acceso, y salir de un grupo retira lo que daba en ese momento.
+
+    Un servicio o un agente no tiene roles: puede lo que le dio cada organización, y nada en la
+    plataforma.
     """
+    if isinstance(user, Machine):
+        return organization is not None and user.may(permission, organization)
     if not isinstance(user, User):
         return False
     platform = Q(scope=Scope.PLATFORM, role__code__in=roles_with(permission, Scope.PLATFORM))
@@ -56,7 +62,7 @@ def is_allowed(
     ).exists()
 
 
-def require(actor: User, permission: Permission, organization: Organization | None = None) -> None:
+def require(actor: Who, permission: Permission, organization: Organization | None = None) -> None:
     if not is_allowed(actor, permission, organization):
         raise PermissionDenied
 

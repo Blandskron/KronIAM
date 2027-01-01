@@ -56,6 +56,7 @@ ACTIONS = {
     "client.created": "Cliente de aplicación creado",
     "client.disabled": "Cliente de aplicación desactivado",
     "client.enabled": "Cliente de aplicación activado",
+    "client.permissions_changed": "Permisos en KronIAM de un servicio o agente cambiados",
     "client.role_granted": "Rol dado a un servicio o agente",
     "client.role_revoked": "Rol retirado a un servicio o agente",
     "client.terms_changed": "Caducidad o responsable de un servicio o agente cambiados",

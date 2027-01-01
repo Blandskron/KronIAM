@@ -15,6 +15,8 @@ type View = Callable[..., HttpResponseBase]
 
 PUBLIC = "public"
 SESSION = "session"
+# Solo un servicio o un agente, con su token. Lo usa la API.
+MACHINE = "machine"
 
 
 def declare[V: View](view: V, access: str) -> V:

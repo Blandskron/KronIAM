@@ -22,6 +22,7 @@ from applications.models import (
 )
 from applications.services import managed, record_change, require_reach
 from audit.services import Actor, record
+from authorization.actors import Who
 from authorization.catalog import Permission
 from authorization.models import Group, GroupMember
 from authorization.people import AlreadyAssignedError, NotAssignedError, NotMemberError, PeopleError
@@ -33,13 +34,13 @@ class NotUsedError(PeopleError):
     message = "La organización no usa esta aplicación."
 
 
-def listing(actor: User, application: Application) -> list[ApplicationRole]:
+def listing(actor: Who, application: Application) -> list[ApplicationRole]:
     require(actor, Permission.APPLICATIONS_READ, application.organization)
     return list(ApplicationRole.objects.filter(application=application).order_by("code"))
 
 
 def offered(
-    actor: User, application: Application, organization: Organization
+    actor: Who, application: Application, organization: Organization
 ) -> QuerySet[ApplicationRole]:
     """Los que se pueden conceder en la organización: la aplicación es suya o la usa."""
     require_reach(actor, application, organization)
@@ -47,7 +48,7 @@ def offered(
 
 
 def assignments(
-    actor: User, application: Application, organization: Organization
+    actor: Who, application: Application, organization: Organization
 ) -> QuerySet[ApplicationRoleAssignment]:
     """Las concedidas en la organización, también las caducadas."""
     require(actor, Permission.APPLICATIONS_READ, organization)
@@ -57,7 +58,7 @@ def assignments(
 
 
 @transaction.atomic
-def define(actor: User, application: Application, code: str, name: str) -> ApplicationRole:
+def define(actor: Who, application: Application, code: str, name: str) -> ApplicationRole:
     """Lo hace quien administra la aplicación, en su organización dueña."""
     current = managed(actor, application)
     role = ApplicationRole(application=current, code=code, name=name)
@@ -138,7 +139,7 @@ def revoke(actor: User, assignment: ApplicationRoleAssignment) -> None:
 
 
 def group_grants(
-    actor: User, application: Application, organization: Organization
+    actor: Who, application: Application, organization: Organization
 ) -> list[ApplicationRoleGroupAssignment]:
     require(actor, Permission.APPLICATIONS_READ, organization)
     rows = ApplicationRoleGroupAssignment.objects.in_organization(organization)
@@ -146,9 +147,9 @@ def group_grants(
     return list(found.order_by("group__name", "role__code"))
 
 
-def of_group(actor: User, group: Group) -> list[ApplicationRoleGroupAssignment]:
-    """Los de todas las aplicaciones."""
-    require(actor, Permission.APPLICATIONS_READ, group.organization)
+def of_group(actor: Who, group: Group) -> list[ApplicationRoleGroupAssignment]:
+    """Los de todas las aplicaciones. Es parte del grupo: dice qué recibe quien entra en él."""
+    require(actor, Permission.MEMBERS_READ, group.organization)
     rows = ApplicationRoleGroupAssignment.objects.in_organization(group.organization)
     found = rows.filter(group=group).select_related("role__application")
     return list(found.order_by("role__application__name", "role__code"))

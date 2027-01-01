@@ -21,8 +21,10 @@ from django.utils import timezone
 from accounts.models import User
 from accounts.services import AccessError, InvalidLinkError, hash_secret, spend_attempt
 from audit.services import ANONYMOUS, Actor, record
+from authorization.actors import Machine, Who, by
 from authorization.catalog import Permission
 from authorization.organizations import AlreadyMemberError
+from authorization.people import NeedsPersonError
 from authorization.services import require
 from capabilities import mail
 from capabilities.email import EMAIL
@@ -52,7 +54,7 @@ class Sent:
 # Quien administra
 
 
-def pending(actor: User, organization: Organization) -> QuerySet[Invitation]:
+def pending(actor: Who, organization: Organization) -> QuerySet[Invitation]:
     require(actor, Permission.MEMBERS_MANAGE, organization)
     return (
         Invitation.objects.in_organization(organization)
@@ -61,13 +63,16 @@ def pending(actor: User, organization: Organization) -> QuerySet[Invitation]:
     )
 
 
-def invite(actor: User, organization: Organization, email: str) -> Sent:
+def invite(actor: Who, organization: Organization, email: str) -> Sent:
     """Invita, o repite la invitación: la anterior deja de valer.
 
-    No dice si ese correo tiene cuenta. ``email`` debe llegar normalizado.
+    No dice si ese correo tiene cuenta. ``email`` debe llegar normalizado. Sin correo, el enlace
+    lo ve quien invita, y por eso un servicio o un agente entonces no puede.
     """
     require(actor, Permission.MEMBERS_MANAGE, organization)
     by_email = in_use(EMAIL.code)
+    if isinstance(actor, Machine) and not by_email:
+        raise NeedsPersonError
     spend_attempt(ORGANIZATION_LIMIT, str(organization.pk))
     if by_email:
         spend_attempt(ADDRESS_LIMIT, email)
@@ -89,19 +94,19 @@ def invite(actor: User, organization: Organization, email: str) -> Sent:
             by_email=by_email,
             expires_at=now + LIFETIME,
         )
-        _record("invitation.created", Actor.user(actor.pk), organization, by_email=by_email)
+        _record("invitation.created", by(actor), organization, by_email=by_email)
     if by_email:
         background.run(partial(_send, email, organization.name, token))
     return Sent("" if by_email else token, now + LIFETIME)
 
 
 @transaction.atomic
-def cancel(actor: User, organization: Organization, invitation_id: UUID) -> bool:
+def cancel(actor: Who, organization: Organization, invitation_id: UUID) -> bool:
     require(actor, Permission.MEMBERS_MANAGE, organization)
     found = Invitation.objects.in_organization(organization).filter(pk=invitation_id)
     if not found.delete()[0]:
         return False
-    _record("invitation.cancelled", Actor.user(actor.pk), organization)
+    _record("invitation.cancelled", by(actor), organization)
     return True
 
 

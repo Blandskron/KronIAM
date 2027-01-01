@@ -9,8 +9,8 @@ from uuid import UUID
 
 from django.db import transaction
 
-from accounts.models import User
-from audit.services import ANONYMOUS, Actor, Outcome, record
+from audit.services import ANONYMOUS, Outcome, record
+from authorization.actors import Who, by
 from authorization.catalog import Permission
 from core import limits
 from organizations.models import Organization
@@ -19,7 +19,7 @@ ONCE = limits.Limit("access-denied", 1, timedelta(hours=1))
 
 
 def note(
-    who: User | UUID,
+    who: Who | UUID,
     permission: Permission,
     organization: Organization | None = None,
     *,
@@ -27,20 +27,23 @@ def note(
 ) -> None:
     """Una vez por hora para cada quien, permiso y organización.
 
-    ``who`` es una persona o el identificador de una aplicación. ``beyond_role`` es de quien
-    tiene el permiso, pero quiso dar o quitar más de lo que su propio rol alcanza.
+    ``who`` es quien llama o, si solo se sabe eso, el identificador de su aplicación.
+    ``beyond_role`` es de quien tiene el permiso, pero quiso dar o quitar más de lo que su
+    propio rol alcanza.
     """
-    person = who if isinstance(who, User) else None
+    application = who if isinstance(who, UUID) else None
+    actor = ANONYMOUS if isinstance(who, UUID) else by(who)
     place = organization.pk if organization else None
-    subject = f"{person.pk if person else who} {permission} {place} {beyond_role}"
+    name = application or actor.id or actor.client
+    subject = f"{name} {permission} {place} {beyond_role}"
     if not limits.attempt(ONCE, subject).allowed:
         return
     with transaction.atomic():
         record(
             "access.denied",
-            actor=Actor.user(person.pk) if person else ANONYMOUS,
+            actor=actor,
             outcome=Outcome.DENIED,
-            target=None if person else ("application", who),
+            target=("application", application) if application else None,
             organization_id=place,
             metadata={"permission": permission} | ({"beyond_role": True} if beyond_role else {}),
         )

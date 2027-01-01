@@ -13,6 +13,8 @@ def events(
     actor: User,
     *,
     actor_id: UUID | None = None,
+    actor_client: str = "",
+    responsible_id: UUID | None = None,
     subject_id: UUID | None = None,
     action: str = "",
     outcome: str = "",
@@ -23,6 +25,8 @@ def events(
     require(actor, Permission.AUDIT_READ)
     criteria = {
         "actor_id": actor_id,
+        "actor_client": actor_client,
+        "responsible_id": responsible_id,
         "subject_id": subject_id,
         "action": action,
         "outcome": outcome,
