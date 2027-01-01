@@ -8,6 +8,7 @@ from django.core.servers import basehttp
 from django.core.wsgi import get_wsgi_application
 
 from core.config import Profile
+from installation import maintenance
 from installation.management.commands import serve
 
 
@@ -30,6 +31,7 @@ class Command(serve.Command):
         self.stderr.write(f"KronIAM en http://localhost:{port}. Ctrl+C lo detiene.")
         # Escribe las rutas enteras, y algunas son secretas. Ya lo hace RequestLogMiddleware.
         logging.getLogger("django.server").disabled = True
+        maintenance.keep_running()
         try:
             basehttp.run("127.0.0.1", port, get_wsgi_application(), threading=True)
         except KeyboardInterrupt:

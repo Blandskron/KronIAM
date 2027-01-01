@@ -1,8 +1,9 @@
+from urllib.parse import urlencode, urlsplit, urlunsplit
 from uuid import UUID
 
 from django.contrib import messages
 from django.db import IntegrityError
-from django.http import Http404, HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST, require_safe
 
@@ -22,6 +23,15 @@ from core.http import leave, local_path
 from social_access import flow, services
 from social_access.flow import Flow
 from social_access.providers import ProviderError
+
+# Lo que recibe en ``error`` un front propio, además de los motivos de ``flow.FAILURES``.
+EXPIRED = "expired"
+OFF = "off"
+CODES: dict[type[AccessError], str] = {
+    services.NotLinkedError: "not_linked",
+    services.AlreadyLinkedError: "already_linked",
+    TooManyLoginsError: "too_many_attempts",
+}
 
 
 @public
@@ -65,30 +75,37 @@ def callback(request: HttpRequest, provider: str) -> HttpResponse:
     if provider not in PROVIDERS:
         raise Http404
     found = flow.returned(request, provider)
+    front = found.front if found else ""
     own = str(request.user.pk) if isinstance(request.user, User) else ""
     if found is None or found.user != own:
         text = "La petición ha caducado o empezó en otro navegador."
-        return _failed(request, provider, text)
+        return _failed(request, provider, text, EXPIRED, front)
     if found.purpose == "trial":
         return _finish_trial(request, found)
     current = capabilities.current(provider)
     if current is None:
-        return _failed(request, provider, "Ya no está activo.")
+        return _failed(request, provider, "Ya no está activo.", OFF, front)
     try:
         identity = flow.identify(request, found, current[1])
         if found.purpose == "link":
             services.link(request, provider, identity)
-            messages.success(request, f"Ya puedes entrar con {provider_name(provider)}.")
-            return redirect("account")
-        services.log_in(request, provider, identity)
+        else:
+            services.log_in(request, provider, identity)
     except ProviderError as error:
-        return _failed(request, provider, flow.FAILURES[error.reason])
+        return _failed(request, provider, flow.FAILURES[error.reason], error.reason, front)
     except TooManyLoginsError as error:
-        return _failed(request, provider, str(error), error.retry_after)
-    except AccessError as error:
-        return _failed(request, provider, str(error))
-    except IntegrityError:
-        return _failed(request, provider, services.AlreadyLinkedError.message)
+        code = CODES[type(error)]
+        return _failed(request, provider, str(error), code, front, error.retry_after)
+    except (AccessError, IntegrityError) as error:
+        # Dos vueltas a la vez: la base solo admite una.
+        known = error if isinstance(error, AccessError) else services.AlreadyLinkedError()
+        return _failed(request, provider, str(known), CODES[type(known)], front)
+    if front:
+        # Pregunta a la API cómo ha quedado: puede faltar el segundo factor.
+        return _back(front)
+    if found.purpose == "link":
+        messages.success(request, f"Ya puedes entrar con {provider_name(provider)}.")
+        return redirect("account")
     return entered(request, found.target)
 
 
@@ -96,7 +113,8 @@ def _finish_trial(request: HttpRequest, found: Flow) -> HttpResponse:
     """Solo comprueba los datos guardados: ni crea, ni vincula, ni entra."""
     user, capability = logged_in(request), CATALOG[found.provider]
     if not is_allowed(user, Permission.SYSTEM_MANAGE):
-        return _failed(request, found.provider, "Ya no puedes hacer esta prueba.")
+        text = "Ya no puedes hacer esta prueba."
+        return _failed(request, found.provider, text, OFF, found.front)
     revision = UUID(found.target)
     reason, identity = "", None
     try:
@@ -107,8 +125,12 @@ def _finish_trial(request: HttpRequest, found: Flow) -> HttpResponse:
             reason = error.reason
         capabilities.finish_trial(capability, revision, reason, Actor.user(user.pk))
     except CapabilityError as error:
+        if found.front:
+            return _back(found.front, EXPIRED)
         messages.error(request, str(error))
         return redirect("capability", found.provider)
+    if found.front:
+        return _back(found.front, reason)
     if identity is None:
         messages.error(request, f"La prueba falla: {flow.FAILURES[reason]}")
     else:
@@ -130,17 +152,33 @@ def _require_in_use(provider: str) -> None:
 def _go(request: HttpRequest, provider: str, purpose: str, target: str = "/") -> HttpResponse:
     current = capabilities.current(provider)
     if current is None:
-        return _failed(request, provider, "Ya no está activo.")
+        return _failed(request, provider, "Ya no está activo.", OFF)
     try:
         return leave(request, flow.start(request, provider, purpose, current[1], target))
     except ProviderError as error:
-        return _failed(request, provider, flow.FAILURES[error.reason])
+        return _failed(request, provider, flow.FAILURES[error.reason], error.reason)
     except TooManyLoginsError as error:
-        return _failed(request, provider, str(error), error.retry_after)
+        return _failed(request, provider, str(error), CODES[type(error)], "", error.retry_after)
 
 
-def _failed(request: HttpRequest, code: str, text: str, retry_after: int = 0) -> HttpResponse:
-    context = {"title": f"No se ha podido entrar con {provider_name(code)}", "text": text}
+def _back(front: str, error: str = "") -> HttpResponse:
+    """Al front que lo pidió. ``front`` ya se comprobó: es una ruta de este sitio."""
+    parts = urlsplit(front)
+    query = "&".join(filter(None, [parts.query, urlencode({"error": error}) if error else ""]))
+    return HttpResponseRedirect(urlunsplit(parts._replace(query=query)))
+
+
+def _failed(
+    request: HttpRequest,
+    provider: str,
+    text: str,
+    code: str,
+    front: str = "",
+    retry_after: int = 0,
+) -> HttpResponse:
+    if front:
+        return _back(front, code)
+    context = {"title": f"No se ha podido entrar con {provider_name(provider)}", "text": text}
     status = 429 if retry_after else 400
     response = render(request, "social_access/failed.html", context, status=status)
     if retry_after:

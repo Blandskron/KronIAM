@@ -37,6 +37,13 @@ ENROLLING = "second_factor_secret"
 
 Type = Authenticator.Type
 
+_UNEXPECTED = "Si no lo esperabas, cambia la contraseña y avisa a quien administra el acceso.\n"
+ENABLED = f"Tu cuenta pide desde ahora un segundo factor para entrar.\n\n{_UNEXPECTED}"
+REMOVED = (
+    "Tu cuenta ya no pide un segundo factor para entrar. Si te lo ha retirado quien administra "
+    f"el acceso, tus passkeys tampoco sirven ya.\n\n{_UNEXPECTED}"
+)
+
 
 class WrongCodeError(AccessError):
     message = "El código no es correcto o ya se ha usado."
@@ -127,6 +134,7 @@ def enroll(request: HttpRequest, code: str) -> list[str]:
         del request.session[ENROLLING]
         request.session[SECOND_FACTOR] = True
         record("second_factor.enabled", actor=Actor.user(user.pk), subject_id=user.pk)
+        _warn(user, "Segundo factor activado", ENABLED)
     limits.reset(LIMIT, str(user.pk))
     return codes
 
@@ -150,7 +158,7 @@ def disable(request: HttpRequest) -> None:
         if not request.session.get(PASSKEY):
             request.session.pop(SECOND_FACTOR, None)
         record("second_factor.removed", actor=Actor.user(user.pk), subject_id=user.pk)
-        _warn(user)
+        _warn(user, "Segundo factor retirado", REMOVED)
 
 
 # Retirar el de otra persona
@@ -168,7 +176,7 @@ def withdraw(user: User, actor: Actor) -> bool:
     close_sessions(user)
     access_reset.send(User, user=user)
     record("second_factor.removed", actor=actor, subject_id=user.pk)
-    _warn(user)
+    _warn(user, "Segundo factor retirado", REMOVED)
     return True
 
 
@@ -195,11 +203,6 @@ def _new_codes(user: User) -> list[str]:
     return list(RecoveryCodes.activate(user).generate_codes())
 
 
-def _warn(user: User) -> None:
-    text = (
-        "Tu cuenta ya no pide un segundo factor para entrar. Si te lo ha retirado quien "
-        "administra el acceso, tus passkeys tampoco sirven ya.\n\n"
-        "Si no lo esperabas, cambia la contraseña y avisa a quien administra el acceso.\n"
-    )
-    send = partial(mail.send, user.email, "Segundo factor retirado", text)
+def _warn(user: User, subject: str, text: str) -> None:
+    send = partial(mail.send, user.email, subject, text)
     transaction.on_commit(lambda: background.run(send))

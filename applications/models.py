@@ -27,7 +27,7 @@ class Application(models.Model):
     organization = models.ForeignKey(
         Organization, on_delete=models.PROTECT, related_name="applications"
     )
-    # Prefijo de sus permisos (``código:recurso:acción``), así que es único en la instancia.
+    # Identifica a la aplicación ante cualquiera, así que es único en la instancia.
     code = models.CharField(
         "código",
         max_length=63,
@@ -326,6 +326,44 @@ class Client(AbstractApplication):  # type: ignore[misc]
         return signing.active()
 
 
+class DefinedPermission(models.Model):
+    """Algo que se puede hacer en una aplicación, como ``facturas:leer``.
+
+    Lo define ella para sí misma y lo dan sus roles. En KronIAM no concede nada. No es un
+    ``ApplicationPermission``, que es de KronIAM y lo recibe la aplicación.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    application = models.ForeignKey(
+        Application, on_delete=models.PROTECT, related_name="defined_permissions"
+    )
+    # Sin el código de la aplicación, como los roles: solo lo lee ella.
+    code = models.CharField(
+        "código",
+        max_length=100,
+        validators=[
+            RegexValidator(
+                r"\A[a-z][a-z0-9._-]*(:[a-z][a-z0-9._-]*)+\Z",
+                "Escribe recurso:acción, como facturas:leer, en minúsculas.",
+            )
+        ],
+    )
+    name = models.CharField("nombre", max_length=150)
+    created_at = models.DateTimeField("creado", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "permiso definido por una aplicación"
+        verbose_name_plural = "permisos definidos por aplicaciones"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(
+                fields=["application", "code"], name="defined_permission_unique"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.code
+
+
 class ApplicationRole(models.Model):
     """Rol que define una aplicación para sí misma. En KronIAM no concede nada."""
 
@@ -340,6 +378,10 @@ class ApplicationRole(models.Model):
         ],
     )
     name = models.CharField("nombre", max_length=150)
+    # De la misma aplicación: lo comprueba ``applications.permissions``.
+    permissions = models.ManyToManyField(
+        DefinedPermission, verbose_name="permisos", related_name="roles", blank=True
+    )
     created_at = models.DateTimeField("creado", auto_now_add=True)
 
     class Meta:

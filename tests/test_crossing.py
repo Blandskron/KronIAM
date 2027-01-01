@@ -1,9 +1,10 @@
 """Batería de aislamiento (T5-06): todo lo de una organización, intentado desde otra.
 
-Quien administra Beta prueba cada ruta con lo de Alfa, también mezclando su propia
-organización en la ruta con objetos de Alfa. Nada responde con datos y nada cambia.
+Quien administra Beta prueba cada ruta y cada operación con lo de Alfa, también mezclando su
+propia organización en la ruta con objetos de Alfa. Nada responde con datos y nada cambia.
 """
 
+import json
 import re
 import time
 from collections.abc import Iterator
@@ -19,12 +20,13 @@ from django.test import Client as Http
 from oauth2_provider.settings import oauth2_settings
 from pytest_django import Settings
 from relying import CALLBACK, ISSUER, App
-from test_contract import ENDPOINTS, OWNER
+from test_contract import ENDPOINTS, OPERATIONS, OWNER
 
 from accounts.models import User, UserSession
 from accounts.sessions import AUTHENTICATED_AT
+from applications import permissions as app_permissions
 from applications import roles as app_roles
-from applications.models import Application, ApplicationRoleAssignment
+from applications.models import Application, ApplicationRoleAssignment, DefinedPermission
 from applications.models import Client as OAuthClient
 from applications.services import (
     ClientKind,
@@ -41,7 +43,7 @@ from authorization.models import Group, RoleAssignment
 from authorization.people import assign_role
 from capabilities import services as capabilities
 from capabilities.catalog import CATALOG, INVITATIONS
-from core.access import SESSION
+from core.access import PUBLIC, SESSION
 from invitations import services as invitations
 from oidc.models import Consent
 from organizations.models import Invitation, Organization, OrganizationManager
@@ -93,6 +95,8 @@ def _side(owner: User, slug: str) -> Side:
     group = groups.create(owner, organization, "Equipo")
     groups.add_member(owner, group, member)
     editor = app_roles.define(owner, application, "editor", "Editor")
+    app_permissions.define(owner, application, "notas:leer", "Leer")
+    app_permissions.assign(owner, editor, ["notas:leer"])
     grant = app_roles.grant(owner, editor, member, organization)
     app_roles.grant_to_group(owner, editor, group)
     grant_permission(owner, organization, application, Permission.MEMBERS_READ)
@@ -147,18 +151,24 @@ def admin_of(side: Side) -> Http:
 def values(alfa: Side, organization: Organization, session: str, consent: str) -> dict[str, str]:
     return {
         "uuid:organization_id": str(organization.pk),
+        "uuid:other_id": str(alfa.organization.pk),
         "uuid:application_id": str(alfa.application.pk),
         "int:client_id": str(alfa.client.pk),
         "uuid:person_id": str(alfa.member.pk),
         "uuid:assignment_id": str(alfa.assignment.pk),
         "uuid:group_id": str(alfa.group.pk),
         "uuid:grant_id": str(alfa.group_grant.pk),
+        "uuid:role_id": str(alfa.grant.role_id),
+        "uuid:permission_id": str(DefinedPermission.objects.get(application=alfa.application).pk),
         "uuid:invitation_id": str(alfa.invitation.pk),
         "uuid:event_id": "00000000-0000-0000-0000-000000000000",
         "uuid:session_id": session,
         "uuid:consent_id": consent,
         "str:code": "editor",
+        "str:role": "editor",
+        "str:permission": "notas:leer",
         "slug:capability": "email",
+        "slug:code": "email",
         "slug:provider": "google",
         "int:passkey": str(Authenticator.objects.get(user=alfa.member).pk),
         "str:token": "x",
@@ -184,6 +194,30 @@ ROUTES = [
     for route, kind in ENDPOINTS
     if kind != OWNER and "<" in route and not route.startswith("/recover/")
 ]
+# El cuerpo con el que cada operación llegaría a hacer algo, por el final de su ruta.
+BODIES: dict[str, dict[str, Any]] = {
+    "policies": {"requires_second_factor": False, "max_login_age": None},
+    "members": {"email": "eva@beta.org"},
+    "invitations": {"email": "eva@beta.org"},
+    "groups": {"name": "Otro"},
+    "applications": {"code": "otra", "name": "Otra"},
+    "permissions": {"code": "notas:leer", "name": "Leer"},
+    "roles": {"code": "otro", "name": "Otro"},
+    "clients": {"name": "Otro", "kind": "api"},
+}
+
+
+def tried_with(alfa: Side, beta: Side, route: str, session: str, consent: str) -> Iterator[str]:
+    """La ruta con la organización de Alfa y, mezclando, con la propia de Beta."""
+    for organization in (alfa.organization, beta.organization):
+        names = set(re.findall(r"<([^>]+)>", route))
+        if organization == beta.organization and names <= {"uuid:organization_id"}:
+            continue  # Solo lo de Beta: es suya.
+        url = route
+        for name, value in values(alfa, organization, session, consent).items():
+            url = url.replace(f"<{name}>", value)
+        assert "<" not in url, url
+        yield url
 
 
 def test_the_other_organization_reaches_nothing(sides: tuple[Side, Side]) -> None:
@@ -199,15 +233,7 @@ def test_the_other_organization_reaches_nothing(sides: tuple[Side, Side]) -> Non
     tried = 0
 
     for route, kind in ROUTES:
-        # Con la organización de Alfa y, mezclando, con la propia de Beta.
-        for organization in {alfa.organization, beta.organization}:
-            names = set(re.findall(r"<([^>]+)>", route))
-            if organization == beta.organization and names <= {"uuid:organization_id"}:
-                continue  # Solo lo de Beta: es suya.
-            url = route
-            for name, value in values(alfa, organization, session, consent).items():
-                url = url.replace(f"<{name}>", value)
-            assert "<" not in url, url
+        for url in tried_with(alfa, beta, route, session, consent):
             for method in ("get", "post"):
                 response = getattr(http, method)(url, DATA if method == "post" else None)
                 tried += 1
@@ -223,10 +249,62 @@ def test_the_other_organization_reaches_nothing(sides: tuple[Side, Side]) -> Non
                 if route.endswith("/callback/") and response.status_code == 400:
                     continue
                 assert response.status_code in {401, 403, 404, 405}, (method, url)
-    assert tried > 150
+    assert tried > 120
+    tried = 0
+    for route, method, rule in OPERATIONS:
+        if "<" not in route:
+            continue
+        for url in tried_with(alfa, beta, route, session, consent):
+            sent = json.dumps(BODIES.get(url.rstrip("/").rsplit("/", 1)[1], {}))
+            data = {} if method == "get" else {"data": sent, "content_type": "application/json"}
+            response = getattr(http, method)(url, **data)
+            tried += 1
+            # Cerrar una sesión o retirar un permiso ajenos responde igual que si ya no
+            # estuvieran: no dice que existen, y abajo se ve que siguen.
+            quiet = {204} if rule.access == SESSION else set()
+            # Entrar con un proveedor no pasa de aquí: ya hay una sesión, que es la suya.
+            if rule.access == PUBLIC and response.status_code == 409:
+                continue
+            # 404 si no la ve; 403, que no dice nada de Alfa, en lo que es de la plataforma.
+            allowed = {404} if rule.within else {403, 404} | quiet
+            assert response.status_code in allowed, (method, url, response.content)
+    assert tried > 120
     assert snapshot() == before
     # Ana sigue con su sesión.
     assert login.get("/account/").status_code == 200
+
+
+def test_what_is_yours_does_not_take_what_is_not(sides: tuple[Side, Side]) -> None:
+    """Con la organización, la aplicación y el grupo propios, y una sola cosa de Alfa."""
+    alfa, beta = sides
+    http = admin_of(beta)
+    base = f"/api/v1/organizations/{beta.organization.pk}/"
+    app = f"{base}applications/{beta.application.pk}/"
+    responsible = {"responsible_id": str(alfa.member.pk), "expires_at": "2099-01-01T00:00:00Z"}
+    before = snapshot()
+
+    for method, path, body, status in (
+        ("put", f"{base}groups/{beta.group.pk}/members/{alfa.member.pk}/", {}, 404),
+        ("delete", f"{base}groups/{beta.group.pk}/members/{alfa.member.pk}/", {}, 404),
+        ("put", f"{app}people/{alfa.member.pk}/roles/editor/", {}, 404),
+        ("delete", f"{app}people/{alfa.member.pk}/roles/editor/", {}, 404),
+        ("put", f"{app}groups/{alfa.group.pk}/roles/editor/", {}, 404),
+        ("delete", f"{app}groups/{alfa.group.pk}/roles/editor/", {}, 404),
+        ("put", f"{app}organizations/{alfa.organization.pk}/", {}, 404),
+        ("delete", f"{app}organizations/{alfa.organization.pk}/", {}, 404),
+        ("get", f"{app}clients/{alfa.client.pk}/", {}, 404),
+        ("patch", f"{app}clients/{alfa.client.pk}/", {"redirect_uris": [CALLBACK]}, 404),
+        ("post", f"{app}clients/{alfa.client.pk}/secret/", {}, 404),
+        ("post", f"{app}clients/{alfa.client.pk}/disable/", {}, 404),
+        ("put", f"{app}clients/{alfa.client.pk}/roles/editor/", {}, 404),
+        # Quien no es miembro no responde de un agente, y no se dice que tiene cuenta.
+        ("post", f"{app}clients/", {"name": "X", "kind": "agent"} | responsible, 400),
+    ):
+        data = {"data": json.dumps(body), "content_type": "application/json"}
+        response = getattr(http, method)(path, **({} if method == "get" else data))
+        assert response.status_code == status, (method, path, response.content)
+    assert response.json()["fields"] == {"responsible_id": ["No es miembro de la organización."]}
+    assert snapshot() == before
 
 
 def test_the_selector_does_not_open_another_organization(sides: tuple[Side, Side]) -> None:

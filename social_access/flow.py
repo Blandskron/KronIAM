@@ -53,6 +53,8 @@ class Flow:
     user: str
     nonce: str
     verifier: str
+    # Con un front propio, su ruta: ahí se vuelve, y no a las páginas de KronIAM.
+    front: str = ""
 
 
 def callback_url(code: str) -> str:
@@ -88,6 +90,12 @@ def start(request: HttpRequest, code: str, purpose: str, values: Values, target:
         # allauth supone que la dirección no trae ya una consulta.
         url = f"{endpoints.authorize}&{url.removeprefix(endpoints.authorize + '?')}"
     return url
+
+
+def return_to(request: HttpRequest, front: str) -> None:
+    """Lo que acaba de empezar lo pidió un front propio, y vuelve a esa ruta suya."""
+    kept: dict[str, Any] = request.session[FLOW]
+    request.session[FLOW] = kept | {"flow": kept["flow"] | {"front": front}}
 
 
 def returned(request: HttpRequest, code: str) -> Flow | None:

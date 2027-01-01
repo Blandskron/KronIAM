@@ -1,6 +1,6 @@
 # Contrato para aplicaciones
 
-Lo que una aplicación de terceros puede dar por seguro, en cualquier lenguaje. Para empezar con código, [integrar](integrar.md).
+Lo que una aplicación de terceros puede dar por seguro, en cualquier lenguaje. Para empezar con código, [integrar](integrar.md). Si las pantallas son tuyas y hablan con la API, [tu propio front](front.md).
 
 ## Qué configurar
 
@@ -55,6 +55,7 @@ Volver con un código no demuestra que la cuenta sea nueva: búscala por `iss` y
 | `email` | `email` | Correo, que puede cambiar |
 | `email_verified` | `email` | `true`, o no aparece. Si falta, no está verificado |
 | `roles` | `roles` | Códigos de sus roles en tu aplicación y esa organización |
+| `permissions` | `roles` | Lo que esos roles le permiten en tu aplicación, como `facturas:leer`, si [los defines](organizaciones.md#permisos-de-una-aplicación). Solo en `userinfo` y en la introspección. Desde la 1.2.0 |
 | `amr`, `acr`, `auth_time` | `openid` | [Cómo y cuándo entró](#introspección) |
 
 **Un rol vale solo en la `organization` que lo acompaña.** Lo concede quien administra esa organización, no el propietario de KronIAM. No des con él acceso a otras organizaciones ni permisos sobre toda tu aplicación, aunque se llame `superadmin`: cualquier organización podría concedérselo a los suyos. Los privilegios globales guárdalos en tu aplicación, por `sub`.
@@ -77,6 +78,8 @@ Quien pregunta se identifica con el identificador y el secreto de un cliente con
 | `client_id`, `scope`, `iat`, `exp` | Los del token. `iat`, cuándo se emitió, desde la 1.1.0 |
 | `organization` | UUID de la organización elegida al entrar ([ADR-23](../06-decisiones.md#adr-23)). El ID Token y `userinfo` la dicen también |
 | `roles` | Códigos de los roles del usuario **en la aplicación de `aud` y esa organización**. Se calculan al preguntar |
+| `permissions` | Lo que dan esos roles, si la aplicación define permisos. Desde la 1.2.0 |
+| `auth_time`, `acr` | Cuándo y cómo entró la persona. No aparecen en un servicio ni en un agente. Desde la 1.2.0 |
 
 Nunca incluye correo, roles de otra aplicación ni roles de plataforma.
 
@@ -90,6 +93,8 @@ El ID Token dice cómo entró la persona, para que la aplicación decida ([test_
 
 `acr_values` en la petición no obliga a nada: la aplicación debe mirar el `acr` que recibe.
 
+**Exigir más en una operación.** Una API puede pedir para borrar algo un acceso de hace menos de cinco minutos, o con segundo factor: mira `auth_time` y `acr` en la introspección y, si no llega, responde 401 con `error="insufficient_user_authentication"` y `max_age` ([RFC 9470](https://www.rfc-editor.org/rfc/rfc9470)). La aplicación vuelve a pedir la entrada con ese `max_age`. Renovar un token no cambia su `auth_time`.
+
 **Varios servicios por petición.** Cada servicio valida el token que recibe y puede guardar la respuesta un máximo de 60 s y nunca más allá de `exp`, con el SHA-256 del token como clave. Ese es el retraso con que notará una suspensión. Las respuestas `active: false` no hace falta guardarlas. Los servicios de una misma aplicación comparten audiencia; si deben aislarse entre sí, son aplicaciones distintas.
 
 ### No reenvíes el token
@@ -98,7 +103,8 @@ El token de una persona vale para **la aplicación de su audiencia y nada más**
 
 - **KronIAM lo impide solo en parte:** otra aplicación que pregunte por él recibe `active: false`. Pero quien lo recibe ya lo tiene, y los servicios de tu misma aplicación sí lo aceptan.
 - **Hoy, para llamar a otra aplicación,** usa una [cuenta de servicio](servicios.md) registrada en ella, comprueba antes el permiso en tu servidor y envía solo la persona y la organización que devolvió la introspección. El destino confía entonces en tu servicio, no en la persona: dale el mínimo.
-- **No existe** el canje por un token de otra audiencia ([ADR-30](../06-decisiones.md#adr-30)).
+- **Si tu API pregunta por un token de otra,** KronIAM responde `active: false` y lo deja en su auditoría: es la señal de que alguien los reenvía.
+- **No existe todavía** el canje por un token de otra audiencia ([roadmap](../13-roadmap.md#agentes)).
 
 ### Filtrar documentos y herramientas
 
@@ -108,7 +114,7 @@ Con lo que devuelve la introspección, tu servidor puede decidir qué documentos
 |---|---|---|
 | Separar empresas | `organization` | Siempre, y antes que nada |
 | Lo de una persona | `sub` | Nunca el correo |
-| Lo de un perfil, o una herramienta | `roles` | Solo dentro de esa `organization`. Una herramienta sin rol declarado se deniega |
+| Lo de un perfil, o una herramienta | `permissions`, o `roles` | Solo dentro de esa `organization`. Una herramienta sin permiso ni rol declarado se deniega |
 
 - Los principales de una consulta salen de esta respuesta, en el servidor. Nunca del navegador, del cuerpo de la petición ni del modelo.
 - El filtro va **dentro de la consulta**, no sobre los resultados.
@@ -125,7 +131,7 @@ Con lo que devuelve la introspección, tu servidor puede decidir qué documentos
 - Un [servicio o un agente](servicios.md) llama a la API de la aplicación donde está registrado, con `resource` obligatorio. Desde la 1.1.0.
 - Un cliente **API** lee el [directorio de miembros](organizaciones.md#directorio-de-miembros-para-una-aplicación) de una organización que se lo dio.
 
-No hay todavía canje de tokens ni agentes que actúen en nombre de una persona. El resto de la API de KronIAM necesita la sesión de una persona.
+No hay todavía canje de tokens ni agentes que actúen en nombre de una persona. El resto de la API de KronIAM necesita la sesión de una persona: es la que usa [tu propio front](front.md).
 
 ## Errores que debes tratar
 
@@ -134,7 +140,7 @@ No hay todavía canje de tokens ni agentes que actúen en nombre de una persona.
 | `access_denied` al volver | La persona no dio permiso o no puede usar tu aplicación. No lo reintentes solo |
 | `invalid_request` con `prompt=create` | El registro abierto está apagado, o va con otro valor: repite sin él |
 | `login_required`, `consent_required` | Pediste `prompt=none` y hace falta la persona: repite sin él |
-| `invalid_grant` al canjear o renovar | Envía a la persona a iniciar sesión. Ocurre al caducar, al retirar el permiso, al suspenderla o si su organización [exige más](organizaciones.md#exigir-más-para-entrar) |
+| `invalid_grant` al canjear o renovar | Envía a la persona a iniciar sesión. Ocurre al caducar, al cambiar ella su contraseña, al retirar el permiso, al suspenderla o si su organización [exige más](organizaciones.md#exigir-más-para-entrar) |
 | `invalid_target` | `resource` no es el de tu aplicación, o falta y es obligatorio |
 | `401` o `active: false` en tu API | Responde 401; la aplicación renueva una vez y, si falla, vuelve a iniciar sesión |
 | Página de KronIAM con un código de error | El cliente o el retorno no coinciden con lo registrado: por seguridad no se vuelve a la aplicación |

@@ -1,0 +1,50 @@
+# Un front propio delante de KronIAM, que queda en una red privada y no publica ningún puerto.
+# Guía: https://github.com/Blandskron/KronIAM/blob/main/docs/guias/front.md
+#
+#   docker compose up -d --wait
+#   docker compose exec kroniam kroniam create-owner --email tu@correo.com
+#
+# Tu front queda en http://localhost:8080.
+# Es para probarlo en este equipo: HTTP y SQLite. Para personas reales, docs/guias/produccion.md.
+name: kroniam-propio
+
+services:
+  front:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    ports:
+      - "127.0.0.1:${FRONT_PORT:-8080}:8080"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./web:/srv:ro
+    depends_on:
+      kroniam:
+        condition: service_healthy
+    networks: [publica, privada]
+    restart: unless-stopped
+
+  kroniam:
+    image: ${KRONIAM_IMAGE:-blandskron/kroniam}:${KRONIAM_VERSION:-latest}
+    environment:
+      # La del front, que es la que abre el navegador: de ella salen los enlaces de los correos.
+      KRONIAM_PUBLIC_URL: http://localhost:${FRONT_PORT:-8080}
+      # Solo el front dice desde qué dirección llega cada persona. Los límites van por dirección.
+      KRONIAM_TRUSTED_PROXIES: ${PRIVATE_SUBNET:-172.31.251.0/24}
+    volumes: [data:/data]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [privada]
+    restart: unless-stopped
+
+networks:
+  publica:
+  # Sin salida a Internet. Si activas el correo o un proveedor externo, quita ``internal``.
+  privada:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${PRIVATE_SUBNET:-172.31.251.0/24}
+
+volumes:
+  data:

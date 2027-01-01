@@ -2,7 +2,7 @@
 
 ¿No sabes por dónde empezar? [Pídeselo a tu agente de código](agente.md). Lo que tu aplicación recibe, cuánto dura y qué errores tratar está en el [contrato](contrato.md).
 
-Cuatro ejemplos que funcionan, en [examples/](../../examples), cada uno con una biblioteca establecida o con lo que trae el navegador. Los prueba [test_examples.py](../../tests/test_examples.py) contra la imagen, en Chrome.
+Cinco ejemplos que funcionan, en [examples/](../../examples), cada uno con una biblioteca establecida o con lo que trae el navegador. Los prueba [test_examples.py](../../tests/test_examples.py) contra la imagen, en Chrome.
 
 | Ejemplo | Qué es | Biblioteca |
 |---|---|---|
@@ -10,6 +10,7 @@ Cuatro ejemplos que funcionan, en [examples/](../../examples), cada uno con una 
 | [FastAPI](../../examples/fastapi/api.py) | API que acepta tokens de KronIAM | httpx, introspección |
 | [Frontend](../../examples/frontend/app.js) | Página sin servidor propio | WebCrypto del navegador |
 | [Node](../../examples/node/server.mjs) | Aplicación web con Express | openid-client 6 |
+| [Front propio](../../examples/propio/compose.yaml) | Tus pantallas para entrar y administrar, con KronIAM en una red privada | Ninguna: la API. Tiene [su guía](front.md) |
 
 Necesitas KronIAM en marcha ([instalar](instalar.md)) y Python 3.14 o Node 22. Los ejemplos usan `http://localhost`: KronIAM solo admite HTTP en la propia máquina. En producción todo va por HTTPS. Cada ejemplo fija sus dependencias y no importa nada del producto; guardan la sesión en memoria o en una cookie y usan servidores de desarrollo, así que no los despliegues tal cual.
 
@@ -50,7 +51,7 @@ Las claves del archivo están en la [referencia](referencia.md#manifiesto-de-una
 
 ## Un botón para crear la cuenta
 
-Con el [registro abierto](correo.md#qué-puedes-activar-después) activo, añade `prompt=create` a la petición de «Entrar» y la persona llega directamente a «Crear una cuenta». Los casos están en el [contrato](contrato.md#enviar-a-crear-una-cuenta).
+Con el [registro abierto](acceso.md#qué-puedes-activar-después) activo, añade `prompt=create` a la petición de «Entrar» y la persona llega directamente a «Crear una cuenta». Los casos están en el [contrato](contrato.md#enviar-a-crear-una-cuenta).
 
 ## Que tus usuarios no vean KronIAM
 

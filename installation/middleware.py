@@ -2,10 +2,10 @@ import logging
 
 from django.db import Error, InterfaceError, OperationalError
 from django.http import HttpRequest, HttpResponse
-from django.shortcuts import render
 from django.urls import reverse
 
 from core.config import ConfigurationError
+from core.http import refuse
 from core.middleware import HEALTH_PATHS, GetResponse
 from installation.services import Status, status
 
@@ -58,5 +58,4 @@ class InstallationMiddleware:
 
     @staticmethod
     def _message(request: HttpRequest, title: str, text: str) -> HttpResponse:
-        context = {"title": title, "text": text}
-        return render(request, "core/message.html", context, status=503)
+        return refuse(request, title, text, status=503, code="unavailable")

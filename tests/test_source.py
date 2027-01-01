@@ -1,4 +1,4 @@
-"""KronIAM levantado desde el código, sin la imagen publicada (docs/guias/codigo.md)."""
+"""KronIAM levantado desde el código, sin la imagen publicada (docs/guias/instalar.md)."""
 
 import http.client
 import os

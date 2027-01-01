@@ -51,6 +51,8 @@ services:
       KRONIAM_DOMAIN: ${KRONIAM_DOMAIN}
       # Un correo para Let's Encrypt, o «internal» para una CA local de pruebas.
       KRONIAM_TLS: ${KRONIAM_TLS:?Fija KRONIAM_TLS}
+      # Redes desde las que se administra, separadas por espacios. Por defecto, todas.
+      KRONIAM_ADMIN_FROM: ${KRONIAM_ADMIN_FROM:-0.0.0.0/0 ::/0}
     ports:
       - "${KRONIAM_HTTP_PORT:-80}:80"
       - "${KRONIAM_HTTPS_PORT:-443}:443"

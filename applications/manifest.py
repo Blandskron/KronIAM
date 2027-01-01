@@ -1,9 +1,10 @@
 """Registro de una aplicación desde un manifiesto, con ``kroniam register-application``.
 
-El manifiesto declara la aplicación, sus roles y sus clientes, nunca un secreto. Aplicarlo de
-nuevo no cambia nada y dice qué cambió. Nada se retira sin ``prune``, salvo los roles de un
-servicio o agente, que son los que dice el manifiesto. Quien ejecuta órdenes ya
-controla el servidor, así que no se comprueban roles: se audita con ``actor=cli``.
+El manifiesto declara la aplicación, sus permisos, sus roles y sus clientes, nunca un secreto.
+Aplicarlo de nuevo no cambia nada y dice qué cambió. Nada se retira sin ``prune``, salvo los
+permisos de un rol y los roles de un servicio o agente, que son los que dice el manifiesto.
+Quien ejecuta órdenes ya controla el servidor, así que no se comprueban roles: se audita con
+``actor=cli``.
 """
 
 import os
@@ -22,10 +23,11 @@ from applications.models import (
     Application,
     ApplicationAccess,
     ApplicationRole,
-    ApplicationRoleAssignment,
     Client,
     ClientRole,
+    DefinedPermission,
 )
+from applications.roles import remove
 from applications.services import (
     check_machine,
     check_required_resource,
@@ -41,8 +43,9 @@ from organizations.models import Organization
 # Lo que genera KronIAM tiene 128; uno propio no puede ser mucho más débil.
 MINIMUM_SECRET = 32
 _TOP = {"code", "name", "resource", "requires_resource", "first_party", "organization"}
-_TOP |= {"roles", "clients"}
-_ROLE = {"code", "name"}
+_TOP |= {"permissions", "roles", "clients"}
+_PERMISSION = {"code", "name"}
+_ROLE = {"code", "name", "permissions"}
 _CLIENT = {"name", "kind", "redirect_uris", "post_logout_redirect_uris", "secret_file"}
 _CLIENT |= {"expires", "responsible", "roles"}
 _MACHINES = {Client.Kind.SERVICE, Client.Kind.AGENT}
@@ -53,9 +56,17 @@ class ManifestError(Exception):
 
 
 @dataclass(frozen=True)
+class PermissionSpec:
+    code: str
+    name: str
+
+
+@dataclass(frozen=True)
 class RoleSpec:
     code: str
     name: str
+    # ``None`` si no los nombra: entonces no se tocan los que tenga.
+    permissions: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -79,6 +90,7 @@ class Manifest:
     requires_resource: bool
     first_party: bool
     organization: str | None
+    permissions: tuple[PermissionSpec, ...]
     roles: tuple[RoleSpec, ...]
     clients: tuple[ClientSpec, ...]
 
@@ -101,9 +113,14 @@ def read(path: Path) -> Manifest:
     except tomllib.TOMLDecodeError as error:
         raise ManifestError(f"El manifiesto no es TOML válido: {error}.") from None
     _only(data, _TOP, "el manifiesto")
+    permissions = tuple(_permission(item) for item in _list(data, "permissions"))
     roles = tuple(_role(item) for item in _list(data, "roles"))
     clients = tuple(_client(item, path.parent) for item in _list(data, "clients"))
-    for kind, names in (("rol", [r.code for r in roles]), ("cliente", [c.name for c in clients])):
+    for kind, names in (
+        ("permiso", [p.code for p in permissions]),
+        ("rol", [r.code for r in roles]),
+        ("cliente", [c.name for c in clients]),
+    ):
         if len(set(names)) != len(names):
             raise ManifestError(f"Hay un {kind} repetido.")
     return Manifest(
@@ -113,6 +130,7 @@ def read(path: Path) -> Manifest:
         requires_resource=_flag(data, "requires_resource"),
         first_party=_flag(data, "first_party"),
         organization=_text(data, "organization", required=False) or None,
+        permissions=permissions,
         roles=roles,
         clients=clients,
     )
@@ -133,7 +151,10 @@ def apply(
     result = Result()
     organization = _organization(manifest.organization)
     application = _application(manifest, organization, result)
+    # Antes que los roles, que los nombran; retirar, después de que dejen de nombrarlos.
+    _permissions(application, manifest.permissions, result)
     _roles(application, manifest.roles, prune, result)
+    _forget_permissions(application, manifest.permissions, prune, result)
     _clients(application, manifest.clients, prune, renew, keep, result)
     return result
 
@@ -190,6 +211,64 @@ def _application(manifest: Manifest, organization: Organization, result: Result)
     return application
 
 
+# Permisos
+
+
+def _permissions(
+    application: Application, wanted: tuple[PermissionSpec, ...], result: Result
+) -> None:
+    current = {p.code: p for p in DefinedPermission.objects.filter(application=application)}
+    for spec in wanted:
+        found = current.get(spec.code)
+        if found is None:
+            found = DefinedPermission(application=application, code=spec.code, name=spec.name)
+            found.full_clean()
+            found.save(force_insert=True)
+            _record("defined_permission.created", application, permission=spec.code)
+            result.changes.append(f"Permiso {spec.code} creado.")
+        elif found.name != spec.name:
+            found.name = spec.name
+            found.full_clean()
+            found.save(update_fields=["name"])
+            _record("defined_permission.updated", application, permission=spec.code)
+            result.changes.append(f"Permiso {spec.code}: nombre cambiado.")
+
+
+def _forget_permissions(
+    application: Application, wanted: tuple[PermissionSpec, ...], prune: bool, result: Result
+) -> None:
+    left = DefinedPermission.objects.filter(application=application).exclude(
+        code__in=[spec.code for spec in wanted]
+    )
+    for permission in left.order_by("code"):
+        code = permission.code
+        if not prune:
+            result.notices.append(f"Permiso {code}: no está en el manifiesto; se conserva.")
+            continue
+        permission.delete()
+        _record("defined_permission.deleted", application, permission=code)
+        result.changes.append(f"Permiso {code} retirado.")
+
+
+def _role_permissions(role: ApplicationRole, spec: RoleSpec, result: Result) -> None:
+    """Los que dice el manifiesto y ninguno más."""
+    if spec.permissions is None:
+        return
+    wanted, before = set(spec.permissions), set(role.permissions.values_list("code", flat=True))
+    if wanted == before:
+        return
+    found = DefinedPermission.objects.filter(application=role.application, code__in=wanted)
+    if unknown := sorted(wanted - {p.code for p in found}):
+        raise ManifestError(f"El rol {spec.code} da un permiso que no existe: {unknown[0]}.")
+    role.permissions.set(found)
+    changes: dict[str, str | bool] = {
+        "added": " ".join(sorted(wanted - before)),
+        "removed": " ".join(sorted(before - wanted)),
+    }
+    _record("application_role.permissions_changed", role.application, role=spec.code, extra=changes)
+    result.changes.append(f"Rol {spec.code}: permisos cambiados.")
+
+
 # Roles
 
 
@@ -211,13 +290,12 @@ def _roles(
             role.save(update_fields=["name"])
             _record("application_role.updated", application, role=spec.code)
             result.changes.append(f"Rol {spec.code}: nombre cambiado.")
+        _role_permissions(role, spec, result)
     for code, role in sorted(current.items()):
         if not prune:
             result.notices.append(f"Rol {code}: no está en el manifiesto; se conserva.")
             continue
-        assignments = ApplicationRoleAssignment.objects.across_organizations().filter(role=role)
-        count = assignments.delete()[0]
-        role.delete()
+        count = remove(role)
         _record("application_role.deleted", application, role=code)
         result.changes.append(f"Rol {code} retirado, con {count} asignaciones.")
 
@@ -415,9 +493,18 @@ def _strings(data: dict[str, Any], name: str) -> tuple[str, ...]:
     return tuple(value)
 
 
+def _permission(item: Any) -> PermissionSpec:
+    _only(item, _PERMISSION, "un permiso")
+    return PermissionSpec(code=_text(item, "code"), name=_text(item, "name"))
+
+
 def _role(item: Any) -> RoleSpec:
     _only(item, _ROLE, "un rol")
-    return RoleSpec(code=_text(item, "code"), name=_text(item, "name"))
+    return RoleSpec(
+        code=_text(item, "code"),
+        name=_text(item, "name"),
+        permissions=_strings(item, "permissions") if "permissions" in item else None,
+    )
 
 
 def _client(item: Any, base: Path) -> ClientSpec:
@@ -463,12 +550,15 @@ def _record(
     *,
     client: Client | None = None,
     role: str = "",
+    permission: str = "",
     extra: dict[str, str | bool] | None = None,
 ) -> None:
     metadata: dict[str, str | bool] = {"client_id": client.client_id} if client else {}
     metadata |= extra or {}
     if role:
         metadata["role"] = role
+    if permission:
+        metadata["permission"] = permission
     record(
         action,
         actor=CLI,

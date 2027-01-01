@@ -19,7 +19,14 @@ from accounts.services import issue_password_link
 from audit.services import Actor, record
 from authorization.catalog import Permission
 from authorization.models import GroupMember, Role, RoleAssignment
-from authorization.people import LINK_LIFETIME, OwnAccountError, PeopleError, keeping_owner
+from authorization.people import (
+    LINK_LIFETIME,
+    OwnAccountError,
+    PeopleError,
+    keeping_owner,
+    organization_roles,
+    require_delegable,
+)
 from authorization.services import is_allowed, require
 from organizations.models import Invitation, Membership, Organization
 
@@ -217,6 +224,8 @@ def _members_changing(
         )
         if membership is None:
             raise MembershipError
+        # Suspender, sacar o reactivar a quien administra es quitarle o devolverle el rol.
+        require_delegable(actor, organization_roles(person, organization), organization)
         with keeping_owner(organization):
             yield membership
 

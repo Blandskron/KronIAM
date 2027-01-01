@@ -16,9 +16,11 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import uuid
 from collections.abc import Iterator
 from contextlib import ExitStack
 from dataclasses import dataclass, field
+from ipaddress import ip_address, ip_network
 from pathlib import Path
 from typing import IO
 
@@ -26,6 +28,7 @@ import pytest
 from containers import IMAGE, Lab, docker, wait_healthy
 from playwright.sync_api import Browser, Page, expect
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
+from test_own_front import tour
 
 EXAMPLES = Path(__file__).parent.parent / "examples"
 EMAIL = "ana@x.org"
@@ -387,6 +390,84 @@ def test_node_with_openid_client(chrome: Browser, stack: Stack) -> None:
 
     expect(page.locator("#greeting")).to_have_text(f"Hola, {NAME}")
     page.close()
+
+
+def with_nginx(folder: Path) -> Path:
+    """Lo que cambia en el ejemplo para servirlo con el bloque de nginx de la guía."""
+    guide = (EXAMPLES.parent / "docs/guias/front.md").read_text(encoding="utf-8")
+    block = re.search(r"```nginx\n(.*?)```", guide, re.DOTALL)
+    assert block
+    config, compose = folder / "nginx.conf", folder / "nginx.json"
+    config.write_text(block[1], encoding="utf-8", newline="\n")
+    mount = {
+        "type": "bind",
+        "source": str(config),
+        "target": "/etc/nginx/conf.d/default.conf",
+        "read_only": True,
+    }
+    front = {"image": "nginx:stable-alpine", "volumes": [mount]}
+    compose.write_text(json.dumps({"services": {"front": front}}), encoding="utf-8")
+    return compose
+
+
+@pytest.mark.parametrize(
+    ("server", "private"), [("caddy", "172.31.251.0/24"), ("nginx", "172.31.252.0/24")]
+)
+def test_a_front_of_your_own_with_kroniam_out_of_reach(
+    chrome: Browser, tmp_path: Path, server: str, private: str
+) -> None:
+    """Su ``compose.yaml`` tal cual, y con nginx. KronIAM no publica ningún puerto."""
+    folder, port = EXAMPLES / "propio", free_port()
+    origin, name = local(port), f"kroniam-test-{uuid.uuid4().hex[:8]}"
+    image, _, version = IMAGE.rpartition(":")
+    values = {
+        "FRONT_PORT": str(port),
+        "KRONIAM_IMAGE": image,
+        "KRONIAM_VERSION": version,
+        "PRIVATE_SUBNET": private,
+    }
+    files = ["--file", "compose.yaml"]
+    if server == "nginx":
+        files += ["--file", str(with_nginx(tmp_path))]
+
+    def compose(*arguments: str, stdin: str = "") -> str:
+        result = subprocess.run(
+            ["docker", "compose", *files, "--project-name", name, *arguments],
+            cwd=folder,
+            env=os.environ | values,
+            input=stdin,
+            capture_output=True,
+            encoding="utf-8",
+            timeout=300,
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
+        return result.stdout
+
+    try:
+        compose("up", "--detach", "--wait", "--quiet-pull")
+        compose("exec", "-T", "kroniam", "sh", "-c", "cat > /tmp/p", stdin=PASSWORD)
+        owner = ("create-owner", "--email", EMAIL, "--password-file", "/tmp/p")
+        compose("exec", "-T", "kroniam", "kroniam", *owner)
+        assert compose("port", "front", "8080").strip() == f"127.0.0.1:{port}"
+        found = json.loads(docker("inspect", f"{name}-kroniam-1"))[0]
+        assert not any(found["NetworkSettings"]["Ports"].values())
+
+        tour(chrome, origin)
+
+        # Lo demás de KronIAM no se ve desde fuera: responde el front.
+        for path in ("/console/", "/login/", "/oauth/jwks.json", "/api/docs/", "/setup/"):
+            status, body = call(origin + path)
+            assert (status, "<title>Mi front</title>" in body) == (200, True), path
+        # KronIAM ve la dirección de cada persona y no la del front: los límites van por ella.
+        code = (
+            "from accounts.models import *; print(*[s.address for s in UserSession.objects.all()])"
+        )
+        shell = ("shell", "--verbosity", "0", "--command", code)
+        seen = compose("exec", "-T", "kroniam", "kroniam", *shell).split()
+        assert seen
+        assert not [one for one in seen if ip_address(one) in ip_network(private)]
+    finally:
+        compose("down", "--volumes")
 
 
 def test_m5_from_the_console_to_the_name(chrome: Browser, stack: Stack) -> None:

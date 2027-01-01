@@ -8,6 +8,7 @@ from django.db import connection, transaction
 from django.utils import timezone
 from processes import run_together
 
+from core import limits
 from core.limits import Decision, Limit, attempt, purge, reset
 from core.models import AttemptCounter
 
@@ -73,6 +74,26 @@ def test_processes_share_the_count() -> None:
     code = "print(sum(attempt(limit, 'ana@x.org').allowed for _ in range(10)))"
 
     assert sum(int(output) for output in run_together(IMPORTS, code, 4)) == 10
+
+
+@pytest.mark.django_db
+def test_a_success_meanwhile_does_not_break_the_rejection(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Quien acierta a la vez borra la cuenta entre el rechazo y leer cuánto le falta."""
+    allowed(10)
+    consume = limits._consume
+
+    def then_reset(key: str, limit: Limit, now: datetime) -> bool:
+        done = consume(key, limit, now)
+        if consumed:
+            reset(LIMIT, "ana@x.org")
+        consumed.append(done)
+        return done
+
+    consumed: list[bool] = []
+    monkeypatch.setattr(limits, "_consume", then_reset)
+
+    assert attempt(LIMIT, "ana@x.org") == Decision(allowed=False, retry_after=1)
+    assert consumed == [False, False]
 
 
 # Ventana

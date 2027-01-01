@@ -18,7 +18,7 @@ from test_image import HARDENED, PASSWORD, create_owner
 
 # La primera que se publicó, solo para amd64, y la estable que se usa hoy.
 FIRST = "blandskron/kroniam:0.3.0.dev1"
-STABLE = "blandskron/kroniam:1.0.1"
+STABLE = "blandskron/kroniam:1.1.0"
 pytestmark = [
     pytest.mark.skipif(not IMAGE, reason="sin KRONIAM_TEST_IMAGE"),
     pytest.mark.skipif(platform.machine() in {"aarch64", "arm64"}, reason=f"{FIRST} es amd64"),

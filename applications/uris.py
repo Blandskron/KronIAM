@@ -1,7 +1,7 @@
 """Direcciones que registra una aplicación."""
 
 from collections.abc import Iterable
-from urllib.parse import SplitResult, urlsplit
+from urllib.parse import urlsplit
 
 from django.core.exceptions import ValidationError
 
@@ -21,7 +21,7 @@ def validate_resource(value: str) -> None:
 
 
 def only_this_machine(uris: Iterable[str]) -> bool:
-    return all(uri.startswith("https://") or _is_local(urlsplit(uri)) for uri in uris)
+    return all(uri.startswith("https://") or _is_local(uri) for uri in uris)
 
 
 def _problem(uri: str) -> str | None:
@@ -32,15 +32,19 @@ def _problem(uri: str) -> str | None:
         return f"'{uri}' no es una dirección válida."
     if not valid or not uri.isascii() or not uri.isprintable() or " " in uri:
         return f"'{uri}' no es una dirección válida."
-    if parts.scheme != "https" and not (parts.scheme == "http" and _is_local(parts)):
+    if parts.scheme != "https" and not (parts.scheme == "http" and _is_local(uri)):
         return f"'{uri}' debe usar https:// salvo en localhost."
     if "#" in uri or "@" in parts.netloc or "*" in uri or "\\" in uri:
         return f"'{uri}' no puede llevar fragmento, credenciales ni comodines."
     return None
 
 
-def _is_local(parts: SplitResult) -> bool:
-    return parts.hostname in {host.strip("[]") for host in LOCAL_HOSTS}
+def _is_local(uri: str) -> bool:
+    try:
+        found = urlsplit(uri).hostname
+    except ValueError:
+        return False
+    return found in {host.strip("[]") for host in LOCAL_HOSTS}
 
 
 def origin_of(uri: str) -> str:

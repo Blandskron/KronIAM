@@ -45,6 +45,27 @@ def application(actor: User, organization: Organization, pk: UUID) -> Applicatio
     return applications(actor, organization).filter(pk=pk).first()
 
 
+def reachable(actor: User, organization: Organization) -> QuerySet[Application]:
+    """Las suyas y las que usa, aunque sean de otra."""
+    require(actor, Permission.APPLICATIONS_READ, organization)
+    used = ApplicationAccess.objects.in_organization(organization).values("application")
+    return Application.objects.across_organizations().filter(
+        Q(organization=organization) | Q(pk__in=used)
+    )
+
+
+def require_reach(actor: User, application: Application, organization: Organization) -> None:
+    """Que la organización sea su dueña o la use, y que ``actor`` vea sus aplicaciones."""
+    if not reachable(actor, organization).filter(pk=application.pk).exists():
+        raise PermissionDenied
+
+
+def called(code: str) -> Application | None:
+    """La activa con ese código. En una desactivada no puede nadie nada."""
+    every = Application.objects.across_organizations()
+    return every.filter(code=code, status=Application.Status.ACTIVE).first()
+
+
 def clients(actor: User, application: Application) -> QuerySet[Client]:
     require(actor, Permission.APPLICATIONS_READ, application.organization)
     return Client.objects.filter(application=application).order_by("created")

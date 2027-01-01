@@ -12,10 +12,11 @@ from pytest_django import Settings
 
 from accounts.models import User
 from accounts.sessions import AUTHENTICATED_AT
-from applications.models import Application, ApplicationRoleAssignment
+from applications import permissions
+from applications.models import Application, ApplicationRole, ApplicationRoleAssignment
 from applications.models import Client as OAuthClient
 from audit.models import AuditEvent
-from authorization import people
+from authorization import organizations, people
 from organizations.models import Membership, Organization
 
 ISSUER = "https://id.example.org"
@@ -188,6 +189,87 @@ def test_roles_are_defined_granted_and_revoked(
     owner_client.post(base(notes) + f"grants/{assignment.pk}/revoke/")
     assert not ApplicationRoleAssignment.objects.across_organizations().exists()
     assert AuditEvent.objects.filter(action="application_role.revoked").exists()
+
+
+def test_permissions_are_defined_and_given_inside_roles(
+    owner_client: Client, notes: Application
+) -> None:
+    fresh(owner_client)
+    wrong = {"name": "Leer", "code": "leer"}
+    answer = owner_client.post(base(notes) + "permissions/", wrong, follow=True)
+    assert "recurso:acción" in text(answer)
+    for code in ("notas:leer", "notas:escribir"):
+        owner_client.post(base(notes) + "permissions/", {"name": code, "code": code})
+    owner_client.post(base(notes) + "roles/", {"name": "Editor", "code": "editor"})
+    role = ApplicationRole.objects.get()
+    own = base(notes) + f"roles/{role.pk}/"
+    assert f'href="{own}"' in text(owner_client.get(base(notes)))
+
+    # Cada cambio toca solo el suyo.
+    for code in ("notas:leer", "notas:escribir"):
+        owner_client.post(own + "permissions/", {"permission": code, "give": "1"})
+    assert permissions.given_by(notes, ["editor"]) == ["notas:escribir", "notas:leer"]
+    owner_client.post(own + "permissions/", {"permission": "notas:escribir"})
+    assert permissions.given_by(notes, ["editor"]) == ["notas:leer"]
+    page = text(owner_client.get(own))
+    assert 'aria-label="Quitar notas:leer"' in page
+    assert 'aria-label="Añadir notas:escribir"' in page
+    unknown = {"permission": "notas:borrar", "give": "1"}
+    assert "no define notas:borrar" in text(
+        owner_client.post(own + "permissions/", unknown, follow=True)
+    )
+
+    # Eliminar se confirma antes, y lo que daba desaparece.
+    leer = notes.defined_permissions.get(code="notas:leer")
+    remove = base(notes) + f"permissions/{leer.pk}/delete/"
+    assert "deja de recibirlo" in text(owner_client.post(remove))
+    assert permissions.given_by(notes, ["editor"]) == ["notas:leer"]
+    owner_client.post(remove, {"confirmed": "1"})
+    assert permissions.given_by(notes, ["editor"]) == []
+    assert "No se puede deshacer" in text(owner_client.post(own + "delete/"))
+    assert "Rol eliminado" in text(
+        owner_client.post(own + "delete/", {"confirmed": "1"}, follow=True)
+    )
+    assert owner_client.get(own).status_code == 404
+
+
+def test_what_a_role_gives_needs_a_recent_password(
+    owner_client: Client, notes: Application, owner: User
+) -> None:
+    permissions.define(owner, notes, "notas:leer", "Leer")
+    owner_client.post(base(notes) + "roles/", {"name": "Editor", "code": "editor"})
+    own = base(notes) + f"roles/{ApplicationRole.objects.get().pk}/"
+    session = owner_client.session
+    session[AUTHENTICATED_AT] = int(time.time()) - 3600
+    session.save()
+    asked = owner_client.post(own + "permissions/", {"permission": "notas:leer", "give": "1"})
+    assert "contraseña" in text(asked)
+    assert permissions.given_by(notes, ["editor"]) == []
+
+
+def test_an_application_is_shared_with_another_organization(
+    owner_client: Client, notes: Application, owner: User
+) -> None:
+    # Con una sola organización no hay nada que compartir.
+    assert "Otras organizaciones" not in text(owner_client.get(base(notes)))
+    acme = organizations.create(owner, "Acme", "acme")
+    fresh(owner_client)
+    assert f'<option value="{acme.pk}">Acme</option>' in text(owner_client.get(base(notes)))
+    share = base(notes) + "organizations/"
+    assert "Elige una organización" in text(owner_client.post(share, follow=True))
+    page = text(owner_client.post(share, {"organization": str(acme.pk)}, follow=True))
+    assert "Acme ya puede usarla" in page
+    assert 'aria-label="Retirar la aplicación a Acme"' in page
+    using = Organization.objects.filter(application_accesses__application=notes)
+    assert using.filter(pk=acme.pk).exists()
+
+    withdraw = share + f"{acme.pk}/withdraw/"
+    assert "dejan de poder entrar" in text(owner_client.post(withdraw))
+    assert using.filter(pk=acme.pk).exists()
+    owner_client.post(withdraw, {"confirmed": "1"})
+    assert not using.filter(pk=acme.pk).exists()
+    unknown = {"organization": "5e2b6b39-0a53-4b52-a7a5-0d4b0b1f0a01"}
+    assert owner_client.post(share, unknown).status_code == 404
 
 
 def test_the_application_turns_off(owner_client: Client, notes: Application) -> None:

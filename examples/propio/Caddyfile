@@ -1,0 +1,28 @@
+# El front y la API en el mismo origen: así la sesión va en una cookie que la página no ve.
+:8080 {
+	root * /srv
+	encode zstd gzip
+	header {
+		# Quien consiga ejecutar algo en esta página actúa como quien la usa: que no pueda.
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+		# Las direcciones de los correos llevan un secreto.
+		Referrer-Policy no-referrer
+		X-Content-Type-Options nosniff
+		# Solo cuenta con HTTPS. KronIAM ya lo envía en lo suyo.
+		?Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	# La API, y la vuelta de Google u otro proveedor si entras con ellos.
+	@kroniam path /api/v1/* /login/with/*
+	handle @kroniam {
+		# Caddy conserva Host y añade X-Forwarded-For y X-Forwarded-Proto.
+		reverse_proxy kroniam:8000 {
+			request_buffers 64KiB
+		}
+	}
+	handle {
+		# Las direcciones de los correos, como /recover/…/, las atiende la misma página.
+		try_files {path} /index.html
+		file_server
+	}
+}

@@ -1,79 +1,35 @@
-"""Estado real de la instancia, para la consola."""
+"""La página «Sistema» de la consola."""
 
-from dataclasses import dataclass
-from importlib.metadata import version
+from datetime import datetime
 
-import django
-from django.conf import settings
-from django.db import connection
-
-from audit.models import AuditEvent
 from capabilities import services as capabilities
-from capabilities.catalog import RECOVERY
 from capabilities.email import EMAIL
 from core.config import Profile
-from installation.models import InstallationState
-from installation.services import public_url
+from installation.system import system
 
-
-@dataclass(frozen=True)
-class Notice:
-    title: str
-    text: str
+DATABASES = {"sqlite": "SQLite", "postgresql": "PostgreSQL"}
 
 
 def facts() -> list[tuple[str, str]]:
-    config = settings.KRONIAM
-    state = InstallationState.objects.get()
-    origin = "la fija el despliegue" if config.public_url else "confirmada al instalar"
-    url = public_url()
+    found = system()
+    origin = "la fija el despliegue" if found.public_url_managed else "confirmada al instalar"
+    backup = "La hace el operador con pg_dump"
+    if found.database == "sqlite":
+        backup = _when(found.last_backup_at)
+    database = DATABASES.get(found.database, found.database)
     return [
-        ("Versión", version("kroniam")),
-        ("Perfil", "Producción" if config.profile is Profile.PRODUCTION else "Local"),
-        ("Base de datos", _database()),
-        ("Dirección", f"{url} ({origin})" if url else "Sin confirmar"),
-        ("Última copia", _last_backup()),
-        ("Último mantenimiento", _last("maintenance.completed")),
-        ("Auditoría", f"Se conserva {config.audit_retention_days} días"),
+        ("Versión", found.version),
+        ("Perfil", "Producción" if found.profile is Profile.PRODUCTION else "Local"),
+        ("Base de datos", f"{database} {found.database_version}"),
+        ("Dirección", f"{found.public_url} ({origin})" if found.public_url else "Sin confirmar"),
+        ("Última copia", backup),
+        ("Último mantenimiento", _when(found.last_maintenance_at)),
+        ("Auditoría", f"Se conserva {found.audit_retention_days} días"),
         ("Correo", _email()),
-        ("Django", django.get_version()),
-        ("Inicializada", f"{state.initialized_at:%Y-%m-%d %H:%M} UTC"),
-        ("Identificador", str(state.instance_id)),
+        ("Django", found.django),
+        ("Inicializada", _when(found.initialized_at)),
+        ("Identificador", str(found.instance_id)),
     ]
-
-
-def notices() -> list[Notice]:
-    """Limitaciones que conviene conocer, según la configuración actual."""
-    found = []
-    if not capabilities.in_use(RECOVERY):
-        found.append(
-            Notice(
-                "Recuperar el acceso",
-                "Nadie puede recuperar su contraseña por correo: actívalo en Capacidades. "
-                "Tu acceso se recupera siempre con «kroniam recover owner» en el servidor.",
-            )
-        )
-    url = public_url()
-    if url is None:
-        found.append(
-            Notice("Dirección sin confirmar", "Define KRONIAM_PUBLIC_URL en el despliegue.")
-        )
-    elif not url.startswith("https://"):
-        found.append(
-            Notice(
-                "Conexión HTTP local",
-                "Sirve para probar en este equipo. Para que entren otras personas, "
-                "usa HTTPS y define KRONIAM_PUBLIC_URL.",
-            )
-        )
-    if connection.vendor == "sqlite":
-        found.append(
-            Notice(
-                "Base SQLite de un solo nodo",
-                "Suficiente para probar. En producción usa PostgreSQL.",
-            )
-        )
-    return found
 
 
 def _email() -> str:
@@ -81,18 +37,5 @@ def _email() -> str:
     return "Sin configurar" if state is capabilities.State.AVAILABLE else state.value
 
 
-def _last_backup() -> str:
-    if connection.vendor != "sqlite":
-        return "La hace el operador con pg_dump"
-    return _last("backup.created")
-
-
-def _last(action: str) -> str:
-    event = AuditEvent.objects.filter(action=action).order_by("-id").first()
-    return f"{event.created_at:%Y-%m-%d %H:%M} UTC" if event else "No consta"
-
-
-def _database() -> str:
-    names = {"sqlite": "SQLite", "postgresql": "PostgreSQL"}
-    number = ".".join(str(part) for part in connection.get_database_version())
-    return f"{names.get(connection.vendor, connection.vendor)} {number}"
+def _when(moment: datetime | None) -> str:
+    return f"{moment:%Y-%m-%d %H:%M} UTC" if moment else "No consta"

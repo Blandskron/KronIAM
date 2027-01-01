@@ -2,7 +2,8 @@
 
 Un grupo es de una organización y solo admite a sus miembros activos. Sus roles se leen al
 decidir: salir del grupo, o del grupo de la organización, retira el permiso en ese momento.
-Conceder un rol a un grupo tiene el mismo límite que concederlo a una persona.
+Conceder un rol a un grupo tiene el mismo límite que concederlo a una persona, y meter o sacar a
+alguien de un grupo que administra la organización, también: es dárselo o quitárselo.
 """
 
 from uuid import UUID
@@ -22,6 +23,7 @@ from authorization.people import (
     PeopleError,
     can_delegate,
     keeping_owner,
+    require_delegable,
 )
 from authorization.services import require, system_role
 from organizations.models import Membership, Organization
@@ -67,9 +69,7 @@ def create(actor: User, organization: Organization, name: str) -> Group:
 def delete(actor: User, group: Group) -> None:
     """Borra el grupo y lo que daba. Si dejaba a la organización sin propietario, no."""
     with transaction.atomic(), keeping_owner(group.organization):
-        require(actor, Permission.MEMBERS_MANAGE, group.organization)
-        if GroupRole.objects.in_organization(group.organization).filter(group=group).exists():
-            require(actor, Permission.ROLES_ASSIGN, group.organization)
+        _require_membership(actor, group)
         _record("group.deleted", actor, group)
         group.delete()
 
@@ -77,7 +77,7 @@ def delete(actor: User, group: Group) -> None:
 def add_member(actor: User, group: Group, person: User) -> None:
     organization = group.organization
     with transaction.atomic():
-        require(actor, Permission.MEMBERS_MANAGE, organization)
+        _require_membership(actor, group)
         active = Membership.objects.in_organization(organization).filter(
             user=person, status=Membership.Status.ACTIVE
         )
@@ -94,7 +94,7 @@ def add_member(actor: User, group: Group, person: User) -> None:
 def remove_member(actor: User, group: Group, person: User) -> None:
     organization = group.organization
     with transaction.atomic(), keeping_owner(organization):
-        require(actor, Permission.MEMBERS_MANAGE, organization)
+        _require_membership(actor, group)
         found = GroupMember.objects.in_organization(organization).filter(group=group, user=person)
         if not found.delete()[0]:
             raise NotMemberError
@@ -130,6 +130,18 @@ def revoke(actor: User, group: Group, code: str) -> None:
         if not found.delete()[0]:
             raise NotAssignedError
         _record("group.role_revoked", actor, group, role=code)
+
+
+def _require_membership(actor: User, group: Group) -> None:
+    """Que pueda decidir quién está, con lo que el grupo da en KronIAM.
+
+    Los roles de aplicación no cuentan: qué da el grupo lo decide quien concede, y quién está,
+    quien administra los miembros.
+    """
+    organization = group.organization
+    require(actor, Permission.MEMBERS_MANAGE, organization)
+    given = GroupRole.objects.in_organization(organization).filter(group=group)
+    require_delegable(actor, given.values_list("role__code", flat=True), organization)
 
 
 def _record(

@@ -61,7 +61,7 @@ Lee los guiones antes de ejecutarlos. Después, cambia:
 2. En `app.toml`, el nombre visible, los roles y los clientes. Pon en `redirect_uris` la dirección exacta a la que vuelve tu biblioteca y, en `post_logout_redirect_uris`, la de salida. `http` solo vale con `localhost`.
 3. Si el 8080 está ocupado, crea `kroniam/.env` con `KRONIAM_PORT=8090`. No lo cambies después: es parte del issuer.
 
-**Si la persona quiere que sus usuarios no vean KronIAM**, sigue [este apartado](https://github.com/Blandskron/KronIAM/blob/main/docs/guias/integrar.md#que-tus-usuarios-no-vean-kroniam).
+**Si la persona quiere que sus usuarios no vean KronIAM**, sigue [este apartado](https://github.com/Blandskron/KronIAM/blob/main/docs/guias/integrar.md#que-tus-usuarios-no-vean-kroniam). Si quiere hacer ella todas las pantallas, también las de administrar, deja esta guía y sigue la de [tu propio front](https://raw.githubusercontent.com/Blandskron/KronIAM/main/docs/guias/front.md).
 
 Un cliente `frontend` no lleva `secret_file`; uno `api` no lleva retornos. Cada `secret_file` es `/data/<nombre del cliente>.secret`.
 
@@ -103,6 +103,7 @@ Cárgalas como el proyecto cargue ya su configuración. Usa la biblioteca del fr
 | Node: Express y otros | openid-client 6 | [examples/node/server.mjs](https://raw.githubusercontent.com/Blandskron/KronIAM/main/examples/node/server.mjs) |
 | Página sin servidor | WebCrypto, o una biblioteca de OIDC | [examples/frontend/app.js](https://raw.githubusercontent.com/Blandskron/KronIAM/main/examples/frontend/app.js) |
 | API que comprueba tokens | Introspección | [examples/fastapi/api.py](https://raw.githubusercontent.com/Blandskron/KronIAM/main/examples/fastapi/api.py) |
+| Pantallas propias sobre la API de KronIAM | Ninguna | [examples/propio](https://github.com/Blandskron/KronIAM/tree/main/examples/propio) |
 | Cualquier otra | Su biblioteca de OpenID Connect habitual, sin probar con KronIAM | El [contrato](https://raw.githubusercontent.com/Blandskron/KronIAM/main/docs/guias/contrato.md) |
 
 Configura siempre: flujo de **código**, **PKCE `S256`** (obligatorio también con secreto; muchas bibliotecas no lo activan solas), `state`, `nonce` y los alcances `openid profile email`, más `roles` si la aplicación los usa. Lo demás sale de `<issuer>/.well-known/openid-configuration`.

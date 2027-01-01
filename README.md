@@ -18,6 +18,16 @@ KronIAM es una plataforma open source de identidad y gestión de acceso, desarro
 
 > **Versión estable: 1.1.0.** Ninguna persona ajena al proyecto ha revisado su seguridad, ni se ha probado con un lector de pantalla. Lee los [límites](SECURITY.md) antes de usarla con personas reales.
 
+## Tres formas de usarlo
+
+| | Con sus páginas | Con tu front | Sin nadie delante |
+|---|---|---|---|
+| Para qué | Un inicio de sesión para todas tus aplicaciones | Tus pantallas para entrar, crear la cuenta y administrar grupos, permisos y roles | Servicios y agentes de IA que llaman a tus APIs |
+| Cómo | OpenID Connect y OAuth 2.0 | Una API que hace todo lo que hacen sus páginas. KronIAM puede quedar en una red privada, sin que tus usuarios lleguen a él | Una identidad propia, con roles, permisos y caducidad |
+| Guía | [Integrar](docs/guias/integrar.md) | [Tu propio front](docs/guias/front.md) | [Servicios y agentes](docs/guias/servicios.md) |
+
+Es la misma instancia, y se combinan. Cada operación de la API está en Swagger (`/api/docs/`) y ReDoc (`/api/redoc/`): qué hace, qué permiso pide y qué responde. La segunda forma es nueva: está en la imagen `latest` y llegará a la siguiente versión estable.
+
 ## Añádelo a tu proyecto con un agente de código
 
 ¿Quieres usarlo y no sabes cómo? Con [Docker](https://docs.docker.com/get-started/get-docker/) en marcha, abre tu proyecto en Claude Code, Codex, Cursor o el agente que uses y pégale esto, con tu correo:
@@ -76,7 +86,7 @@ O sin Docker, solo con [uv](https://docs.astral.sh/uv/getting-started/installati
 uv run --no-dev kroniam local
 ```
 
-La [guía](docs/guias/codigo.md) cuenta también cómo llevarlo a producción y qué cambiar en un *fork*.
+La [guía](docs/guias/instalar.md#desde-el-código) cuenta también cómo llevarlo a producción y qué cambiar en un *fork*.
 
 ## Pantallas
 
@@ -94,12 +104,13 @@ Con personas inventadas. [Todas, en claro y en oscuro](https://blandskron.github
 
 | Quiero… | Guía |
 |---|---|
-| Añadirlo a mi aplicación | [Con un agente](docs/guias/agente.md) · [a mano, con ejemplos](docs/guias/integrar.md) · [contrato](docs/guias/contrato.md) |
-| Instalarlo | [En mi equipo](docs/guias/instalar.md) · [desde el código](docs/guias/codigo.md) · [en producción con TLS](docs/guias/produccion.md) |
+| Añadirlo a mi aplicación | [Con un agente](docs/guias/agente.md) · [a mano, con ejemplos](docs/guias/integrar.md) · [con mis pantallas](docs/guias/front.md) · [contrato](docs/guias/contrato.md) |
+| Dar identidad a un programa o a un agente | [Servicios y agentes](docs/guias/servicios.md) |
+| Instalarlo | [En mi equipo](docs/guias/instalar.md) · [desde el código](docs/guias/instalar.md#desde-el-código) · [en producción con TLS](docs/guias/produccion.md) |
 | Mantenerlo | [Copiar y actualizar](docs/guias/copia.md) · [recuperar el acceso](docs/guias/recuperar.md) · [variables y órdenes](docs/guias/referencia.md) |
 | Gestionarlo | [Personas y roles](docs/guias/personas.md) · [organizaciones](docs/guias/organizaciones.md) · [formas de entrar](docs/guias/acceso.md) |
 | Avisar de un fallo de seguridad | [SECURITY.md](SECURITY.md) |
-| Cambiar KronIAM | [Reglas](AGENTS.md) · [estado](docs/ESTADO.md) |
+| Cambiar KronIAM | [Reglas](AGENTS.md) · [estado](docs/ESTADO.md) · [roadmap](docs/13-roadmap.md) |
 
 [Índice completo](docs/README.md).
 

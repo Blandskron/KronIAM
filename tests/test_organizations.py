@@ -25,6 +25,7 @@ from authorization import organizations as registry
 from authorization.catalog import Permission
 from authorization.models import RoleAssignment
 from authorization.people import (
+    BeyondRoleError,
     LastOrganizationOwnerError,
     NotMemberError,
     OwnAccountError,
@@ -287,6 +288,54 @@ def test_an_admin_does_not_make_owners(acme: Organization, boss: User) -> None:
     team = groups.create(admin, acme, "Equipo")
     with pytest.raises(PermissionDenied):
         groups.grant(admin, team, "org.owner")
+
+
+def test_an_admin_does_not_go_around_it_with_a_group(acme: Organization, boss: User) -> None:
+    """Entrar en un grupo que administra la organización es recibir su rol."""
+    admin, target = _member(boss, acme, "eva@x.org"), _member(boss, acme, "olga@x.org")
+    assign_role(boss, admin, "org.admin", acme)
+    heads = groups.create(boss, acme, "Dirección")
+    groups.grant(boss, heads, "org.owner")
+    groups.add_member(boss, heads, target)
+
+    with pytest.raises(BeyondRoleError):
+        groups.add_member(admin, heads, admin)
+    with pytest.raises(BeyondRoleError):
+        groups.remove_member(admin, heads, target)
+    with pytest.raises(BeyondRoleError):
+        groups.delete(admin, heads)
+
+    assert not is_allowed(admin, Permission.ROLES_ASSIGN, acme)
+    assert is_allowed(target, Permission.ROLES_ASSIGN, acme)
+    # Los grupos que no administran KronIAM siguen siendo suyos.
+    team = groups.create(admin, acme, "Equipo")
+    groups.add_member(admin, team, target)
+    groups.remove_member(admin, team, target)
+    groups.delete(admin, team)
+
+
+def test_an_admin_does_not_push_out_who_has_a_role_they_can_not_give(
+    acme: Organization, boss: User
+) -> None:
+    admin, by_group = _member(boss, acme, "eva@x.org"), _member(boss, acme, "olga@x.org")
+    assign_role(boss, admin, "org.admin", acme)
+    heads = groups.create(boss, acme, "Dirección")
+    groups.grant(boss, heads, "org.owner")
+    groups.add_member(boss, heads, by_group)
+
+    # Ninguna de las dos es la última: lo que lo impide es el rol.
+    for person in (boss, by_group):
+        with pytest.raises(BeyondRoleError):
+            registry.set_member_status(admin, acme, person, active=False)
+        with pytest.raises(BeyondRoleError):
+            registry.remove_member(admin, acme, person)
+    registry.set_member_status(boss, acme, by_group, active=False)
+    # Tampoco se lo devuelve.
+    with pytest.raises(BeyondRoleError):
+        registry.set_member_status(admin, acme, by_group, active=True)
+    plain = _member(admin, acme, "luis@x.org")
+    registry.set_member_status(admin, acme, plain, active=False)
+    registry.remove_member(admin, acme, plain)
 
 
 def test_the_console_runs_an_organization_with_the_keyboard_paths(

@@ -4,7 +4,7 @@ Cada operación recibe quién la pide, comprueba su autoridad y deja su evento d
 Está aquí y no en ``accounts`` porque decide con roles y membresías.
 """
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 from uuid import UUID
@@ -52,6 +52,10 @@ class OwnAccountError(PeopleError):
 
 class StatusError(PeopleError):
     message = "La cuenta ya no está en un estado que lo permita."
+
+
+class BeyondRoleError(PeopleError):
+    message = "Daría o quitaría un rol que tú no puedes conceder. Pídeselo a un propietario."
 
 
 class NoSecondFactorError(PeopleError):
@@ -322,6 +326,26 @@ def _changing(
 def can_delegate(actor: User, role: SystemRole, organization: Organization | None) -> bool:
     needed = role.permissions | {Permission.ROLES_ASSIGN}
     return all(is_allowed(actor, permission, organization) for permission in needed)
+
+
+def require_delegable(actor: User, codes: Iterable[str], organization: Organization) -> None:
+    """Nadie da ni quita dando un rodeo un rol que no podría conceder.
+
+    El rodeo es un grupo que lo da, o suspender o sacar a quien lo tiene.
+    """
+    roles = [SYSTEM_ROLES[code] for code in codes if code in SYSTEM_ROLES]
+    if not all(can_delegate(actor, role, organization) for role in roles):
+        raise BeyondRoleError
+
+
+def organization_roles(person: User, organization: Organization) -> set[str]:
+    """Los suyos y los de sus grupos, valgan ahora o al volver su membresía."""
+    mine = GroupMember.objects.in_organization(organization).filter(user=person).values("group")
+    given = (
+        RoleAssignment.objects.in_organization(organization).filter(user=person),
+        GroupRole.objects.in_organization(organization).filter(group__in=mine),
+    )
+    return {code for rows in given for code in rows.values_list("role__code", flat=True)}
 
 
 def _current(person: User, *statuses: User.Status) -> User:

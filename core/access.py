@@ -15,9 +15,6 @@ type View = Callable[..., HttpResponseBase]
 
 PUBLIC = "public"
 SESSION = "session"
-# Un cliente API con su token de KronIAM, sin sesión. La vista comprueba qué le dio cada
-# organización (``applications.services.application_may``).
-APPLICATION = "application"
 
 
 def declare[V: View](view: V, access: str) -> V:

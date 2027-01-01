@@ -6,13 +6,14 @@ from collections.abc import Callable
 from ipaddress import ip_address
 
 from django.conf import settings
-from django.http import HttpRequest, HttpResponse, HttpResponsePermanentRedirect
+from django.contrib.sessions import middleware as sessions
+from django.http import Http404, HttpRequest, HttpResponse, HttpResponsePermanentRedirect
 from django.http.request import split_domain_port
 from django.middleware import common
-from django.shortcuts import render
 from django.urls import Resolver404, resolve
 
 from core.config import Network, is_trusted
+from core.http import refuse
 from core.logs import request_id, trace_id
 
 type GetResponse = Callable[[HttpRequest], HttpResponse]
@@ -137,19 +138,33 @@ class InternalAddressMiddleware:
         except Resolver404:
             view = None
         if not getattr(view, "internal", False):
-            context = {
-                "title": "No disponible por esta dirección",
-                "text": "Esta dirección es solo para otros servidores. Usa la pública.",
-            }
-            return render(request, "core/message.html", context, status=400)
+            title = "No disponible por esta dirección"
+            text = "Esta dirección es solo para otros servidores. Usa la pública."
+            return refuse(request, title, text, status=400, code="internal_address")
         return self.get_response(request)
+
+
+class SessionMiddleware(sessions.SessionMiddleware):
+    """Una cookie con un carácter nulo no es de ninguna sesión, y PostgreSQL falla al buscarla."""
+
+    def process_request(self, request: HttpRequest) -> None:
+        super().process_request(request)
+        if "\0" in request.COOKIES.get(settings.SESSION_COOKIE_NAME, ""):
+            request.session = self.SessionStore()
 
 
 class CommonMiddleware(common.CommonMiddleware):
     """El de Django consulta el host en toda petición, y las sondas admiten cualquiera."""
 
     def process_request(self, request: HttpRequest) -> HttpResponsePermanentRedirect | None:
+        if "\0" in request.path_info:
+            # Nada se llama así, y PostgreSQL falla al buscarlo.
+            raise Http404
         return None if request.path in HEALTH_PATHS else super().process_request(request)
+
+    def should_redirect_with_slash(self, request: HttpRequest) -> bool:
+        # Al seguir la redirección, un envío se convierte en un GET sin su cuerpo.
+        return request.method in {"GET", "HEAD"} and super().should_redirect_with_slash(request)
 
 
 class SecurityHeadersMiddleware:
@@ -157,6 +172,11 @@ class SecurityHeadersMiddleware:
 
     Los estáticos conservan su propia caché. Lo demás lo pone ``SecurityMiddleware``.
     """
+
+    # Nada de esto hace falta en ninguna pantalla. Las passkeys no dependen de ello.
+    FEATURES = ", ".join(
+        f"{name}=()" for name in ("camera", "geolocation", "microphone", "payment", "usb")
+    )
 
     POLICY = "; ".join(
         [
@@ -178,5 +198,6 @@ class SecurityHeadersMiddleware:
     def __call__(self, request: HttpRequest) -> HttpResponse:
         response = self.get_response(request)
         response.headers.setdefault("Content-Security-Policy", self.POLICY)
+        response.headers.setdefault("Permissions-Policy", self.FEATURES)
         response.headers.setdefault("Cache-Control", "no-store")
         return response

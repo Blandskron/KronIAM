@@ -8,6 +8,7 @@ import base64
 import http.client
 import json
 import os
+import re
 import secrets
 import shutil
 import socket
@@ -17,11 +18,14 @@ import time
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import pytest
 from containers import IMAGE
 
-PRODUCTION = Path(__file__).parent.parent / "deploy/production"
+ROOT = Path(__file__).parent.parent
+PRODUCTION = ROOT / "deploy/production"
+FRONT = ROOT / "examples/propio"
 DOMAIN = "kroniam.localhost"
 
 pytestmark = pytest.mark.skipif(not IMAGE, reason="sin KRONIAM_TEST_IMAGE")
@@ -51,6 +55,7 @@ class Deployment:
     authority: ssl.SSLContext | None = None
     # Una red propia por prueba, para no chocar con otra instalación del equipo.
     subnet: str = field(default_factory=lambda: f"172.31.{secrets.randbelow(250) + 1}.0/24")
+    settings: dict[str, str] = field(default_factory=dict)
 
     def compose(self, *arguments: str, check: bool = True) -> str:
         environment = os.environ | {
@@ -61,6 +66,7 @@ class Deployment:
             "KRONIAM_HTTP_PORT": f"127.0.0.1:{self.plain}",
             "KRONIAM_HTTPS_PORT": f"127.0.0.1:{self.https}",
             "KRONIAM_EDGE_SUBNET": self.subnet,
+            **self.settings,
         }
         result = subprocess.run(
             ["docker", "compose", "--project-name", self.project, *arguments],
@@ -75,10 +81,16 @@ class Deployment:
         return result.stdout + result.stderr
 
     def get(self, path: str) -> tuple[int, http.client.HTTPMessage, str]:
+        return self.call("GET", path)
+
+    def call(
+        self, method: str, path: str, body: Any = None, **headers: str
+    ) -> tuple[int, http.client.HTTPMessage, str]:
         assert self.authority
         connection = ToDomain(DOMAIN, self.https, context=self.authority, timeout=20)
+        sent = None if body is None else json.dumps(body)
         try:
-            connection.request("GET", path, headers={"Host": DOMAIN})
+            connection.request(method, path, sent, {"Host": DOMAIN, **headers})
             answer = connection.getresponse()
             return answer.status, answer.headers, answer.read().decode()
         finally:
@@ -136,7 +148,7 @@ def test_it_answers_over_tls_with_a_valid_certificate(deployment: Deployment) ->
     status, headers, body = deployment.get("/health/ready")
 
     assert status == 200, body
-    assert headers["Strict-Transport-Security"].startswith("max-age=")
+    assert headers.get_all("Strict-Transport-Security") == ["max-age=31536000"]
 
 
 def test_kroniam_knows_it_is_behind_https(deployment: Deployment) -> None:
@@ -180,3 +192,62 @@ def test_it_runs_on_postgresql_with_the_production_profile(deployment: Deploymen
         "print(connection.vendor, settings.KRONIAM.profile)",
     )  # fmt: skip
     assert engine.strip().splitlines()[-1] == "postgresql production"
+
+
+def test_it_is_administered_only_from_your_network(deployment: Deployment) -> None:
+    private = ("/console/", "/django-admin/", "/api/v1/auth/", "/api/docs/", "/%63onsole/")
+    assert [deployment.get(path)[0] for path in private] == [302, 302, 200, 200, 302]
+
+    deployment.settings["KRONIAM_ADMIN_FROM"] = "203.0.113.0/24 2001:db8::/32"
+    deployment.compose("up", "--detach", "--wait")
+    try:
+        assert {deployment.get(path)[0] for path in private} == {404}
+        # Lo que usan las personas y las aplicaciones sigue igual.
+        for path in ("/", "/login/", "/.well-known/openid-configuration", "/oauth/jwks.json"):
+            assert deployment.get(path)[0] == 200, path
+    finally:
+        del deployment.settings["KRONIAM_ADMIN_FROM"]
+
+
+def test_your_own_front_over_tls(deployment: Deployment) -> None:
+    """Lo que cambia la guía del front: dos líneas de su ``Caddyfile`` y un volumen."""
+    guide = (ROOT / "docs/guias/front.md").read_text(encoding="utf-8")
+    site, override = (
+        re.search(rf"^```{kind}\n(.*?)^```", guide, re.MULTILINE | re.DOTALL)
+        for kind in ("caddyfile", "yaml")
+    )
+    assert site
+    assert override
+    served = (FRONT / "Caddyfile").read_text(encoding="utf-8")
+    assert served.count(":8080 {\n") == 1
+    changed = served.replace(":8080 {\n", site[1])
+    (deployment.folder / "Caddyfile").write_text(changed, encoding="utf-8", newline="\n")
+    (deployment.folder / "compose.override.yaml").write_text(override[1], encoding="utf-8")
+    shutil.copytree(FRONT / "web", deployment.folder / "web")
+    deployment.compose("up", "--detach", "--wait", "--force-recreate", "proxy")
+
+    # Todo lo que no es la API es la página, también donde estaba la consola.
+    for path in ("/", "/console/", "/recover/x/"):
+        status, headers, body = deployment.get(path)
+        assert (status, "<title>Mi front</title>" in body) == (200, True), path
+        assert headers.get_all("Strict-Transport-Security") == ["max-age=31536000"]
+    status, headers, body = deployment.get("/api/v1/auth/")
+    assert (status, json.loads(body)["status"]) == (200, "anonymous")
+    assert headers.get_all("Strict-Transport-Security") == ["max-age=31536000"]
+
+    password = deployment.compose("exec", "-T", "kroniam", "cat", "/tmp/p").strip()
+    status, headers, body = deployment.call(
+        *("POST", "/api/v1/auth/login/", {"email": "ana@example.org", "password": password}),
+        **{
+            "Content-Type": "application/json",
+            "Origin": f"https://{DOMAIN}",
+            "Cookie": headers["Set-Cookie"].partition(";")[0],
+            "X-CSRFToken": json.loads(body)["csrf_token"],
+        },
+    )
+    assert (status, json.loads(body)["status"]) == (200, "authenticated"), body
+    session = next(c for c in headers.get_all("Set-Cookie") or [] if "_session=" in c)
+    assert session.startswith("__Host-kroniam_session=")
+    assert {"HttpOnly", "Secure", "SameSite=Lax"} <= {one.strip() for one in session.split(";")}
+    status, _, body = deployment.call("GET", "/api/v1/me/", Cookie=session.partition(";")[0])
+    assert (status, json.loads(body)["email"]) == (200, "ana@example.org")
