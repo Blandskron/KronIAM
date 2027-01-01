@@ -12,7 +12,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser: CommandParser) -> None:
         actions = parser.add_subparsers(dest="action", required=True)
-        actions.add_parser("run", help="Ejecuta la limpieza. Prográmala una vez al día.")
+        actions.add_parser("run", help="La hace ahora. El servidor ya la hace solo una vez al día.")
 
     def handle(self, *args: Any, **options: Any) -> None:
         with readable_errors():

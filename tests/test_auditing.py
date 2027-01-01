@@ -1,6 +1,7 @@
 """Consulta de la auditoría, conservación y mantenimiento."""
 
 import re
+import threading
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -24,6 +25,7 @@ from audit.catalog import ACTIONS
 from audit.models import AuditEvent
 from audit.services import CLI, SYSTEM, Actor, Outcome, record
 from authorization.auditing import events
+from config import gunicorn
 from core.config import ConfigurationError, load
 from core.models import AttemptCounter
 from installation import maintenance
@@ -215,6 +217,53 @@ def test_purge_and_its_trace_go_together(owner: User, monkeypatch: pytest.Monkey
         maintenance.run()
 
     assert AuditEvent.objects.filter(pk=old.pk).exists()
+
+
+def test_the_server_does_it_once_a_day(owner: User) -> None:
+    def done() -> list[str]:
+        found = AuditEvent.objects.filter(action="maintenance.completed").order_by("pk")
+        return list(found.values_list("actor_type", flat=True))
+
+    # Da igual cuántos procesos lo miren.
+    assert [maintenance.run_if_due() for _ in range(3)] == [True, False, False]
+    assert done() == ["system"]
+    AttemptCounter.objects.update(expires_at=timezone.now())
+    assert maintenance.run_if_due()
+    assert done() == ["system", "system"]
+
+
+def test_it_tries_again_after_a_failure(owner: User, monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail() -> int:
+        raise ZeroDivisionError
+
+    with monkeypatch.context() as broken:
+        broken.setattr("core.limits.purge", fail)
+        assert not maintenance.run_if_due()
+    assert not AuditEvent.objects.filter(action="maintenance.completed").exists()
+    assert maintenance.run_if_due()
+
+
+def test_nothing_to_maintain_before_installing(db: None, volume: Path) -> None:
+    assert not maintenance.run_if_due()
+    assert not AuditEvent.objects.exists()
+
+
+def test_every_process_of_the_server_looks_at_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    turns, stop = threading.Semaphore(0), threading.Event()
+    monkeypatch.setattr(maintenance, "FIRST", timedelta())
+    monkeypatch.setattr(maintenance, "EVERY", timedelta(milliseconds=1))
+    monkeypatch.setattr(maintenance, "run_if_due", turns.release)
+    thread = maintenance.keep_running(stop)
+    assert thread.daemon
+    assert all(turns.acquire(timeout=10) for _ in range(3))
+    stop.set()
+    thread.join(10)
+    assert not thread.is_alive()
+
+    started: list[bool] = []
+    monkeypatch.setattr(maintenance, "keep_running", lambda: started.append(True))
+    gunicorn.post_worker_init(object())
+    assert started
 
 
 def test_command_and_console(owner_client: Client, capsys: pytest.CaptureFixture[str]) -> None:
