@@ -133,6 +133,7 @@ def test_no_operation_fails_with_what_nobody_should_send(
         for query, body in attempts(route, method):
             # No ``atomic``: contar un intento exige no ir dentro de otra transacción.
             before = connection.savepoint()
+            assert before
             response = front.http.generic(
                 *(method.upper(), url + query, body),
                 content_type="application/json",
