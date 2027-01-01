@@ -1,5 +1,6 @@
 import hashlib
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Any
 from uuid import UUID
 
@@ -9,16 +10,19 @@ from oauth2_provider.models import AccessToken, IDToken, RefreshToken
 
 from accounts.models import User
 from applications import machines, roles
-from applications.models import Client
+from applications.models import Application, Client
+from applications.permissions import given_by
 from applications.services import can_use_in, organizations_using
-from audit.services import CLI, Actor, record
-from core import signing
+from audit.services import ANONYMOUS, CLI, Actor, Outcome, record
+from core import limits, signing
 from core.models import SigningKey
 from installation.services import public_url
-from oidc.models import AuthorizationCode, Consent, access_of
+from oidc.models import AuthorizationCode, Consent, TokenOrganization, access_of
 from oidc.settings import SCOPES
-from oidc.validator import api_audience
+from oidc.validator import ONE_FACTOR, TWO_FACTORS, api_audience
 from organizations.models import Organization
+
+MISDIRECTED = limits.Limit("token-misdirected", 1, timedelta(hours=1))
 
 
 @dataclass(frozen=True)
@@ -126,7 +130,10 @@ def introspect(value: str, caller: Client) -> dict[str, Any]:
         .filter(token_checksum=hashlib.sha256(value.encode()).hexdigest())
         .first()
     )
-    if not (token and resource in token.resource and token.is_valid()):
+    if not (token and token.is_valid()):
+        return inactive
+    if resource not in token.resource:
+        _note_misdirected(token, caller.application)
         return inactive
     if token.user is None:
         return _introspect_machine(token) or inactive
@@ -140,7 +147,40 @@ def introspect(value: str, caller: Client) -> dict[str, Any]:
     if not token.application.is_usable(None):
         return inactive
     codes = roles.codes(user, application, organization)
-    return _active(token, str(user.pk), "person", organization, codes)
+    return _active(token, str(user.pk), "person", organization, codes) | _login(access)
+
+
+def _note_misdirected(token: Any, application: Application) -> None:
+    """Una API recibió un token de otra: quien la llama se equivoca, o alguien lo reenvía.
+
+    Una vez por hora para cada cliente y cada API, para que repetirlo no llene la auditoría.
+    """
+    client: Client = token.application
+    if not limits.attempt(MISDIRECTED, f"{client.pk} {application.pk}").allowed:
+        return
+    with transaction.atomic():
+        record(
+            "token.misdirected",
+            actor=ANONYMOUS,
+            outcome=Outcome.DENIED,
+            subject_id=token.user_id,
+            target=("application", application.pk),
+            organization_id=application.organization_id,
+            metadata={"client_id": client.client_id},
+        )
+
+
+def _login(access: TokenOrganization) -> dict[str, Any]:
+    """Cuándo y cómo entró la persona (RFC 9470), por si la API exige más en una operación.
+
+    Renovar no lo cambia. Falta en lo emitido antes de guardarlo.
+    """
+    if access.authenticated_at is None:
+        return {}
+    return {
+        "auth_time": int(access.authenticated_at.timestamp()),
+        "acr": TWO_FACTORS if access.second_factor else ONE_FACTOR,
+    }
 
 
 def _introspect_machine(token: Any) -> dict[str, Any] | None:
@@ -172,6 +212,7 @@ def _active(
         "exp": int(token.expires.timestamp()),
         "organization": str(organization.pk),
         "roles": codes,
+        "permissions": given_by(token.application.application, codes),
     }
 
 

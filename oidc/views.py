@@ -133,6 +133,7 @@ def metadata(request: HttpRequest) -> HttpResponse:
                 *("iss", "sub", "aud", "exp", "iat", "auth_time", "nonce", "at_hash"),
                 *("amr", "acr"),
                 *(name for name in Validator.oidc_claim_scope if name != "sub"),
+                "permissions",
             ],
             "prompt_values_supported": sorted(_prompts()),
             "acr_values_supported": [ONE_FACTOR, TWO_FACTORS],
@@ -510,7 +511,7 @@ def _shared_with_browser(request: HttpRequest, response: HttpResponse) -> HttpRe
     response["Vary"] = "Origin"
     origin = request.headers.get("Origin")
     client_id = request.POST.get("client_id", "")
-    if not origin or not client_id:
+    if not origin or not client_id or "\0" in client_id:
         return response
     client = Client.objects.filter(client_id=client_id, kind=Client.Kind.FRONTEND).first()
     if client is not None and origin in client.origins():

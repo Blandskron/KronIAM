@@ -9,7 +9,7 @@ from datetime import datetime
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, OuterRef, Q, QuerySet
 from django.utils import timezone
 
 from accounts.models import User
@@ -20,7 +20,7 @@ from applications.models import (
     ApplicationRoleAssignment,
     ApplicationRoleGroupAssignment,
 )
-from applications.services import managed, record_change
+from applications.services import managed, record_change, require_reach
 from audit.services import Actor, record
 from authorization.catalog import Permission
 from authorization.models import Group, GroupMember
@@ -38,14 +38,22 @@ def listing(actor: User, application: Application) -> list[ApplicationRole]:
     return list(ApplicationRole.objects.filter(application=application).order_by("code"))
 
 
+def offered(
+    actor: User, application: Application, organization: Organization
+) -> QuerySet[ApplicationRole]:
+    """Los que se pueden conceder en la organización: la aplicación es suya o la usa."""
+    require_reach(actor, application, organization)
+    return ApplicationRole.objects.filter(application=application).order_by("code")
+
+
 def assignments(
     actor: User, application: Application, organization: Organization
-) -> list[ApplicationRoleAssignment]:
+) -> QuerySet[ApplicationRoleAssignment]:
     """Las concedidas en la organización, también las caducadas."""
     require(actor, Permission.APPLICATIONS_READ, organization)
     rows = ApplicationRoleAssignment.objects.in_organization(organization)
     found = rows.filter(role__application=application).select_related("role", "user")
-    return list(found.order_by("user__email", "role__code"))
+    return found.order_by("user__email", "role__code")
 
 
 @transaction.atomic
@@ -57,6 +65,22 @@ def define(actor: User, application: Application, code: str, name: str) -> Appli
     role.save(force_insert=True)
     record_change("application_role.created", actor, current, role=code)
     return role
+
+
+@transaction.atomic
+def delete(actor: User, role: ApplicationRole) -> None:
+    """Lo retira a todas las personas, grupos, servicios y agentes, en cada organización."""
+    current = managed(actor, role.application)
+    remove(role)
+    record_change("application_role.deleted", actor, current, role=role.code)
+
+
+def remove(role: ApplicationRole) -> int:
+    """Va en la transacción de quien llama, que lo anota. Dice cuántas personas lo tenían."""
+    assignments = ApplicationRoleAssignment.objects.across_organizations().filter(role=role)
+    count: int = assignments.delete()[0]
+    role.delete()
+    return count
 
 
 @transaction.atomic
@@ -86,9 +110,18 @@ def grant(
         raise AlreadyAssignedError
     # Una caducada se sustituye: la base solo admite una fila por rol, persona y organización.
     granted.delete()
-    assignment = ApplicationRoleAssignment.objects.create(
-        role=role, user=person, organization=organization, granted_by=actor, expires_at=expires_at
-    )
+    try:
+        with transaction.atomic():
+            assignment = ApplicationRoleAssignment.objects.create(
+                role=role,
+                user=person,
+                organization=organization,
+                granted_by=actor,
+                expires_at=expires_at,
+            )
+    except IntegrityError:
+        # Dos a la vez.
+        raise AlreadyAssignedError from None
     _record("application_role.granted", actor, assignment)
     return assignment
 
@@ -111,6 +144,14 @@ def group_grants(
     rows = ApplicationRoleGroupAssignment.objects.in_organization(organization)
     found = rows.filter(role__application=application).select_related("role", "group")
     return list(found.order_by("group__name", "role__code"))
+
+
+def of_group(actor: User, group: Group) -> list[ApplicationRoleGroupAssignment]:
+    """Los de todas las aplicaciones."""
+    require(actor, Permission.APPLICATIONS_READ, group.organization)
+    rows = ApplicationRoleGroupAssignment.objects.in_organization(group.organization)
+    found = rows.filter(group=group).select_related("role__application")
+    return list(found.order_by("role__application__name", "role__code"))
 
 
 @transaction.atomic

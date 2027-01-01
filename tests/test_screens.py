@@ -31,7 +31,7 @@ THRESHOLD, TOLERANCE = 32, 0.0005
 SEED = """
 from datetime import UTC, datetime
 from accounts.models import User
-from applications import machines, roles
+from applications import machines, permissions, roles
 from applications.models import Client
 from applications.services import ClientKind, add_client, register, set_first_party
 from audit.services import CLI
@@ -52,6 +52,9 @@ set_first_party(ana, application, True)
 client, _ = add_client(ana, application, "Web", ClientKind.WEB, ["https://n.example.org/cb"])
 Client.objects.filter(pk=client.pk).update(client_id="a" * 40)
 editor = roles.define(ana, application, "editor", "Editor")
+for code, name in (("notas:leer", "Leer notas"), ("notas:escribir", "Escribir notas")):
+    permissions.define(ana, application, code, name)
+permissions.assign(ana, editor, ["notas:leer"])
 ends = datetime(2100, 1, 1, tzinfo=UTC)
 machine, _ = add_client(ana, application, "Informes", ClientKind.SERVICE, [], expires_at=ends)
 # Un número propio, para distinguir su página de la de un cliente web.
@@ -76,6 +79,7 @@ PRIVATE = (
     *("/console/", "/console/people/", "/console/people/*/", "/console/people/new/"),
     *("/console/applications/", "/console/applications/*/", "/console/applications/new/"),
     *("/console/applications/*/clients/#/", "/console/applications/*/clients/new/"),
+    "/console/applications/*/roles/*/",
     # Una cuenta de servicio.
     "/console/applications/*/clients/900/",
     *("/console/organizations/", "/console/organizations/*/", "/console/organizations/new/"),

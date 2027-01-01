@@ -48,10 +48,28 @@
   {% if can_manage %}{% url 'application-client-new' application.pk as new_client %}<div>{% ui "button" label="Añadir cliente" href=new_client %}</div>{% endif %}
 {% endui %}
 
+{% ui "card" title="Permisos" id="permissions-title" %}
+  <p class="app-muted">Lo que se puede hacer en la aplicación, como <code>facturas:leer</code>. Se dan dentro de los roles y ella los recibe. No dan permisos en KronIAM.</p>
+  {% for permission in permissions %}
+  {% url 'application-permission-delete' application.pk permission.pk as remove %}
+  {% ui "post" action=remove layout="row" %}
+    <span>{{ permission.name }} · <code>{{ permission.code }}</code></span>
+    {% if can_manage %}{% ui "button" label="Eliminar" variant="danger" aria="Eliminar "|add:permission.code %}{% endif %}
+  {% endui %}
+  {% empty %}<p>Ninguno.</p>{% endfor %}
+  {% if can_manage %}
+  {% url 'application-permissions' application.pk as define_permission %}
+  {% ui "post" action=define_permission layout="stack" %}
+    {{ permission_form }}
+    <div>{% ui "button" label="Crear permiso" variant="secondary" %}</div>
+  {% endui %}
+  {% endif %}
+{% endui %}
+
 {% ui "card" title="Roles" id="roles-title" %}
-  <p class="app-muted">Los define la aplicación y los recibe en el claim roles. No dan permisos en KronIAM.</p>
+  <p class="app-muted">Los define la aplicación y los recibe en el claim roles. Abre uno para elegir sus permisos. No dan permisos en KronIAM.</p>
   {% if roles %}
-  <ul>{% for role in roles %}<li>{{ role.name }} · <code>{{ role.code }}</code></li>{% endfor %}</ul>
+  <ul>{% for role in roles %}<li><a href="{% url 'application-role' application.pk role.pk %}">{{ role.name }}</a> · <code>{{ role.code }}</code></li>{% endfor %}</ul>
   {% else %}
   <p>Ninguno.</p>
   {% endif %}
@@ -98,6 +116,29 @@
   {% endui %}
   {% endif %}
 {% endui %}
+
+{% if using or available %}
+{% ui "card" title="Otras organizaciones" id="organizations-title" %}
+  <p class="app-muted">De las que tú administras. Los miembros de las que la usan pueden entrar en {{ application.name }}, y cada una reparte sus roles.</p>
+  {% for other in using %}
+  {% url 'application-organization-withdraw' application.pk other.pk as withdraw %}
+  {% ui "post" action=withdraw layout="row" %}
+    <span>{{ other.name }}</span>
+    {% ui "button" label="Retirar" variant="danger" aria="Retirar la aplicación a "|add:other.name %}
+  {% endui %}
+  {% empty %}<p>Ninguna la usa.</p>{% endfor %}
+  {% if available %}
+  {% url 'application-organizations' application.pk as give %}
+  {% ui "post" action=give layout="stack" %}
+    {% ui "select" id="give-organization" name="organization" label="Organización" %}
+      <option value="">Elige una organización</option>
+      {% for other in available %}<option value="{{ other.pk }}">{{ other.name }}</option>{% endfor %}
+    {% endui %}
+    <div>{% ui "button" label="Dejar que la use" variant="secondary" %}</div>
+  {% endui %}
+  {% endif %}
+{% endui %}
+{% endif %}
 
 {% if can_manage and application.resource %}
 {% url 'application-requires-resource' application.pk as require_resource %}

@@ -10,6 +10,7 @@ from threading import Barrier
 from typing import Any
 
 import pytest
+from conftest import PASSWORD
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection
 from django.test import Client as Http
@@ -29,11 +30,13 @@ from authorization import people
 from authorization.people import AlreadyAssignedError, NotMemberError
 from core import signing
 from oidc import services as oidc
+from oidc.models import Consent
 from organizations.models import Membership, Organization
 
 pytestmark = pytest.mark.django_db
 API = "https://api.notas.example.org"
 OTHER_API = "https://api.tareas.example.org"
+NEW = "otra frase larga y distinta"
 
 
 @pytest.fixture(autouse=True)
@@ -173,8 +176,12 @@ def test_a_token_for_the_api_of_its_application(
         "exp": seen["exp"],
         "organization": str(home.pk),
         "roles": ["editor"],
+        "permissions": [],
+        "auth_time": seen["auth_time"],
+        "acr": "1",
     }
     assert seen["exp"] == pytest.approx(time.time() + 600, abs=5)
+    assert seen["auth_time"] == claims_of(data["id_token"])[1]["auth_time"]
     # Sirve también para pedir sus datos.
     assert app.userinfo(data["access_token"]).status_code == 200
 
@@ -250,6 +257,21 @@ def test_a_suspended_user_is_inactive_at_once_and_stays_so(owner: User, app: App
     people.reactivate(owner, app.user)
     assert app.introspect(data["access_token"]).json() == {"active": False}
     assert app.refresh(data["refresh_token"]).json()["error"] == "invalid_grant"
+
+
+def test_changing_the_password_withdraws_what_was_given(app: App) -> None:
+    """Quien la cambia por si se la robaron corta también lo que se consiguió con ella."""
+    data = app.tokens(resource=API)
+    browser = Http()
+    browser.post("/login/", {"email": app.user.email, "password": PASSWORD})
+    form = {"current": PASSWORD, "password": NEW, "password_again": NEW}
+
+    assert browser.post("/account/password/", form).status_code == 302
+
+    assert app.introspect(data["access_token"]).json() == {"active": False}
+    assert app.refresh(data["refresh_token"]).json()["error"] == "invalid_grant"
+    # El permiso sigue: al volver a entrar no se lo piden otra vez.
+    assert Consent.objects.filter(user=app.user).exists()
 
 
 def test_the_introspection_reads_little(

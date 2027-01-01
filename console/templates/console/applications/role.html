@@ -1,0 +1,33 @@
+{% extends "console/base.html" %}
+{% block title %}{{ role.name }}{% endblock %}
+{% block content %}
+{% ui "header" title=role.name %}{% endui %}
+<p><a href="{% url 'application' application.pk %}">Volver a {{ application.name }}</a></p>
+{% url 'application-role-permissions' application.pk role.pk as change %}
+{% ui "card" title="Permisos" id="role-permissions-title" %}
+  <p class="app-muted">Los tiene quien tenga el rol <code>{{ role.code }}</code>. Un cambio vale desde la siguiente vez que {{ application.name }} pregunte.</p>
+  {% for permission in given %}
+  {% ui "post" action=change layout="row" %}
+    <span>{{ permission.name }} · <code>{{ permission.code }}</code></span>
+    <input type="hidden" name="permission" value="{{ permission.code }}">
+    {% if can_manage %}{% ui "button" label="Quitar" variant="secondary" aria="Quitar "|add:permission.code %}{% endif %}
+  {% endui %}
+  {% empty %}<p>Ninguno.</p>{% endfor %}
+{% endui %}
+{% if can_manage %}
+{% ui "card" title="Añadir permisos" id="free-permissions-title" %}
+  {% for permission in free %}
+  {% ui "post" action=change layout="row" %}
+    <span>{{ permission.name }} · <code>{{ permission.code }}</code></span>
+    <input type="hidden" name="permission" value="{{ permission.code }}">
+    {% ui "button" label="Añadir" name="give" value="1" variant="secondary" aria="Añadir "|add:permission.code %}
+  {% endui %}
+  {% empty %}<p>{% if given %}Ya los tiene todos.{% else %}La aplicación no define ninguno: créalos en su página.{% endif %}</p>{% endfor %}
+{% endui %}
+{% url 'application-role-delete' application.pk role.pk as remove %}
+{% ui "card" title="Eliminar" id="delete-title" %}
+  <p>Lo pierde todo el que lo tenga, en todas las organizaciones.</p>
+  {% ui "post" action=remove %}{% ui "button" label="Eliminar rol" variant="danger" %}{% endui %}
+{% endui %}
+{% endif %}
+{% endblock %}

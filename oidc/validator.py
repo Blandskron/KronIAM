@@ -11,7 +11,7 @@ from oauth2_provider.oauth2_validators import OAuth2Validator, validate_resource
 from oauthlib.oauth2.rfc6749 import errors
 
 from accounts.models import User
-from applications import roles
+from applications import permissions, roles
 from applications.models import Client
 from applications.services import can_use_in
 from applications.uris import canonical
@@ -51,9 +51,23 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
         claims: dict[str, Any] = super().get_oidc_claims(token, token_handler, request)
         return {name: value for name, value in claims.items() if value is not None}
 
+    def get_userinfo_claims(self, request: Any) -> dict[str, Any]:
+        """Con ``permissions``, que no va en el ID token: pueden ser muchos, y al salir el ID
+        token vuelve en una dirección, que tiene un largo máximo."""
+        claims: dict[str, Any] = super().get_userinfo_claims(request)
+        if "roles" in claims:
+            application = request.client.application
+            claims["permissions"] = permissions.given_by(application, claims["roles"])
+        return claims
+
     def _load_application(self, client_id: str, request: Any) -> Any:
         """PostgreSQL no admite el carácter nulo ni para buscar."""
         return None if "\0" in (client_id or "") else super()._load_application(client_id, request)
+
+    def _extract_basic_auth(self, request: Any) -> str | None:
+        """Lo que no es ASCII no es base64, y DOT falla en vez de rechazarlo."""
+        found: str | None = super()._extract_basic_auth(request)
+        return found if found and found.isascii() else None
 
     def _authenticate_basic_auth(self, request: Any) -> bool:
         return _with_either_secret(super()._authenticate_basic_auth, request)
@@ -140,7 +154,11 @@ class Validator(OAuth2Validator):  # type: ignore[misc]
         asked = [value for name, value in request.decoded_body or [] if name == "resource"]
         # DOT compara letra a letra: se le da ya como está registrado.
         request.resource = as_registered([value for value in asked if value.strip()], client)
-        super()._check_and_set_request_resource(request)
+        try:
+            super()._check_and_set_request_resource(request)
+        except ValueError:
+            # Ni siquiera se puede leer como dirección.
+            raise target_error(request=request) from None
         if not set(request.resource) <= audiences(client):
             raise target_error(request=request)
         if client.kind == Client.Kind.API:

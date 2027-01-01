@@ -180,6 +180,8 @@ def test_passwords_never_use_the_fast_hasher(owner: User) -> None:
         "javascript:alert(1)",
         "https://áé.example.org/",
         "http://localhost.example.org/callback",
+        "http://[::1/callback",
+        "https://[::1/callback",
     ],
 )
 def test_unsafe_redirects_are_rejected(owner: User, notes: Application, uri: str) -> None:

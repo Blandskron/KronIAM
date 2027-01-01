@@ -22,12 +22,12 @@ from accounts.models import User
 from accounts.services import TooManyLoginsError
 from accounts.views import form_view
 from applications import services as apps
-from authorization import groups, people
+from authorization import denials, groups, people
 from authorization import organizations as registry
 from authorization.access import permission_required
 from authorization.catalog import SYSTEM_ROLES, Permission
 from authorization.models import Group, Scope
-from authorization.people import PeopleError
+from authorization.people import BeyondRoleError, PeopleError
 from authorization.services import is_allowed
 from capabilities.catalog import INVITATIONS
 from capabilities.email import EMAIL
@@ -542,6 +542,7 @@ def group_delete(request: HttpRequest, organization_id: UUID, group_id: UUID) ->
     try:
         groups.delete(_actor(request), found)
     except (PeopleError, PermissionDenied) as error:
+        _note(request, error)
         messages.error(request, str(error) or "No puedes borrar un grupo con roles.")
         return redirect("group", organization.pk, found.pk)
     messages.success(request, "Grupo eliminado.")
@@ -619,10 +620,9 @@ def _apply(
 ) -> HttpResponse:
     try:
         change()
-    except PeopleError as error:
-        messages.error(request, str(error))
-    except PermissionDenied:
-        messages.error(request, "No puedes conceder o retirar ese rol.")
+    except (PeopleError, PermissionDenied) as error:
+        _note(request, error)
+        messages.error(request, str(error) or "No puedes conceder o retirar ese rol.")
     except ValidationError as error:
         messages.error(request, " ".join(error.messages))
     else:
@@ -630,3 +630,10 @@ def _apply(
     if isinstance(where, Group):
         return redirect("group", where.organization_id, where.pk)
     return redirect("organization", where.pk)
+
+
+def _note(request: HttpRequest, error: Exception) -> None:
+    """La consola no ofrece dar más de lo que se tiene: quien lo pide lo ha escrito a mano."""
+    if isinstance(error, BeyondRoleError | PermissionDenied):
+        permission: Permission = request.permission  # type: ignore[attr-defined]
+        denials.note(_actor(request), permission, _organization(request), beyond_role=True)

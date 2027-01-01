@@ -143,9 +143,44 @@ urlpatterns = [
         name="application-client-enabled",
     ),
     path(
+        "console/applications/<uuid:application_id>/organizations/",
+        applications.give,
+        name="application-organizations",
+    ),
+    path(
+        "console/applications/<uuid:application_id>/organizations/<uuid:other_id>/withdraw/",
+        applications.withdraw,
+        name="application-organization-withdraw",
+    ),
+    path(
+        "console/applications/<uuid:application_id>/permissions/",
+        applications.define_permission,
+        name="application-permissions",
+    ),
+    path(
+        "console/applications/<uuid:application_id>/permissions/<uuid:permission_id>/delete/",
+        applications.delete_permission,
+        name="application-permission-delete",
+    ),
+    path(
         "console/applications/<uuid:application_id>/roles/",
         applications.define_role,
         name="application-roles",
+    ),
+    path(
+        "console/applications/<uuid:application_id>/roles/<uuid:role_id>/",
+        applications.role,
+        name="application-role",
+    ),
+    path(
+        "console/applications/<uuid:application_id>/roles/<uuid:role_id>/permissions/",
+        applications.role_permission,
+        name="application-role-permissions",
+    ),
+    path(
+        "console/applications/<uuid:application_id>/roles/<uuid:role_id>/delete/",
+        applications.delete_role,
+        name="application-role-delete",
     ),
     path(
         "console/applications/<uuid:application_id>/grants/",
