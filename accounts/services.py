@@ -3,6 +3,7 @@
 import secrets
 import time
 from datetime import datetime, timedelta
+from functools import partial
 from ipaddress import IPv6Address, ip_address, ip_network
 from typing import Any
 from uuid import UUID
@@ -32,9 +33,10 @@ from accounts.sessions import (
 )
 from accounts.signals import access_reset
 from audit.services import ANONYMOUS, Actor, Outcome, record
+from capabilities import mail
 from capabilities.catalog import RECOVERY
 from capabilities.services import in_use
-from core import limits
+from core import background, limits
 
 WINDOW = timedelta(minutes=15)
 ACCOUNT_LIMIT = limits.Limit("accounts.login.account", 10, WINDOW)
@@ -198,7 +200,10 @@ def confirm_password(request: HttpRequest, password: str, code: str = "") -> Non
 
 
 def change_password(request: HttpRequest, current: str, new: str) -> None:
-    """Cambia la contraseña propia y cierra las demás sesiones."""
+    """Cambia la contraseña propia. Cierra las demás sesiones y revoca lo dado a aplicaciones.
+
+    Quien la cambia por si se la robaron no debe acordarse de cortar también lo demás.
+    """
     user = _check_own_password(request, current, "password.changed")
     validate_password(new, user)
     kept = request.session.get(SECOND_FACTOR, False), request.session.get(AUTHENTICATED_AT, 0)
@@ -208,6 +213,7 @@ def change_password(request: HttpRequest, current: str, new: str) -> None:
         user.save(update_fields=["password"])
         forget_links(user)
         close_sessions(user)
+        access_reset.send(User, user=user)
         auth.login(request, user)
         _mark(request, without_password=False, factor=kept[0], passkey=passkey)
         if kept[0]:
@@ -215,6 +221,7 @@ def change_password(request: HttpRequest, current: str, new: str) -> None:
             request.session[AUTHENTICATED_AT] = kept[1]
         by = Actor.user(user.pk)
         record("password.changed", actor=by, subject_id=user.pk, metadata={"via": "account"})
+        _warn(user)
 
 
 @transaction.atomic
@@ -347,12 +354,25 @@ def set_password_with_link(token: str, password: str, proven: str = "") -> User:
         ):
             user.status = User.Status.ACTIVE
             record("user.activated", actor=ANONYMOUS, subject_id=user.pk)
+        else:
+            _warn(user)
         if by_email:
             if user.email_verified_at is None:
                 # Pudo prepararlas quien creó la cuenta con un correo ajeno.
                 reach.forget_other_ways(user)
             mark_email_verified(user, ANONYMOUS)
     return user
+
+
+def _warn(user: User) -> None:
+    """A su correo, lo haya hecho quien lo haya hecho: si no fue su dueño, es cómo se entera."""
+    text = (
+        "La contraseña de tu cuenta acaba de cambiar. Se han cerrado tus otras sesiones, y las "
+        "aplicaciones te pedirán entrar otra vez.\n\n"
+        "Si no has sido tú, recupérala cuanto antes y avisa a quien administra el acceso.\n"
+    )
+    send = partial(mail.send, user.email, "Tu contraseña ha cambiado", text)
+    transaction.on_commit(lambda: background.run(send))
 
 
 def forget_links(user: User) -> None:

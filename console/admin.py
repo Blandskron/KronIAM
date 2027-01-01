@@ -16,6 +16,7 @@ from applications.models import (
     ApplicationRoleGroupAssignment,
     Client,
     ClientRole,
+    DefinedPermission,
 )
 from audit.models import AuditEvent
 from authorization.models import Group, GroupMember, GroupRole, Role, RoleAssignment
@@ -46,6 +47,9 @@ class DiagnosticSite(admin.AdminSite):
         protected = super().admin_view(view, cacheable)
 
         def wrapper(request: HttpRequest, *args: Any, **kwargs: Any) -> Any:
+            if "%00" in request.META["QUERY_STRING"]:
+                # Un filtro llega a la base tal cual, y PostgreSQL falla con el carácter nulo.
+                raise Http404
             idle = self.has_permission(request) and console_is_idle(request)
             if idle and (response := confirm(request)):
                 return response
@@ -128,6 +132,7 @@ show(
     *("expires_at", "responsible"),
 )
 show(ClientRole, "client", "role", "granted_by", "created_at")
+show(DefinedPermission, "code", "name", "application", "created_at")
 show(Consent, "user", "client", "scope", "granted_at")
 show(SigningKey, "kid", "signs_from", "created_at")
 show(CapabilityState, "code", "switch", "latest", "active", "changed_at")

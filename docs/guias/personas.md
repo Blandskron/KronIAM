@@ -8,7 +8,7 @@ Se gestionan en **Consola → Personas**. Hace falta el rol de propietario; el a
 2. Copia el enlace que aparece: no se vuelve a mostrar. Sirve una vez y caduca en 48 horas.
 3. Envíaselo por un canal de confianza. Quien lo abra podrá fijar la contraseña de esa cuenta.
 
-Nadie puede registrarse por su cuenta si no activas el [registro abierto](correo.md#qué-puedes-activar-después), y una cuenta nueva no tiene ningún rol. Si el enlace caduca o alguien olvida su contraseña, usa **Crear enlace de contraseña** en su ficha.
+Nadie puede registrarse por su cuenta si no activas el [registro abierto](acceso.md#qué-puedes-activar-después), y una cuenta nueva no tiene ningún rol. Si el enlace caduca o alguien olvida su contraseña, usa **Crear enlace de contraseña** en su ficha.
 
 ## Conceder un rol
 
@@ -24,13 +24,13 @@ Un propietario nuevo ve toda la consola, pero no Django Admin, que queda para qu
 
 ## Sesiones y contraseña
 
-Cada persona cambia su nombre y su contraseña en **Tu cuenta** (`/account/`), donde también ve y cierra sus sesiones. Desde su ficha, un propietario puede cerrarlas todas.
+Cada persona cambia su nombre y su contraseña en **Tu cuenta** (`/account/`), donde también ve y cierra sus sesiones. Otra contraseña cierra las demás sesiones, obliga a entrar de nuevo en las aplicaciones y, si el [correo](acceso.md#correo) está activo, le avisa. Desde su ficha, un propietario puede cerrarlas todas.
 
 La consola vuelve a pedirte la contraseña tras 30 minutos sin usarla, y antes de repartir roles, crear enlaces o dar de baja si hace más de 10 minutos que la escribiste.
 
 ## Cambiar el correo
 
-En **Tu cuenta → Cambiar correo**, si el [correo](correo.md) está activo. Desde la 1.1.0.
+En **Tu cuenta → Cambiar correo**, si el [correo](acceso.md#correo) está activo. Desde la 1.1.0.
 
 1. Escribe el correo nuevo. Si hace más de 10 minutos que entraste, te pide la contraseña.
 2. Abre el enlace que llega al correo **nuevo**, en el mismo navegador, y pulsa **Cambiar correo**. Vale 30 minutos y una vez; hasta entonces no cambia nada.

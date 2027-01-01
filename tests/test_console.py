@@ -8,7 +8,7 @@ from django.test import Client
 from relying import App
 
 from accounts.models import User
-from applications import machines, roles
+from applications import machines, permissions, roles
 from applications import services as registry
 from audit.models import AuditEvent
 from audit.services import CLI
@@ -96,6 +96,7 @@ def test_django_admin_is_read_only(owner_client: Client, owner: User) -> None:
     groups.grant(owner, team, "org.admin")
     editor = roles.define(owner, application.application, "editor", "Editor")
     roles.grant_to_group(owner, editor, team)
+    permissions.define(owner, application.application, "notas:leer", "Leer")
     service, _ = registry.add_client(
         owner, application.application, "Servicio", registry.ClientKind.SERVICE, []
     )

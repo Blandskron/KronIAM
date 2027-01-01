@@ -364,14 +364,26 @@ def test_audit_and_api_documentation(chrome: Browser, tmp_path: Path) -> None:
         expect(page.get_by_role("row", name="Código")).to_contain_text("session.started")
         assert_accessible(page, tmp_path)
 
-        # Swagger UI llama a la API con la sesión
+        # Swagger UI llama a la API con la sesión, también para cambiar algo.
         page.set_viewport_size({"width": 1280, "height": 900})
         page.goto(f"{origin}/console/system/")
         page.get_by_role("link", name="Documentación de la API").click()
-        page.get_by_text("Tu cuenta y tus permisos").click()
-        page.get_by_role("button", name="Try it out").click()
-        page.get_by_role("button", name="Execute").click()
-        expect(page.locator(".live-responses-table")).to_contain_text("kroniam:audit:read")
+        page.get_by_role("link", name="Mi cuenta").click()
+        for operation, sent, answer in (
+            ("getMe", "", "kroniam:audit:read"),
+            ("updateMe", '{"display_name": "Ana María"}', "Ana María"),
+        ):
+            block = page.locator(f"#operations-Mi_cuenta-{operation}")
+            block.locator(".opblock-summary-control").click()
+            block.get_by_role("button", name="Try it out").click()
+            if sent:
+                block.locator("textarea").fill(sent)
+            block.get_by_role("button", name="Execute").click()
+            table = block.locator(".live-responses-table")
+            expect(table.locator(".response-col_status").last).to_contain_text("200")
+            expect(table).to_contain_text(answer)
+        wide = "document.documentElement.scrollWidth - document.documentElement.clientWidth"
+        assert page.evaluate(wide) == 0
         page.screenshot(path=tmp_path / "swagger.png")
         page.emulate_media(color_scheme="dark")
         expect(page.locator("html")).to_have_class("dark-mode")
@@ -572,12 +584,28 @@ def test_registering_an_application_with_the_keyboard(chrome: Browser, tmp_path:
         expect(page.get_by_text("Secreto anterior anulado.")).to_be_visible()
         expect(page.get_by_text("El anterior vale hasta")).to_have_count(0)
 
-        # Rol y a quién se concede.
+        # Un permiso, el rol que lo da y a quién se concede.
         page.goto(page.url.split("clients/")[0])
+        fill(page, name="Leer notas", code="notas:leer")
+        tab_to(page, "Crear permiso")
+        page.keyboard.press("Enter")
+        expect(page.get_by_text("Permiso creado")).to_be_visible()
+        tab_to(page, "Crear permiso")
         fill(page, name="Editor", code="editor")
         tab_to(page, "Crear rol")
         page.keyboard.press("Enter")
         expect(page.get_by_text("Rol creado")).to_be_visible()
+        tab_to(page, "Editor")
+        page.keyboard.press("Enter")
+        expect(page.get_by_role("heading", level=1)).to_have_text("Editor")
+        assert_accessible(page, tmp_path)
+        tab_to(page, "give")
+        page.keyboard.press("Enter")
+        expect(page.get_by_text("Permiso añadido")).to_be_visible()
+        assert_accessible(page, tmp_path)
+        tab_to(page, "Volver a Notas de un departamento con nombre largo"[:40])
+        page.keyboard.press("Enter")
+        expect(page.get_by_role("heading", level=1)).to_contain_text("Notas de un")
         fill(page, email="ana@x.org")
         tab_to(page, "role")
         page.keyboard.type("Editor")

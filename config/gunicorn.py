@@ -31,6 +31,14 @@ logconfig_dict["loggers"]["gunicorn.access"] = {
     "propagate": False,
 }
 
+
+def post_worker_init(worker: object) -> None:
+    """Cada proceso, ya con la aplicación cargada, se ocupa del mantenimiento diario."""
+    from installation import maintenance
+
+    maintenance.keep_running()
+
+
 # Las cabeceras de proxy las resuelve ProxyHeadersMiddleware con KRONIAM_TRUSTED_PROXIES.
 forwarded_allow_ips = ""
 secure_scheme_headers: dict[str, str] = {}

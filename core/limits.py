@@ -56,7 +56,10 @@ def attempt(limit: Limit, subject: str) -> Decision:
         )
         if _consume(key, limit, now):
             return Decision(allowed=True)
-        expires_at = AttemptCounter.objects.values_list("expires_at", flat=True).get(key=key)
+        # Puede faltar: quien acertó a la vez acaba de llamar a ``reset``. Se niega igual, y
+        # al reintentar ya encuentra la cuenta limpia.
+        found = AttemptCounter.objects.filter(key=key).values_list("expires_at", flat=True)
+        expires_at = found.first() or now
     # Con la hora actual: ``now`` pudo quedar atrás esperando turno para escribir.
     remaining = expires_at - timezone.now()
     return Decision(allowed=False, retry_after=max(1, math.ceil(remaining.total_seconds())))

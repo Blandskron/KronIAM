@@ -14,7 +14,7 @@ Después, en su página:
 | Rol | Puede |
 |---|---|
 | Propietario de la organización | Todo lo de su organización, también conceder roles |
-| Administrador de la organización | Miembros, grupos y aplicaciones de su organización. No concede roles que no tiene |
+| Administrador de la organización | Miembros, grupos y aplicaciones de su organización. No concede roles que no tiene, tampoco metiendo a alguien en un grupo que los da, ni suspende o saca a quien los tiene |
 
 Ninguno alcanza la plataforma, otra organización ni la auditoría de la instancia. El selector de la cabecera muestra solo las organizaciones que cada persona administra.
 
@@ -22,7 +22,7 @@ Ninguno alcanza la plataforma, otra organización ni la auditoría de la instanc
 
 **Añadir miembro** mete a la persona en el acto. Con una invitación decide ella. Un propietario la activa en **Capacidades → Invitaciones**; después, quien administra una organización ve **Invitaciones pendientes** en su página:
 
-1. **Invitar**, con su correo. Si el [correo](correo.md) está activo, le llega un enlace. Si no, lo verás una sola vez para entregárselo por un canal de confianza.
+1. **Invitar**, con su correo. Si el [correo](acceso.md#correo) está activo, le llega un enlace. Si no, lo verás una sola vez para entregárselo por un canal de confianza.
 2. Si ya tiene cuenta, entra con ella y acepta. Si no, la crea al aceptar, siempre con ese correo.
 3. Entra sin ningún rol: concédeselo después.
 
@@ -59,9 +59,19 @@ La organización por defecto no se suspende. **El último propietario de una org
 
 ## Aplicaciones en varias organizaciones
 
-Una aplicación pertenece a una organización y puede habilitarse para otras ([ADR-19](../06-decisiones.md#adr-19)). Los roles de aplicación se conceden por organización: una persona puede ser editora en una y lectora en otra. En la consola, la página **Aplicaciones** muestra las de la organización del selector.
+Una aplicación pertenece a una organización y puede habilitarse para otras ([ADR-19](../06-decisiones.md#adr-19)): en su página, **Otras organizaciones → Dejar que la use**. Hace falta gestionar las aplicaciones de las dos. Los roles de aplicación se conceden por organización: una persona puede ser editora en una y lectora en otra. En la consola, la página **Aplicaciones** muestra las de la organización del selector.
 
 Quien puede usar la aplicación por varias organizaciones elige una al entrar, en la página de permiso; la próxima vez se usa la misma sin preguntar. La aplicación la recibe en `organization`, en el ID Token, en `userinfo` y en la introspección, con los roles de esa organización. Si la persona sale de ella, o se suspende, sus tokens de esa organización dejan de valer en el acto.
+
+### Permisos de una aplicación
+
+Desde la 1.2.0, una aplicación puede definir qué se puede hacer en ella y repartirlo en sus roles. En su página:
+
+1. **Permisos → Crear permiso**, con un código como `facturas:leer`.
+2. Abre un rol y añádele los permisos que da. Un cambio alcanza a todos los que ya lo tienen.
+3. Concede el rol a una persona o a un grupo.
+
+La aplicación los recibe en `permissions` ([contrato](contrato.md#introspección)) y decide con ellos; en KronIAM no permiten nada. También se definen en el [manifiesto](referencia.md#manifiesto-de-una-aplicación) y desde [tu propio front](front.md).
 
 ### Directorio de miembros para una aplicación
 

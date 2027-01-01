@@ -3,6 +3,9 @@ from django.urls import URLPattern, URLResolver, include, path
 from console.admin import site
 from core import health, http, theme
 
+handler400 = "core.http.invalid"
+handler404 = "core.http.missing"
+handler500 = "core.http.failed"
 urlpatterns: list[URLPattern | URLResolver] = [
     path("health/live", health.live, name="health-live"),
     path("health/ready", health.ready, name="health-ready"),

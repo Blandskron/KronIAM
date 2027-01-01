@@ -9,13 +9,15 @@
 | Contiene | Aplicaciones, personas, organizaciones, auditoría y sistema | Nombre, contraseña, sesiones y permisos dados a aplicaciones. Segundo factor, passkeys y cuentas vinculadas | Diagnóstico: los campos listados en [admin.py](../console/admin.py) |
 | Escritura | Por servicios de dominio | Por servicios de dominio | **Ninguna**, para no saltarse reglas ni auditoría |
 
-Un usuario normal que abre `/console/` recibe 404. Cada vista declara su acceso con el mismo decorador que lo comprueba: `public`, `session_required` ([core/access.py](../core/access.py)) o `permission_required` ([authorization/access.py](../authorization/access.py)).
+La consola y la cuenta se pueden cambiar por las tuyas: la [API](05-arquitectura-y-dominio.md#api) hace lo mismo ([guía](guias/front.md)).
+
+Un usuario normal que abre `/console/` recibe 404, y queda en la auditoría. Cada vista declara su acceso con el mismo decorador que lo comprueba: `public`, `session_required` ([core/access.py](../core/access.py)) o `permission_required` ([authorization/access.py](../authorization/access.py)).
 
 La portada pública, `/`, enlaza la consola, la documentación de la API y las guías. La navegación de la consola muestra solo los apartados permitidos; uno nuevo es una línea en [context.py](../console/context.py). El selector de organización aparece si la persona administra más de una.
 
 ### Lo irreversible
 
-Sacar a un miembro, eliminar un grupo, crear otro secreto y dar de baja a una persona llevan un color propio y una página que dice qué pasará. La confirmación se exige en el servidor ([confirm.py](../console/confirm.py)): sin ella no cambia nada. Suspender, desactivar o retirar un rol se deshace con la acción contraria y no la pide.
+Sacar a un miembro, eliminar un grupo, un rol o un permiso, retirar una aplicación a una organización, crear otro secreto y dar de baja a una persona llevan un color propio y una página que dice qué pasará. La confirmación se exige en el servidor ([confirm.py](../console/confirm.py)): sin ella no cambia nada. Suspender, desactivar o retirar un rol se deshace con la acción contraria y no la pide.
 
 ### Tecnología
 
@@ -31,7 +33,7 @@ La interfaz es **KronIAM by BLANDSKRON** sobre el [KronDesignSystem](https://git
 
 ### KronDesignSystem
 
-Consultado el 2026-12-22: `HEAD` `980c122`, licencia MIT. `@blandskron/design-system` **0.1.0-alpha.1** es su única versión útil en npm: `EXPERIMENTAL`.
+Consultado el 2026-12-29: `@blandskron/design-system` **0.2.0** (`e67873d`), licencia MIT. Es anterior a la 1.0, y una versión menor puede cambiar su API.
 
 - La copia de [core/static/kds](../core/static/kds/origin.json) lleva la integridad de npm y el hash de cada archivo, que una prueba compara. Incluye los avisos de sus tipografías (OFL) e iconos (ISC/MIT). No se edita: [update_kds.py](../deploy/update_kds.py) la rehace desde una versión exacta, sin Node.
 - Se activa en la plantilla base con `.kron`, `data-brand="kroniam"`, `data-theme` y `data-density`.
@@ -112,18 +114,3 @@ KRONIAM_TEST_SCREENS=accept uv run pytest tests/test_screens.py  # aceptar lo nu
 ```
 
 **Fuera de alcance:** logotipos de organizaciones o aplicaciones, porque mostrarlos en el acceso facilita la suplantación; de una aplicación [propia](06-decisiones.md#adr-25) se muestra solo el nombre; guardar el tema en la cuenta, que se recuerda por navegador; rediseñar Django Admin, Swagger UI o ReDoc, que solo seguirán el tema y mostrarán el nombre.
-
-## API
-
-- OpenAPI 3.1 con `drf-spectacular`, versión en ruta: `/api/v1/`. Ofrece la cuenta propia, las personas con sus roles y la auditoría, y el directorio de miembros para aplicaciones ([ADR-23](06-decisiones.md#adr-23)).
-- **Solo lectura.** Con la sola sesión, un cambio sensible se saltaría la confirmación de la contraseña. Los cambios se hacen en la consola, y añadirlos después no rompe v1.
-- Usa la sesión de la consola, salvo el directorio, que solo acepta el token de un cliente API. Sin ellos responde 401 y sin permiso, 403, a diferencia de las páginas, que dan 404: el contrato es público y un programa necesita distinguirlos.
-- Todo error lleva `code`, estable, y `detail`, para personas. Un parámetro desconocido se rechaza. Las listas se paginan por cursor.
-- Swagger UI (`/api/docs/`) y ReDoc (`/api/redoc/`) son públicos y usan activos locales; los datos piden sesión o token. ReDoc inserta estilos: solo en su página, la política los admite con un valor de un solo uso.
-- La suite valida el esquema, compara cada respuesta con él y falla si cambia sin actualizar [la copia versionada](api/openapi-v1.json): `uv run python tests/openapi.py`. Un endpoint sin acceso declarado también la rompe.
-
-## Documentación
-
-Las guías están en el [índice](README.md). [test_guides.py](../tests/test_guides.py) ejecuta sus órdenes tal como están escritas y [test_docs.py](../tests/test_docs.py) comprueba cada enlace. Una guía cuya prueba falla no se publica. OAuth y OpenID Connect se documentan en el [contrato](guias/contrato.md), no en Swagger.
-
-`AGENTS.md` es la única fuente de reglas para quien cambia KronIAM. Para quien lo **usa**, [llms.txt](../llms.txt) es un índice sin reglas propias.

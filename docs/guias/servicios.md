@@ -24,9 +24,14 @@ code = "tareas"
 name = "Tareas"
 resource = "https://api.tareas.example.org"
 
+[[permissions]]
+code = "tareas:leer"
+name = "Leer tareas"
+
 [[roles]]
 code = "lector"
 name = "Lector"
+permissions = ["tareas:leer"]
 
 [[clients]]
 name = "informes"
@@ -66,11 +71,13 @@ Con la misma [introspección](contrato.md#introspección) que el de una persona:
   "subject_type": "service",
   "aud": ["https://api.tareas.example.org"],
   "organization": "…",
-  "roles": ["lector"]
+  "roles": ["lector"],
+  "permissions": ["tareas:leer"]
 }
 ```
 
 - **Mira `subject_type`** antes de tratar `sub` como una persona: no crees una cuenta para un servicio.
+- Decide con `permissions`, o con `roles` si tu aplicación no define permisos. Desde la 1.2.0.
 - `organization` es siempre la dueña de la aplicación. No le des datos de otra.
 - Otra API recibe `active: false`.
 
@@ -92,10 +99,13 @@ Regístralo como una aplicación cuyo identificador de recurso es la URL del ser
 
 El servidor MCP publica sus propios metadatos ([RFC 9728](https://www.rfc-editor.org/rfc/rfc9728)) con tu issuer en `authorization_servers`. Los de la API de KronIAM están en `<issuer>/.well-known/oauth-protected-resource/api/v1/`.
 
-KronIAM no admite el registro dinámico de clientes: registra cada cliente MCP en la consola o en el manifiesto.
+KronIAM no admite el registro dinámico de clientes: registra cada cliente MCP en la consola, por la API o en el manifiesto. Es lo que la [especificación MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration) prefiere si el cliente y el servidor ya se conocen.
 
 ## Qué no hace
 
+Lo que está previsto, y en qué orden, en el [roadmap](../13-roadmap.md#agentes).
+
+- Administrar KronIAM: crear un grupo o dar un rol pide hoy la sesión de una persona. La API ya dice de cada operación qué hace, qué riesgo tiene y si se puede repetir, en `x-kroniam` ([esquema](../api/openapi-v1.json)).
 - Actuar en nombre de una persona, ni canjear su token.
 - Autenticarse sin secreto compartido, ni ligar el token a quien lo usa.
 - Implementar MCP o A2A: registrar un agente le da una identidad, nada más.

@@ -113,7 +113,8 @@ def run(n):
 with ThreadPoolExecutor(5) as pool:
     print(*pool.map(run, range(5)))
 """
-    results = " ".join(run_together(imports, body, 4)).split()
+    # La última línea: en Windows, escribir el marcador mientras otro lo lee falla y se anota.
+    results = " ".join(out.splitlines()[-1] for out in run_together(imports, body, 4)).split()
 
     assert len(results) == 20
     assert results.count("creado") == 1

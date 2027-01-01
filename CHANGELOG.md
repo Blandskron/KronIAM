@@ -2,6 +2,42 @@
 
 Versiones `MAYOR.MENOR.PARCHE`. Qué se mantiene entre ellas está en el [contrato](docs/guias/contrato.md#qué-no-cambiará-sin-aviso).
 
+## Sin publicar
+
+**Corrige fallos de seguridad.** La base se migra sola al arrancar y no hay vuelta atrás salvo restaurarla: haz antes una [copia](docs/guias/copia.md). Las aplicaciones integradas con la 1.x siguen igual.
+
+**Al actualizar**
+
+- El mantenimiento diario lo hace solo el servidor. **Si nunca lo programaste, la primera vez borra los hechos de auditoría que superan su plazo**, 365 días si no lo cambiaste. Para conservarlos, alarga antes `KRONIAM_AUDIT_RETENTION_DAYS`. Si lo programaste, no estorba.
+- Con una dirección `https`, KronIAM envía `Strict-Transport-Security` de un año: los navegadores dejan de abrir ese nombre por HTTP.
+
+**Seguridad**
+
+- Quien administra una organización no puede dar ni quitar, a través de un grupo o de una membresía, un rol que no podría conceder.
+- Cambiar la contraseña revoca también lo emitido a las aplicaciones, que piden entrar otra vez, y avisa por correo si está activo. También se avisa al activar un segundo factor.
+- Los accesos denegados quedan en la auditoría, una vez por hora para que no la llenen: quién, qué permiso y en qué organización. También si un token se presenta a una API que no es la suya.
+- La consola y la API se pueden servir solo a tu red en [producción](docs/guias/produccion.md#quién-llega-a-la-consola), con `KRONIAM_ADMIN_FROM`.
+- Las páginas cierran la cámara, el micrófono, la ubicación, los pagos y el USB (`Permissions-Policy`).
+- django-allauth 65.23.4 y psycopg 3.3.11.
+
+**Nuevo**
+
+- **[Tu propio front](docs/guias/front.md):** la API hace todo lo que hacen las páginas. Entrar, crear la cuenta, recuperarla, el segundo factor, las passkeys y los proveedores; la cuenta propia; y administrar personas, organizaciones, grupos, permisos, roles, aplicaciones, capacidades y auditoría. KronIAM puede quedar en una red privada, detrás de tu servidor web. Con un [ejemplo](examples/propio/compose.yaml) completo que se copia.
+- **[Permisos de cada aplicación](docs/guias/organizaciones.md#permisos-de-una-aplicación):** defines `facturas:leer` y lo repartes en roles, en la consola, por la API o en el manifiesto. La aplicación los recibe en `permissions`, en la introspección y en `userinfo`.
+- **La API, documentada de otra manera** en Swagger y ReDoc: por temas, con ejemplos, todos los errores de cada operación y los extremos de OAuth y OpenID Connect. `x-kroniam` dice a un programa o a un agente qué hace cada una, qué riesgo tiene, qué permiso pide y si se puede repetir.
+- **Exigir más en una operación:** la introspección devuelve `auth_time` y `acr`, y una API puede pedir un acceso más reciente o con segundo factor ([contrato](docs/guias/contrato.md#introspección)).
+- En la consola, la página de una aplicación define sus permisos, elimina un rol y la da o la retira a otras organizaciones.
+
+**Cambia**
+
+- Los errores de la API llevan siempre `code` y `detail`, también si la ruta no existe, la instancia no está lista, falta el segundo factor o falla KronIAM.
+- Los datos mal formados se rechazan siempre con su error. Algunos acababan en un fallo interno, sobre todo con PostgreSQL.
+- Un envío a una ruta sin su `/` final da 404. Antes redirigía, y el navegador repetía la petición sin los datos.
+- Dos aciertos a la vez al entrar o al instalar ya no pueden acabar en un error.
+- Los enlaces con aspecto de botón, como «Añadir persona» o «Crear organización», se leen al pasar el cursor. Antes su texto casi se confundía con el fondo.
+- Cada estado tiene su propio color de fondo en las listas y las fichas; antes todos compartían el de la marca. Los campos de varias líneas son algo más altos.
+- La interfaz usa KronDesignSystem 0.2.0.
+
 ## 1.1.0 (2026-12-24)
 
 La base se migra sola al arrancar y no hay vuelta atrás salvo restaurarla: haz antes una [copia](docs/guias/copia.md). Lo que ya funcionaba con la 1.0 sigue igual.
@@ -28,7 +64,7 @@ La imagen `blandskron/kroniam:latest` sigue a `main`; en producción, fija el n�
 **Corrige un fallo de seguridad: actualiza si usas la 1.0.0.** Haz antes una [copia](docs/guias/copia.md). La base se migra sola al arrancar y no hay vuelta atrás salvo restaurarla.
 
 - **Seguridad:** quien demuestra por primera vez que un correo es suyo, con un código o al recuperar la contraseña, se queda la cuenta para él solo. El primer código pide fijar una contraseña nueva si la cuenta ya tenía otra forma de entrar; al guardarla se cierran las sesiones y se retiran las passkeys y los proveedores anteriores. A quien no haya verificado su correo se le pide una vez.
-- **[Desde el código](docs/guias/codigo.md), sin la imagen publicada:** `docker compose up -d --build` en el repositorio, o `kroniam local` sin Docker, también en Windows. Un `docker build .` corriente ya funciona.
+- **[Desde el código](docs/guias/instalar.md#desde-el-código), sin la imagen publicada:** `docker compose up -d --build` en el repositorio, o `kroniam local` sin Docker, también en Windows. Un `docker build .` corriente ya funciona.
 - Los enlaces ya no van subrayados: el subrayado aparece al pasar el cursor, como en la navegación y los botones de KronDesignSystem.
 - django-allauth 65.23.3 y Pillow 13.0.0, con correcciones de seguridad.
 - **Portada** en `/` con enlaces a la consola, Swagger, ReDoc y las guías. La documentación de la API y su esquema ya no piden sesión; los datos, sí.

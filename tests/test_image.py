@@ -3,6 +3,7 @@
 import html
 import http.client
 import json
+import os
 import re
 import socket
 import subprocess
@@ -71,6 +72,9 @@ def test_runs_without_network_privileges_nor_writable_root(lab: Lab) -> None:
     assert modes.split() == ["700", "/data", "600", "/data/keys/master.key"]
     code = docker("exec", container, "kroniam", "setup-code").splitlines()
     assert any(len(line) == 34 for line in code)
+    # Los dos procesos que atienden se ocupan del mantenimiento diario.
+    names = docker("exec", container, "sh", "-c", "cat /proc/[0-9]*/task/*/comm")
+    assert names.split().count("kroniam-mainten") == 2
     # Los estáticos salen de la imagen y Gunicorn no necesita escribir en ningún otro sitio.
     probe = "import urllib.request as u; print(u.urlopen('http://127.0.0.1:8000{}').status)"
     for path in ("/setup/", "/static/kds/core.css", "/static/admin/css/base.css"):
@@ -204,7 +208,8 @@ def test_image_check_finds_a_key_deleted_in_a_later_layer(tmp_path: Path) -> Non
 
 def test_same_image_on_any_port_keeps_its_data(lab: Lab) -> None:
     volume = lab.volume()
-    ports = (8000, 8080, 9123)
+    # El de las guías, u otro si ese está ocupado.
+    ports = (8000, int(os.environ.get("KRONIAM_TEST_PORT", "8080")), 9123)
     publish = [f"--publish=127.0.0.1:{port}:8000" for port in ports]
     first = lab.run(*publish, f"--volume={volume}:/data")
     wait_healthy(first)

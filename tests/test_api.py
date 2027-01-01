@@ -1,7 +1,5 @@
 """API v1: acceso, contenido y fidelidad a su esquema."""
 
-import json
-from typing import Any
 from urllib.parse import urlsplit
 
 import pytest
@@ -11,12 +9,12 @@ from django.test import Client
 from django.utils.translation import gettext
 from drf_spectacular.drainage import GENERATOR_STATS
 from drf_spectacular.validation import validate_schema
-from jsonschema import Draft202012Validator, FormatChecker
+from front import conforms
 from openapi import COPY, text
 
 from accounts.models import User
+from api.documentation import REDOC_STYLES
 from api.schema import openapi
-from api.views import REDOC_STYLES
 from audit.models import AuditEvent
 from authorization import people
 from authorization.catalog import SYSTEM_ROLES, Permission
@@ -33,27 +31,6 @@ def auditor(client: Client, person: User) -> Client:
     return client
 
 
-def conforms(path: str, response: Any) -> Any:
-    """Comprueba la respuesta contra el esquema y la devuelve."""
-    schema = openapi()
-    documented = schema["paths"][path]["get"]["responses"][str(response.status_code)]
-    body = json.loads(response.content)
-    target = documented["content"]["application/json"]["schema"]
-    root = {**target, "components": closed(schema["components"])}
-    Draft202012Validator(root, format_checker=FormatChecker()).validate(body)
-    return body
-
-
-def closed(node: Any) -> Any:
-    """El esquema sin admitir campos que no enumera."""
-    if isinstance(node, list):
-        return [closed(item) for item in node]
-    if not isinstance(node, dict):
-        return node
-    extra = {"additionalProperties": False} if isinstance(node.get("properties"), dict) else {}
-    return extra | {key: closed(value) for key, value in node.items()}
-
-
 # Esquema
 
 
@@ -64,8 +41,9 @@ def test_schema_is_valid_and_matches_its_copy() -> None:
 
     validate_schema(schema)  # type: ignore[no-untyped-call]
     assert not GENERATOR_STATS, "drf-spectacular no entiende alguna vista"
-    assert schema["info"]["version"] == "1.1.0"
-    assert all(path.startswith("/api/v1/") for path in schema["paths"])
+    assert schema["info"]["version"] == "1.2.0"
+    known = ("/api/v1/", "/oauth/", "/.well-known/")
+    assert all(path.startswith(known) for path in schema["paths"])
     assert COPY.read_text(encoding="utf-8") == text(), "Ejecuta: uv run python tests/openapi.py"
 
 
@@ -74,25 +52,25 @@ def test_every_response_matches_the_schema(owner_client: Client, person: User) -
     people.assign_role(owner, person, "platform.auditor", None)
     event = AuditEvent.objects.order_by("-id")[0]
 
-    me = conforms("/api/v1/me/", owner_client.get("/api/v1/me/"))
+    me = conforms("get", "/api/v1/me/", owner_client.get("/api/v1/me/"))
     assert me["email"] == "ana@x.org"
     assert set(me["permissions"]) == set(Permission)
-    listed = conforms("/api/v1/people/", owner_client.get("/api/v1/people/"))
+    listed = conforms("get", "/api/v1/people/", owner_client.get("/api/v1/people/"))
     assert [p["email"] for p in listed["results"]] == ["ana@x.org", "eva@x.org"]
     one = owner_client.get(f"/api/v1/people/{person.pk}/")
-    roles = conforms("/api/v1/people/{person_id}/", one)["roles"]
+    roles = conforms("get", f"/api/v1/people/{person.pk}/", one)["roles"]
     assert [r["code"] for r in roles] == ["platform.auditor"]
-    events = conforms("/api/v1/audit-events/", owner_client.get("/api/v1/audit-events/"))
+    events = conforms("get", "/api/v1/audit-events/", owner_client.get("/api/v1/audit-events/"))
     assert len(events["results"]) == AuditEvent.objects.count()
     found = owner_client.get(f"/api/v1/audit-events/{event.pk}/")
-    detail = conforms("/api/v1/audit-events/{event_id}/", found)
+    detail = conforms("get", f"/api/v1/audit-events/{event.pk}/", found)
     assert (detail["action"], detail["target_id"]) == ("role.granted", "platform.auditor")
 
     # También los errores.
     missing = owner_client.get(f"/api/v1/people/{event.pk}/")
-    assert conforms("/api/v1/people/{person_id}/", missing)["code"] == "not_found"
+    assert conforms("get", f"/api/v1/people/{event.pk}/", missing)["code"] == "not_found"
     bad = owner_client.get("/api/v1/audit-events/?actor_id=x")
-    assert set(conforms("/api/v1/audit-events/", bad)["fields"]) == {"actor_id"}
+    assert set(conforms("get", "/api/v1/audit-events/", bad)["fields"]) == {"actor_id"}
 
 
 # Acceso
@@ -103,7 +81,7 @@ def test_without_session(client: Client, owner: User) -> None:
         response = client.get(path)
         assert response.status_code == 401
         assert response["WWW-Authenticate"] == "Session"
-        assert conforms(path, response)["code"] == "not_authenticated"
+        assert conforms("get", path, response)["code"] == "not_authenticated"
 
 
 def test_role_decides_and_is_read_every_time(client: Client, person: User) -> None:
@@ -112,7 +90,7 @@ def test_role_decides_and_is_read_every_time(client: Client, person: User) -> No
     for path in PATHS:
         response = client.get(path)
         assert response.status_code == 403
-        assert conforms(path, response)["code"] == "permission_denied"
+        assert conforms("get", path, response)["code"] == "permission_denied"
 
     role = RoleAssignment.objects.create(user=person, role=system_role("platform.auditor"))
     assert [client.get(path).status_code for path in PATHS] == [200, 200]
@@ -140,7 +118,7 @@ def test_idle_session_must_be_confirmed(auditor: Client) -> None:
     for path in PATHS:
         response = auditor.get(path)
         assert response.status_code == 403
-        assert conforms(path, response)["code"] == "confirmation_required"
+        assert conforms("get", path, response)["code"] == "confirmation_required"
     assert auditor.get("/api/v1/me/").status_code == 200
 
     auditor.post("/console/", {"confirm_method": "GET", "confirm_password": PASSWORD})
@@ -148,11 +126,14 @@ def test_idle_session_must_be_confirmed(auditor: Client) -> None:
 
 
 @pytest.mark.parametrize("method", ["post", "put", "patch", "delete", "options"])
-def test_nothing_can_be_changed(owner_client: Client, method: str) -> None:
-    for path in ("/api/v1/me/", *PATHS):
+def test_the_audit_is_only_read(owner_client: Client, method: str) -> None:
+    """Nadie corrige lo que pasó, tampoco quien es propietario."""
+    event = AuditEvent.objects.order_by("-id")[0]
+    for path in ("/api/v1/audit-events/", f"/api/v1/audit-events/{event.pk}/"):
         response = getattr(owner_client, method)(path)
         assert response.status_code == 405
         assert response.json()["code"] == "method_not_allowed"
+    assert AuditEvent.objects.order_by("-id")[0] == event
 
 
 def test_credentials_of_other_schemes_are_ignored(client: Client, owner: User) -> None:
@@ -189,7 +170,7 @@ def test_pages_cover_everything_once(auditor: Client, path: str) -> None:
     seen: list[str] = []
     url: str | None = f"{path}?page_size=2"
     while url:
-        page = conforms(path, auditor.get(url))
+        page = conforms("get", path, auditor.get(url))
         seen += [row["id"] for row in page["results"]]
         url = page["next"]
         # Relativa: no repite el host de la petición.
@@ -216,7 +197,7 @@ def test_wrong_parameters_are_rejected(
     response = owner_client.get(f"/api/v1/audit-events/?{query}")
 
     assert response.status_code == status
-    body = conforms("/api/v1/audit-events/", response)
+    body = conforms("get", "/api/v1/audit-events/", response)
     assert list(body.get("fields", {})) == ([field] if field else [])
 
 

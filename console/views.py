@@ -11,6 +11,7 @@ from console import system
 from console.admin import site
 from core.access import public
 from installation.services import Status, public_url, status
+from installation.system import notices
 
 # Fuera de la imagen: la portada solo enlaza.
 GUIDES = "https://github.com/Blandskron/KronIAM/blob/main/docs/guias"
@@ -40,7 +41,7 @@ def root(request: HttpRequest) -> HttpResponse:
 @permission_required(Permission.SYSTEM_READ)
 @require_safe
 def home(request: HttpRequest) -> HttpResponse:
-    return render(request, "console/home.html", {"notices": system.notices()})
+    return render(request, "console/home.html", {"notices": notices()})
 
 
 @permission_required(Permission.SYSTEM_READ)

@@ -3,9 +3,16 @@
 	tls {$KRONIAM_TLS}
 	encode zstd gzip
 	header {
-		Strict-Transport-Security "max-age=31536000"
+		# KronIAM ya lo envía. Esto cubre lo que responde Caddy.
+		?Strict-Transport-Security "max-age=31536000"
 		-Server
 	}
+	# Desde dónde se administra. A los demás, ni la consola ni la API les responden.
+	@outside {
+		path /console/* /django-admin/* /setup/* /api/*
+		not remote_ip {$KRONIAM_ADMIN_FROM:0.0.0.0/0 ::/0}
+	}
+	respond @outside 404
 	reverse_proxy kroniam:8000 {
 		# Un cliente lento no ocupa a KronIAM: Caddy recibe la petición entera antes.
 		request_buffers 64KiB

@@ -119,6 +119,7 @@ def test_a_service_calls_the_api_as_itself(
         "scope": "",
         "organization": str(home.pk),
         "roles": [],
+        "permissions": [],
     }
 
 

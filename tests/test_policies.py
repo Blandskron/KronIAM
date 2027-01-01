@@ -263,15 +263,29 @@ def test_renewing_does_not_make_the_login_newer(app: App, owner: User, home: Org
     assert app.refresh(renewed["refresh_token"]).json()["error"] == "invalid_grant"
 
 
+def test_an_api_can_ask_for_more_than_the_organization(app: App) -> None:
+    """La introspección dice cuándo y cómo entró, también tras renovar (RFC 9470)."""
+    resource = "https://api.example.org/"
+    entered(app.browser, timedelta(hours=1), factor=True)
+    tokens = app.tokens(resource=resource)
+    asked = app.introspect(tokens["access_token"]).json()
+    assert asked["acr"] == "2"
+    assert asked["auth_time"] == pytest.approx(time.time() - 3600, abs=60)
+    renewed = app.refresh(tokens["refresh_token"]).json()
+    seen = app.introspect(renewed["access_token"]).json()
+    assert (seen["acr"], seen["auth_time"]) == ("2", asked["auth_time"])
+
+
 def test_what_was_issued_before_the_policies_existed(
     app: App, owner: User, home: Organization
 ) -> None:
     """No consta cómo se entró: sin políticas vale; con ellas, no."""
-    token = app.tokens()["access_token"]
+    token = app.tokens(resource="https://api.example.org/")["access_token"]
     TokenOrganization.objects.in_organization(home).update(
         authenticated_at=None, second_factor=False
     )
     assert app.userinfo(token).status_code == 200
+    assert not {"auth_time", "acr"} & set(app.introspect(token).json())
     restrict(owner, home, age=Organization.LoginAge.WEEK)
     assert app.userinfo(token).status_code == 401
 

@@ -1,4 +1,4 @@
-"""Contrato de acceso: cada ruta está clasificada y se comporta como declara."""
+"""Contrato de acceso: cada ruta y cada operación está clasificada y se comporta como declara."""
 
 from collections.abc import Iterator
 from dataclasses import replace
@@ -11,7 +11,8 @@ from django.urls import URLPattern, URLResolver, get_resolver, path
 from pytest_django import Settings
 
 from accounts.models import User
-from applications.models import Application
+from api.rules import Rule
+from applications.models import Application, ApplicationRole, DefinedPermission
 from applications.models import Client as OAuthClient
 from audit.models import AuditEvent
 from audit.services import CLI
@@ -22,8 +23,9 @@ from capabilities import services as capabilities
 from capabilities.catalog import CATALOG, INVITATIONS
 from capabilities.email import EMAIL
 from console.admin import site
-from core.access import APPLICATION, PUBLIC, SESSION
-from organizations.models import Organization
+from console.organizations import SESSION_KEY
+from core.access import PUBLIC, SESSION
+from organizations.models import Membership, Organization
 
 # Django Admin: solo propietarios. Sus vistas las protege ``DiagnosticSite``.
 OWNER = "owner"
@@ -40,11 +42,17 @@ SAMPLES = {
     "uuid:application_id": PERSON,
     "int:client_id": "1",
     "uuid:organization_id": PERSON,
+    "uuid:other_id": PERSON,
     "uuid:group_id": PERSON,
     "uuid:grant_id": PERSON,
+    "uuid:role_id": PERSON,
+    "uuid:permission_id": PERSON,
     "uuid:invitation_id": PERSON,
     "str:code": "org.admin",
+    "str:role": "org.admin",
+    "str:permission": "notas:leer",
     "slug:capability": "email",
+    "slug:code": "email",
     "slug:provider": "x",
     "int:passkey": "1",
 }
@@ -75,17 +83,28 @@ def address(route: str) -> str:
     return route
 
 
-ENDPOINTS = [(route, access(p)) for route, p in endpoints(get_resolver().url_patterns)]
+# Las rutas de la API llevan una declaración por método; las demás, una sola.
+OPERATIONS: list[tuple[str, str, Rule]] = []
+ENDPOINTS: list[tuple[str, str | None]] = []
+for route, found in endpoints(get_resolver().url_patterns):
+    rules = getattr(found.callback, "rules", None)
+    if rules is None:
+        ENDPOINTS.append((route, access(found)))
+    else:
+        OPERATIONS += [(route, method, rule) for method, rule in rules.items()]
 OWN = [(address(route), kind) for route, kind in ENDPOINTS if kind != OWNER]
-# La API responde con códigos y no con páginas.
-API = "/api/v1/"
 
 
 def test_every_endpoint_is_classified() -> None:
-    known = {PUBLIC, SESSION, APPLICATION, OWNER, *Permission}
+    known = {PUBLIC, SESSION, *Permission}
 
-    assert [route for route, kind in ENDPOINTS if kind not in known] == []
+    assert [route for route, kind in ENDPOINTS if kind not in {OWNER, *known}] == []
     assert len(OWN) > 10
+    assert [route for route, _, rule in OPERATIONS if rule.access not in known] == []
+    assert len(OPERATIONS) > 100
+    # Todo lo de la API pasa por ahí, menos su documentación.
+    documentation = {"/api/docs/", "/api/redoc/", "/api/v1/openapi.json"}
+    assert {route for route, _ in ENDPOINTS if route.startswith("/api/")} == documentation
 
 
 def test_an_unclassified_endpoint_is_detected() -> None:
@@ -111,20 +130,40 @@ def test_public_endpoints_are_the_expected_ones() -> None:
         *("/oauth/authorize", "/oauth/token", "/oauth/userinfo", "/oauth/jwks.json"),
         *("/oauth/revoke", "/oauth/introspect", "/oauth/logout"),
     }
+    entering = "/api/v1/auth/"
+    assert {route.removeprefix(entering) for route, _, rule in OPERATIONS if public(rule)} == {
+        *("", "login/", "second-factor/", "passkey/options/", "passkey/", "logout/"),
+        *("code/", "code/finish/", "signup/", "signup/finish/", "recovery/", "password/"),
+        *("invitation/", "invitation/signup/", "providers/<slug:provider>/"),
+    }
+
+
+def public(rule: Rule) -> bool:
+    return rule.access == PUBLIC
 
 
 @pytest.mark.parametrize(("url", "kind"), OWN)
 def test_endpoint_without_session(client: Client, owner: User, url: str, kind: str) -> None:
     response = client.get(url)
 
-    if url.startswith(API) and kind != PUBLIC:
-        assert (response.status_code, client.post(url).status_code) == (401, 401)
-        return
     # La de Django Admin es pública y lleva a la página de acceso con su propio destino.
     asked_to_log_in = response.headers.get("Location") == f"/login/?next={url}"
     assert asked_to_log_in is (kind != PUBLIC)
     if kind not in {PUBLIC, SESSION}:
         assert client.post(url)["Location"] == "/login/?next=/"
+
+
+def call(client: Client, method: str, route: str) -> Any:
+    """Sin cuerpo que valga: quien no puede no llega a que se lo miren."""
+    return getattr(client, method)(address(route), content_type="application/json")
+
+
+def test_operations_without_session(client: Client, owner: User) -> None:
+    for route, method, rule in OPERATIONS:
+        if not public(rule):
+            response = call(client, method, route)
+            assert response.status_code == 401, (method, route)
+            assert response.json()["code"] == "not_authenticated"
 
 
 @pytest.mark.parametrize("role", [None, *SYSTEM_ROLES])
@@ -138,10 +177,10 @@ def test_endpoints_with_each_role(
         RoleAssignment.objects.create(user=person, role=system_role(role))
     User.objects.create_user("ficha@x.org", id=PERSON)
     AuditEvent.objects.create(id=PERSON, action="x.y", outcome="success", actor_type="cli")
-    home = Organization.objects.get(is_default=True)
     other = Organization.objects.create(id=PERSON, name="Otra", slug="otra")
+    Membership.objects.create(organization=other, user_id=PERSON, status="active")
     Group.objects.create(id=PERSON, organization=other, name="Grupo")
-    sample = Application.objects.create(id=PERSON, organization=home, code="c", name="C")
+    sample = Application.objects.create(id=PERSON, organization=other, code="c", name="C")
     OAuthClient.objects.create(
         id=1,
         application=sample,
@@ -150,26 +189,57 @@ def test_endpoints_with_each_role(
         algorithm=OAuthClient.RS256_ALGORITHM,
         redirect_uris="https://c.example.org/",
     )
+    ApplicationRole.objects.create(id=PERSON, application=sample, code="r", name="R")
+    DefinedPermission.objects.create(id=PERSON, application=sample, code="c:leer", name="Leer")
     capabilities.add(EMAIL, CLI)
     settings.KRONIAM = replace(settings.KRONIAM, public_url="http://testserver")
     capabilities.add(CATALOG[INVITATIONS], CLI)
     capabilities.activate(CATALOG[INVITATIONS], CLI)
     client.force_login(person)
+    session = client.session
+    session[SESSION_KEY] = PERSON
+    session.save()
 
-    # Lo de las aplicaciones no se abre con ninguna sesión (test_directory.py).
-    restricted = [(url, kind) for url, kind in OWN if kind not in {PUBLIC, SESSION, APPLICATION}]
-    for url, kind in OWN:
-        if kind == APPLICATION:
-            assert client.get(url).status_code == 401, url
+    restricted = [(url, kind) for url, kind in OWN if kind not in {PUBLIC, SESSION}]
     assert restricted
     for url, kind in restricted:
         if kind in permissions:
             # 405: solo admite envíos, que se prueban con cada operación.
             assert client.get(url).status_code in {200, 405}, url
         else:
-            denied = 403 if url.startswith(API) else 404
-            assert client.get(url).status_code == denied, url
-            assert client.post(url).status_code == denied, url
+            assert client.get(url).status_code == 404, url
+            assert client.post(url).status_code == 404, url
+    for route, method, rule in OPERATIONS:
+        if rule.permission is None:
+            continue
+        if rule.permission in permissions:
+            # Las demás se prueban con cada operación.
+            if method == "get":
+                assert call(client, method, route).status_code == 200, route
+            continue
+        # A quien no ve la organización no se le dice que existe.
+        unseen = rule.within and Permission.ORGANIZATIONS_READ not in permissions
+        response = call(client, method, route)
+        assert response.status_code == (404 if unseen else 403), (method, route)
+        assert response.json()["code"] == ("not_found" if unseen else "permission_denied")
+
+
+def test_what_can_not_be_undone_asks_for_the_password() -> None:
+    """Lo que no la pide y podría parecerlo se decide aquí."""
+    risky = {"high", "critical"}
+    found = {
+        (method, route.rsplit("/", 2)[1])
+        for route, method, rule in OPERATIONS
+        if rule.risk in risky and not rule.recent and not public(rule)
+    }
+    assert found == {
+        # Cortar no espera: es lo primero en un incidente.
+        *(("post", "suspend"), ("post", "disable")),
+        # Se deshace con otra llamada igual, como en la consola.
+        ("patch", "<uuid:application_id>"),
+        # Lleva la contraseña actual en el cuerpo, o el enlace que llegó al correo.
+        *(("put", "password"), ("post", "finish")),
+    }
 
 
 def test_django_admin_is_closed_to_everyone_else(client: Client, person: User) -> None:

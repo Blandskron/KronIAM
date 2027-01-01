@@ -67,6 +67,8 @@ def test_only_what_goes_between_servers_answers_inside(app: App) -> None:
         response = inside().get(path)
         assert response.status_code == 400, path
         assert "solo para otros servidores" in response.content.decode()
+    # A quien llama a la API, en la forma de sus errores.
+    assert inside().get("/api/v1/me/").json()["code"] == "internal_address"
     assert inside().get("/health/ready").status_code == 200
     assert inside().get("/oauth/jwks.json").status_code == 200
 

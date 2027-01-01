@@ -40,7 +40,7 @@ jobs:
 
   sqlite:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - *checkout
       - *uv
@@ -51,7 +51,7 @@ jobs:
 
   postgresql:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -151,7 +151,7 @@ jobs:
   # ADR-02: avisa de incompatibilidades con la siguiente versión sin bloquear.
   django-next:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 25
     continue-on-error: true
     steps:
       - *checkout

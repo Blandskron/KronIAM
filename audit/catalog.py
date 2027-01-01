@@ -1,6 +1,7 @@
 """Nombre de cada acción para las personas. Una prueba exige que estén todas."""
 
 ACTIONS = {
+    "access.denied": "Acceso denegado",
     "application_role.group_granted": "Rol de aplicación concedido a un grupo",
     "application_role.group_revoked": "Rol de aplicación retirado a un grupo",
     "external.linked": "Cuenta externa vinculada",
@@ -33,6 +34,7 @@ ACTIONS = {
     "application_role.deleted": "Rol de aplicación eliminado",
     "application_role.granted": "Rol de aplicación concedido",
     "application_role.revoked": "Rol de aplicación retirado",
+    "application_role.permissions_changed": "Permisos de un rol de aplicación cambiados",
     "application_role.updated": "Rol de aplicación cambiado",
     "application.updated": "Aplicación cambiada",
     "application.given": "Aplicación dada a una organización",
@@ -42,6 +44,9 @@ ACTIONS = {
     "backup.created": "Copia creada",
     "backup.restored": "Copia restaurada",
     "database.moved": "Instalación pasada a PostgreSQL",
+    "defined_permission.created": "Permiso de aplicación creado",
+    "defined_permission.deleted": "Permiso de aplicación eliminado",
+    "defined_permission.updated": "Permiso de aplicación cambiado",
     "capability.activated": "Capacidad activada",
     "capability.added": "Capacidad añadida",
     "capability.changed": "Configuración de una capacidad cambiada",
@@ -79,6 +84,7 @@ ACTIONS = {
     "session.revoked": "Sesiones cerradas",
     "session.started": "Entrada",
     "signing_key.rotated": "Clave de firma cambiada",
+    "token.misdirected": "Token presentado a una API que no es la suya",
     "token.replayed": "Código o renovación usados dos veces",
     "user.activated": "Cuenta activada",
     "user.created": "Persona añadida",

@@ -1,6 +1,6 @@
 """Rehace la copia de KronDesignSystem desde una versión exacta publicada en npm, sin Node.
 
-Uso: ``python deploy/update_kds.py --version 0.1.0-alpha.1 [--integrity sha512-…]``
+Uso: ``python deploy/update_kds.py --version 0.2.0 [--integrity sha512-…]``
 
 Descarga el paquete del registro, comprueba su integridad SHA-512 contra la que publica el
 registro y, si se da ``--integrity``, también contra esa. Copia solo los archivos que usa

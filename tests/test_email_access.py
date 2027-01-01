@@ -222,6 +222,27 @@ def test_recovery_changes_the_password_once_and_closes_sessions(box: Mailbox, pe
     assert (changed.metadata, changed.subject_id) == ({"via": "email"}, person.pk)
 
 
+@pytest.mark.django_db(transaction=True)
+def test_the_owner_of_the_mailbox_learns_that_the_password_changed(
+    box: Mailbox, owner: User, person: User
+) -> None:
+    client = visitor()
+    assert log_in(client, "eva@x.org", PASSWORD)
+    client.post("/account/password/", {"current": PASSWORD, **FORM})
+    client.post("/recover/", {"email": "eva@x.org"})
+    client.post(link(box, "/recover/"), FORM)
+
+    subjects = [(to, read(message)[0]) for to, message in box.messages]
+    assert subjects.count(("eva@x.org", "Tu contraseña ha cambiado")) == 2
+    assert "http" not in read(box.messages[-1][1])[1]
+    box.messages.clear()
+
+    # Quien la fija por primera vez no la ha cambiado.
+    _, token, _ = people.create(owner, "luis@x.org", "Luis")
+    assert visitor().post(f"/recover/{token}/", FORM).status_code == 302
+    assert not box.messages
+
+
 def test_recovery_link_expires_and_stops_when_deactivated(box: Mailbox, person: User) -> None:
     client = visitor()
     client.post("/recover/", {"email": "eva@x.org"})
