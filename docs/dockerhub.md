@@ -46,7 +46,9 @@ Todas sirven para `linux/amd64` y `linux/arm64`: Docker elige la tuya.
 
 - **Para tus aplicaciones:** OpenID Connect con PKCE, renovación con rotación, introspección, revocación y salida.
 - **Para entrar:** contraseña, passkeys, código por correo, Google, Microsoft, GitHub u otro proveedor OpenID Connect, y segundo factor. Lo opcional viene desactivado y usa tus credenciales.
-- **Para administrar:** personas, roles, organizaciones, grupos, invitaciones y auditoría.
+- **Para administrar:** personas, roles, permisos, organizaciones, grupos, invitaciones y auditoría.
+- **Con sus páginas o con las tuyas:** una [API](https://github.com/Blandskron/KronIAM/blob/main/docs/guias/front.md) hace lo mismo que ellas, y KronIAM puede quedar en una red privada. De momento, en `latest`.
+- **Para servicios y agentes de IA:** [identidad propia](https://github.com/Blandskron/KronIAM/blob/main/docs/guias/servicios.md), con roles, caducidad y un responsable.
 - **Para operar:** SQLite o PostgreSQL, y copias cifradas con SQLite.
 
 ## Seguridad
@@ -92,7 +94,7 @@ El volumen `/data` guarda la base SQLite y las claves. **Si lo pierdes sin una c
 
 ## Guías
 
-[Instalar](https://github.com/Blandskron/KronIAM/blob/main/docs/guias/instalar.md) · [integrar una aplicación](https://github.com/Blandskron/KronIAM/blob/main/docs/guias/integrar.md) · [con un agente de código](https://github.com/Blandskron/KronIAM/blob/main/docs/guias/agente.md) · [copiar y actualizar](https://github.com/Blandskron/KronIAM/blob/main/docs/guias/copia.md)
+[Instalar](https://github.com/Blandskron/KronIAM/blob/main/docs/guias/instalar.md) · [integrar una aplicación](https://github.com/Blandskron/KronIAM/blob/main/docs/guias/integrar.md) · [con tus pantallas](https://github.com/Blandskron/KronIAM/blob/main/docs/guias/front.md) · [con un agente de código](https://github.com/Blandskron/KronIAM/blob/main/docs/guias/agente.md) · [copiar y actualizar](https://github.com/Blandskron/KronIAM/blob/main/docs/guias/copia.md)
 
 ## Licencia
 

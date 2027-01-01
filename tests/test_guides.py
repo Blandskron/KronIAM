@@ -151,7 +151,7 @@ def test_milestone_following_the_guides(
     expect(page.get_by_role("row", name="Base de datos")).to_contain_text(engine)
 
     # Mantenimiento
-    assert "Borrado: 0 sesiones" in reader.follow("auditoria.md", "Programar el mantenimiento")
+    assert "Borrado: 0 sesiones" in reader.follow("auditoria.md", "Mantenimiento")
     page.reload()
     row = page.get_by_role("row", name="Último mantenimiento")
     expect(row).not_to_contain_text("No consta")
@@ -231,10 +231,11 @@ def test_moving_to_postgresql_and_back(lab: Lab, chrome: Browser, tmp_path: Path
 
     uses("SQLite")
     reader.write_files("instalar.md", "Con PostgreSQL", key=lab.prefix.replace("-", ""))
-    reader.follow("postgresql.md", "1. Prepara la base")
-    assert "Copiadas y comprobadas" in reader.follow("postgresql.md", "2. Pasa los datos")
-    reader.follow("postgresql.md", "3. Arranca con PostgreSQL")
+    reader.follow("copia.md", "Pasar a PostgreSQL: preparar la base")
+    moved = reader.follow("copia.md", "Pasar a PostgreSQL: pasar los datos")
+    assert "Copiadas y comprobadas" in moved
+    reader.follow("copia.md", "Pasar a PostgreSQL: arrancar")
     uses("PostgreSQL")
-    reader.follow("postgresql.md", "Volver atrás")
+    reader.follow("copia.md", "Volver a SQLite")
     uses("SQLite")
     page.close()

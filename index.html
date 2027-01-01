@@ -125,7 +125,9 @@
         <div class="features">
           <div><h3>Entrar a su manera</h3><p class="muted">Contraseña, passkeys, código por correo, Google, Microsoft, GitHub u otro proveedor OpenID Connect. Con segundo factor, opcional u obligatorio.</p></div>
           <div><h3>Varias organizaciones</h3><p class="muted">Cada cliente o equipo tiene sus miembros, grupos y administradores, y no ve a los demás. Puede exigir más que la instancia, nunca menos.</p></div>
-          <div><h3>Permisos en cada aplicación</h3><p class="muted">Tú defines los roles y KronIAM los entrega al entrar. Suspender a una persona deja sus tokens sin valor.</p></div>
+          <div><h3>Permisos en cada aplicación</h3><p class="muted">Tú defines los roles y lo que permite cada uno, y KronIAM se lo dice a tu aplicación. Suspender a una persona deja sus tokens sin valor.</p></div>
+          <div><h3>Con sus páginas o con las tuyas</h3><p class="muted">Una API hace todo lo que hacen sus páginas, entrar y administrar, para un <a href="https://github.com/Blandskron/KronIAM/blob/main/docs/guias/front.md">front propio</a>. KronIAM puede quedar en una red privada.</p></div>
+          <div><h3>Servicios y agentes de IA</h3><p class="muted">Cada programa llama a tus APIs con su <a href="https://github.com/Blandskron/KronIAM/blob/main/docs/guias/servicios.md">propia identidad</a>, sus roles y su caducidad, y un agente lleva una persona responsable.</p></div>
           <div><h3>Registro de lo ocurrido</h3><p class="muted">Quién entró, quién cambió un permiso y cuándo. La auditoría solo admite añadir, y se consulta en la consola o por API.</p></div>
           <div><h3>Cada persona, sus datos</h3><p class="muted">Desde su cuenta ve sus sesiones y a qué aplicaciones dio permiso, descarga lo que se guarda de ella o se da de baja.</p></div>
           <div><h3>Una imagen y un volumen</h3><p class="muted">Funciona con SQLite desde el primer minuto y pasa a PostgreSQL cuando haga falta. Copias cifradas y actualización con tus datos.</p></div>
@@ -204,6 +206,7 @@ docker compose logs kroniam</code></pre></li>
               <tr><th scope="row"><a href="https://github.com/Blandskron/KronIAM/tree/main/examples/node">Node</a></th><td>Aplicación web con Express</td><td>openid-client</td></tr>
               <tr><th scope="row"><a href="https://github.com/Blandskron/KronIAM/tree/main/examples/fastapi">FastAPI</a></th><td>API que acepta tokens de KronIAM</td><td>Introspección</td></tr>
               <tr><th scope="row"><a href="https://github.com/Blandskron/KronIAM/tree/main/examples/frontend">Frontend</a></th><td>Página sin servidor propio</td><td>WebCrypto del navegador</td></tr>
+              <tr><th scope="row"><a href="https://github.com/Blandskron/KronIAM/tree/main/examples/propio">Front propio</a></th><td>Tus pantallas, y KronIAM detrás</td><td>La API</td></tr>
             </tbody>
           </table>
         </div>

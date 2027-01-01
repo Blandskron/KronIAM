@@ -1,6 +1,6 @@
 # 06. Decisiones de arquitectura
 
-"Revisar si" indica qué hecho obligaría a reabrir una decisión. La 14 y la 15 ordenaban etapas ya terminadas y se retiraron.
+"Revisar si" indica qué hecho obligaría a reabrir una decisión. La 14, la 15 y la 24 trataban de etapas ya terminadas y se retiraron.
 
 ## ADR-01
 
@@ -106,7 +106,7 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 
 - **Porque** elimina el segundo contenedor en la primera prueba.
 - **Coste:** toda la suite corre en ambos motores; ninguna regla de seguridad depende de funciones de PostgreSQL.
-- **Límites:** una escritura a la vez y volumen local, no sistemas de archivos de red. Se puede [pasar de SQLite a PostgreSQL](guias/postgresql.md), con el servidor parado; al revés no.
+- **Límites:** una escritura a la vez y volumen local, no sistemas de archivos de red. Se puede [pasar de SQLite a PostgreSQL](guias/copia.md#pasar-a-postgresql), con el servidor parado; al revés no.
 
 ## ADR-10
 
@@ -117,9 +117,10 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 
 ## ADR-11
 
-**Sin Redis, Celery ni SPA.** Límites de intentos y caché compartida en la base; tareas periódicas con un comando; plantillas en servidor.
+**Sin Redis, Celery ni SPA.** Límites de intentos y caché compartida en la base; el mantenimiento diario, en un hilo del propio servidor; plantillas en servidor.
 
 - **Porque** no hay carga medida que lo exija. `Auth` demuestra un límite atómico sin Redis.
+- **El mantenimiento no se programa** desde el 2026-12-31: quien no leía la guía se quedaba con una base que crecía y una auditoría que no vencía. El turno se reparte con el mismo límite de la base.
 - **Revisar si** una carga real muestra contención.
 
 ## ADR-12
@@ -130,10 +131,19 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 
 ## ADR-13
 
-**Sin integración con Agnara.** Son independientes: KronIAM no la importa ni la necesita, y ninguna guía la exige. Un agente hecho con ella usa KronIAM como cualquier otro, por OpenID Connect y OAuth.
+**Agnara entra por etapas, y el acceso nunca depende de ella.** El propietario quiere que [Agnara](https://github.com/Blandskron/agnara) llegue a ser el framework principal junto a Django. Hasta el 2026-12-31 la decisión era no integrarla.
 
-- **Porque** la identidad debe seguir funcionando si falla una biblioteca de agentes, y la API A2A de Agnara es provisional.
-- **Cambio del 2026-12-24:** estaba previsto un extra opcional. Se retira porque nadie lo pide ([ADR-30](#adr-30)).
+| Etapa | Qué | Cuándo |
+|---|---|---|
+| Hecha | Su vocabulario: cada operación de la API declara `effect`, `risk`, `confirmation` e `idempotent` con sus nombres ([rules.py](../api/rules.py)). Sin instalarla | — |
+| 1 | Un servidor MCP hecho con ella, en un proceso aparte, que llama a la API como cualquier otro cliente | [G-01](13-roadmap.md#agnara) |
+| 2 | Las operaciones se declaran como capacidades suyas, y de ellas salen la API, la consola y MCP | [G-02](13-roadmap.md#agnara) |
+| 3 | Compone la aplicación. Django sigue con los datos, las migraciones y su administración | [G-03](13-roadmap.md#agnara) |
+
+- **Porque** ya resuelve lo que un IAM para agentes necesita y aquí habría que escribir: qué hace cada operación, qué riesgo tiene, cuándo la aprueba una persona y cómo se ofrece por MCP.
+- **Por qué no ya,** con la 1.1.0 del 2026-12-29: por HTTP toda llamada es anónima, su adaptador MCP no comprueba tokens OAuth, no deja registro de quién hizo qué, no separa organizaciones y convive solo con vistas asíncronas de Django 6.1. KronIAM es síncrono, con la 5.2. Su propio [roadmap](https://github.com/Blandskron/agnara/blob/main/ROADMAP.md) lo cubre entre 2027 y 2029.
+- **Lo que no cambia en ninguna etapa:** entrar, las sesiones, los tokens y la auditoría funcionan si Agnara falla o no está; quien autoriza es `is_allowed`; y una aplicación hecha con ella usa KronIAM por OpenID Connect, como cualquier otra.
+- **Revisar si** una etapa obliga a repetir una regla de acceso en dos sitios.
 
 ## ADR-16
 
@@ -195,6 +205,7 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 
 - **Un grupo** pertenece a una organización y solo recibe roles de esa organización y roles de aplicación concedidos en ella. Nunca roles de plataforma: un grupo no puede convertir a nadie en administrador de la instancia.
 - **Al momento:** `is_allowed` y los roles de aplicación leen de la base en cada petición, también lo que llega por un grupo. Salir del grupo retira sus roles en la siguiente petición, también en la introspección. Suspender la membresía o la organización deja además inactivos los tokens que dependían de ella.
+- **Delegar no es ascender.** Nadie da un rol con permisos que no tiene, ni directamente ni metiendo a alguien en un grupo que los da; tampoco suspende, saca ni cambia a quien tiene más permisos que él ([people.py](../authorization/people.py)). Los roles de aplicación son la excepción buscada: quien puede conceder roles decide qué da un grupo, y quien administra los miembros, quién está en él. En KronIAM no permiten nada.
 - **Propietario de una organización:** `org.owner`, directo o por un grupo. No se puede retirar, sacar ni suspender al último; la comprobación bloquea la fila de la organización para que dos cambios simultáneos no lo dejen sin nadie.
 - **Quién crea y suspende organizaciones:** solo la plataforma (`kroniam:organizations:manage`). La organización por defecto no se suspende. Crear una no mueve filas: nace vacía.
 - **Selector:** la consola guarda en la sesión la organización en uso, entre las que la persona puede administrar. Las rutas de una organización llevan su identificador y el permiso se comprueba en ella, no en la del selector.
@@ -211,7 +222,7 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 
 ## ADR-23
 
-**La organización se elige al entrar y queda en cada token; una API lee el directorio solo si cada organización se lo da.** Implementada ([oidc/models.py](../oidc/models.py), [applications/services.py](../applications/services.py), [api/views.py](../api/views.py); [test_organizations.py](../tests/test_organizations.py), [test_directory.py](../tests/test_directory.py)).
+**La organización se elige al entrar y queda en cada token; una API lee el directorio solo si cada organización se lo da.** Implementada ([oidc/models.py](../oidc/models.py), [applications/services.py](../applications/services.py), [api/organizations.py](../api/organizations.py); [test_organizations.py](../tests/test_organizations.py), [test_directory.py](../tests/test_directory.py)).
 
 - **Elegir:** quien puede usar la aplicación por varias organizaciones elige una en la página de permiso, solo entre las que sirven en ese momento. Con una sola no se pregunta. La elegida se recuerda en el consentimiento como preferencia, no como permiso: se comprueba en cada uso, y si ya no sirve se vuelve a preguntar. Con `prompt=none` y varias sin una recordada, `consent_required`.
 - **Queda en el token:** una tabla propia une el código, el token de acceso y el de renovación a la organización elegida; la renovación la hereda. El ID Token, `userinfo` y la introspección dicen `organization`, y los roles son los de esa organización. Lo emitido antes se une, al migrar, a la organización que se usaba entonces.
@@ -219,16 +230,6 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 - **Directorio:** `GET /api/v1/organizations/{id}/members/` con un token de credenciales de cliente de un cliente API, con la audiencia de KronIAM (`<issuer>/api/v1/`), sin alcances y sin renovación. Una organización que la usa le da `kroniam:members:read` en su consola; lo puede dar quien gestiona sus aplicaciones y tiene ese permiso, y se borra si deja de usarla. Sin permiso, 403; una organización que no la usa, o que no existe, 404. Devuelve `sub`, nombre, correo y estado, sin quien salió.
 - **Dirección interna:** el directorio responde también por ella (ADR-16).
 - **Descartado:** el permiso por alcance (un prompt o una petición no conceden nada); un permiso para todas las organizaciones a la vez; la organización como parámetro de la petición de autorización, que la aplicación podría forzar.
-
-## ADR-24
-
-**Las pruebas con personas y con lector de pantalla no bloquean la 1.0.** Lo decidió el propietario el 2026-12-22.
-
-- **Antes** la 1.0 exigía a tres personas siguiendo la guía y a una con NVDA.
-- **En su lugar**, y sobre la 1.0 ya publicada, agentes lo integraron en aplicaciones reales: KronDocs, KronFlow y KronRAG ([uso real](ESTADO.md#uso-real)).
-- **Lo que no demuestra:** que una persona lo entienda, cuánto tarda, ni cómo se oye con un lector de pantalla. **No se cuenta como prueba con personas ni como revisión de accesibilidad.**
-- **Condición:** las notas de la 1.0, [SECURITY.md](../SECURITY.md) y [ESTADO](ESTADO.md#no-verificado) dicen que no se han hecho.
-- **No están planificadas** ([ADR-30](#adr-30)). Seguirán constando como no hechas mientras no se hagan.
 
 ## ADR-25
 
@@ -288,23 +289,36 @@ Fuentes: [DOT 3.4.2](https://raw.githubusercontent.com/django-oauth/django-oauth
 
 ## ADR-30
 
-**Estabilidad antes que evolución.** Lo pidió el propietario el 2026-12-24: KronIAM se estabiliza para integrarlo en KronDocs, KronFlow y KronLearn sin cambiarlo. El [roadmap](13-roadmap.md) deja de ser una lista de ideas.
+**Los fallos primero, y lo publicado no se rompe.** Lo pidió el propietario el 2026-12-24, para integrar KronIAM en KronDocs, KronFlow y KronLearn sin cambiarlo. El 2026-12-31 pidió que además evolucione ([ADR-31](#adr-31)): lo nuevo se suma, y esto sigue valiendo.
 
-- **Qué se hace desde ahora:** corregir fallos, sobre todo de seguridad, actualizar dependencias y añadir solo lo que una aplicación ya integrada necesite y no pueda resolver por su lado.
-- **Qué se retira del plan,** y por qué no hace falta. Los diseños están en el commit `a8a7b73`, `docs/13-roadmap.md` y `docs/11-agentes-mcp-a2a.md`.
-
-| Retirado | Por qué |
-|---|---|
-| Canje de tokens entre servicios | KronRAG ya comprueba el token de la persona con un cliente API de la misma aplicación. Entre aplicaciones distintas, una [cuenta de servicio](guias/servicios.md) |
-| Grupos y permisos por recurso en el token | KronDocs y KronFlow guardan sus permisos por decisión propia: no los leerían |
-| Auditar cada acceso denegado | Queda en los registros, con la ruta y sin la persona. **Riesgo aceptado:** probar tokens robados contra varias API no destaca en la auditoría |
-| Claves de API | Las sustituyen las cuentas de servicio |
-| `private_key_jwt`, DPoP, mTLS y CIMD | DOT y oauthlib no los traen completos, o son borradores. Los tokens siguen siendo al portador y duran 10 minutos |
-| Delegación, aprobaciones, herramientas MCP propias, A2A y Agnara | Nadie las usa. Un servidor MCP ajeno ya se puede proteger |
-| Réplicas, métricas, *webhooks*, SCIM, SAML, SSO por organización y motores externos | Una instancia basta hoy; KronFlow aceptó ese límite |
-| Facebook y enlace mágico | Ya hay contraseña, passkeys, código por correo y cuatro proveedores |
-| Pruebas con personas y con lector de pantalla | No son código. Constan como [no verificadas](ESTADO.md#no-verificado) |
-
+- **Orden:** un fallo de seguridad va antes que todo. Después, el mantenimiento y lo que necesite una aplicación ya integrada. Al final, los pasos de la evolución, en el orden del [roadmap](13-roadmap.md) y cumplida su condición.
+- **El [contrato](guias/contrato.md) solo se amplía** dentro de la misma versión mayor: actualizar no obliga a tocar una aplicación.
 - **PKCE sigue siendo obligatorio para todos,** también con secreto (RFC 9700 lo recomienda). El plan básico de la suite de conformidad seguirá sin pasar, y se dice.
 - **La clave de Identity Bridge** se trata como comprometida, se usara o no ([seguridad](08-seguridad.md#clave-comprometida-de-las-referencias)).
-- **Revisar si** una aplicación integrada se queda parada por algo de esta tabla.
+
+Lo que se dejó fuera entonces y sigue fuera:
+
+| Fuera | Por qué | Se revisa si |
+|---|---|---|
+| Claves de API | Las sustituyen las cuentas de servicio, que caducan, se revocan y tienen roles | — |
+| Grupos en el token | Una aplicación decide con roles y permisos, que ya recibe. Los grupos son cosa de quien administra | Una aplicación integrada no puede resolverlo con ellos |
+| Permisos sobre un recurso concreto, como «editar el documento 42» | Los conoce la aplicación, no KronIAM. KronDocs y KronFlow guardan los suyos | — |
+| Registro dinámico de clientes | La [especificación MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration) de julio de 2026 lo declara obsoleto, y dejaría registrarse a cualquiera | — |
+| SAML, SCIM, LDAP, SSO por organización y motores externos de permisos | Nadie integrado los usa | Un cliente lo exige |
+| Facebook y enlace mágico | Ya hay contraseña, passkeys, código por correo y cuatro proveedores | — |
+| A2A | Su soporte en Agnara es provisional y no hay con quién probarlo | Un agente externo que lo hable |
+
+## ADR-31
+
+**Todo lo que hacen sus páginas se puede hacer por API, desde un front propio en el mismo origen.** Lo pidió el propietario el 2026-12-31: KronIAM debe servir como IAM y como autenticación corriente, también en una red privada, con las pantallas de quien lo usa y para personas y agentes ([guía](guias/front.md), [api/](../api/operations.py); [test_parity.py](../tests/test_parity.py), [test_own_front.py](../tests/test_own_front.py)).
+
+- **Tres formas que se combinan:** con sus páginas, por OpenID Connect; con un front propio, por la API; y sin nadie delante, para servicios y agentes. Es la misma instancia, con las mismas reglas.
+- **La sesión, en una cookie que la página no lee.** El front y la API comparten origen, detrás del mismo servidor web, y cada cambio lleva un token CSRF. **Descartado:** devolver tokens a la página, que quien ejecute algo en ella se llevaría; CORS con credenciales, que abre la API a otros orígenes; el flujo de contraseña de OAuth, que RFC 9700 prohíbe.
+- **La API ya no es de solo lectura.** Lo era porque, con la sola sesión, un cambio sensible se saltaría la confirmación de la contraseña. Ahora la pide donde la pide la consola (`confirmation_required`), y usa sus mismos servicios, límites y auditoría.
+- **Una sola declaración por operación** ([operations.py](../api/operations.py)): de ella salen quién puede llamarla, qué se comprueba, el esquema y `x-kroniam`, que dice a un agente qué hace antes de llamarla. La documentación no puede decir otra cosa que el código.
+- **No se queda atrás:** una página nueva sin su operación rompe la suite, salvo con un motivo escrito.
+- **Quien sirve el front es de confianza,** porque ve la contraseña mientras se escribe y actúa como la persona. Es solo para aplicaciones propias; a las demás, OpenID Connect.
+- **Riesgo aceptado:** quien consiga ejecutar código en ese front hace lo que pueda hacer quien lo está usando. Lo limitan la cookie, que no puede llevarse, la contraseña ante lo sensible y la política de contenido del [ejemplo](../examples/propio/Caddyfile).
+- **Permisos de cada aplicación.** Quien la administra los define, como `facturas:leer`, y los reparte en roles. KronIAM los comunica en la introspección, en `userinfo` y en `me/access/`, calculados al preguntar; no en el ID Token, que no se puede retirar. No decide nada con ellos.
+- **Lo que solo se hace en el servidor:** crear al primer propietario, recuperar el acceso, copiar, importar personas y rotar las claves de firma. Exigen controlar la máquina, y así una sesión robada no llega a ellos.
+- **Qué no cambia:** nada viene activado ni con credenciales, y ni el registro ni una invitación dan permisos en KronIAM.

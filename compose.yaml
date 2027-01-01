@@ -1,5 +1,5 @@
 # KronIAM construido desde este código, para probarlo o cambiarlo en este equipo.
-# Guía: docs/guias/codigo.md. En producción, deploy/production.
+# Guía: docs/guias/instalar.md. En producción, deploy/production.
 #
 #   docker compose up -d --build
 #   docker compose logs kroniam

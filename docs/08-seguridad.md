@@ -8,6 +8,7 @@ Los controles descritos están implementados; sus pruebas, en [ESTADO](ESTADO.md
 |---|---|---|
 | Navegador | Nada sin sesión y CSRF | Cabeceras, campos ocultos, `next` |
 | Proxy inverso | `X-Forwarded-*` **solo** si su IP está en `KRONIAM_TRUSTED_PROXIES` | Cualquier otro origen |
+| Quien sirve un [front propio](guias/front.md) | Todo lo de quien lo usa: ve la contraseña mientras se escribe y actúa como la persona | Una aplicación de otros: a esa, OpenID Connect |
 | Proveedor externo | Su `sub` firmado | Su correo como prueba de identidad local |
 | Aplicación cliente | Sus credenciales, dentro de sus alcances | Que aplique bien los permisos: KronIAM no puede obligarla |
 | Operador del servidor | Control total | — |
@@ -22,10 +23,12 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 | Fuerza bruta y relleno de credenciales | Límite por cuenta y por IP, sin bloqueo permanente |
 | Enumeración de cuentas | Mensajes y tiempos equivalentes |
 | Fijación o robo de sesión | Rotar al entrar y al elevar privilegio; cookie `HttpOnly`, `SameSite=Lax`, y en HTTPS `Secure` con prefijo `__Host-` |
-| CSRF | Protección de Django en todo formulario y en la API con sesión |
+| CSRF | Protección de Django en todo formulario y en cada cambio de la API, también al entrar |
+| Código ajeno en un front propio | Una cookie que no puede leer, la contraseña ante lo sensible y la política de contenido del [ejemplo](../examples/propio/Caddyfile). No lo evita del todo ([ADR-31](06-decisiones.md#adr-31)) |
 | Clickjacking y scripts | `frame-ancestors 'none'`, CSP sin scripts en línea, activos locales |
 | Dependencia comprometida | Hashes, SBOM, análisis en CI |
-| Escalada | Regla de delegación y denegación por defecto |
+| Datos mal formados | Se rechazan con su error, sin llegar a la base ni a un fallo interno ([test_malformed.py](../tests/test_malformed.py)) |
+| Escalada | Regla de delegación, también por un grupo; denegación por defecto; intentarlo queda en la auditoría |
 | Cruce entre organizaciones | Consultas acotadas y pruebas cruzadas; responder 404, no 403 |
 | Robo de código OAuth | PKCE S256, retorno exacto, un solo uso |
 | Confusión de emisor | `iss` en la respuesta |
@@ -40,7 +43,15 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 
 **Sesiones.** En base de datos. Inactividad: 14 días en la cuenta. La consola y Django Admin piden otra vez la contraseña tras 30 minutos sin usarlos; usar la cuenta no cuenta como uso. Conceder o retirar roles, crear enlaces de contraseña y dar de baja la piden si han pasado 10 minutos desde que se escribió, y después continúan sin repetir la operación ([confirmation.py](../accounts/confirmation.py)). Confirmarla cambia el identificador de la sesión y comparte el límite de intentos del acceso.
 
-**Registro de sesiones.** De cada sesión abierta se guardan la dirección, el navegador y la hora de la contraseña ([sessions.py](../accounts/sessions.py)). Los ve solo su dueño; un propietario ve cuántas hay y puede cerrarlas. Se borran con la sesión y no entran en las copias. Cerrar una vale desde su siguiente petición. Cambiar la contraseña cierra las demás.
+**Registro de sesiones.** De cada sesión abierta se guardan la dirección, el navegador y la hora de la contraseña ([sessions.py](../accounts/sessions.py)). Los ve solo su dueño; un propietario ve cuántas hay y puede cerrarlas. Se borran con la sesión y no entran en las copias. Cerrar una vale desde su siguiente petición.
+
+**Otra contraseña.** Cambiarla o recuperarla cierra las demás sesiones, revoca lo emitido a las aplicaciones y anula los enlaces pendientes: quien la cambia porque se la robaron no tiene que acordarse de nada más. Avisa por correo, si está activo, como al activar o retirar el segundo factor.
+
+**API con la sesión.** Es la misma sesión y las mismas reglas que las páginas ([access.py](../api/access.py)). Solo desde el mismo origen: no hay CORS con credenciales, y la cookie no la lee la página. Lo sensible responde `confirmation_required` hasta escribir la contraseña. No devuelve ningún token ([test_api_access.py](../tests/test_api_access.py)).
+
+**Cabeceras.** Con una URL pública `https`, KronIAM envía `Strict-Transport-Security` de un año, menos en `localhost`. Todas las páginas cierran la cámara, el micrófono, la ubicación, los pagos y el USB, además de la política de contenido ([middleware.py](../core/middleware.py)).
+
+**Red privada.** KronIAM puede no publicar ningún puerto y verse solo a través de tu front, o servir la consola solo a tu red con `KRONIAM_ADMIN_FROM` ([producción](guias/produccion.md#quién-llega-a-la-consola)). Es una capa más: los permisos se comprueban igual.
 
 **Suspensión.** Suspender un usuario cierra sus sesiones en la misma transacción, y reactivarlo no las recupera. También revoca sus tokens y renovaciones ([apps.py](../oidc/apps.py)), que tampoco vuelven.
 
@@ -57,11 +68,11 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 
 **Validación local y revocación.** Un ID Token no puede retirarse: solo demuestra un inicio de sesión. Un access token revocado deja de valer en la siguiente introspección. Si la API guarda la respuesta 60 s, ese es el retraso, como dice la [guía](guias/integrar.md).
 
-**Claims mínimos.** Por defecto `sub`. Correo y nombre solo con su alcance. Los roles van en el claim `roles`, con su alcance, y **solo los de la aplicación que pide el token** en la organización por la que entra; la introspección los da siempre ([roles.py](../applications/roles.py)). Nunca `is_superuser`, otras organizaciones ni la lista completa de permisos.
+**Claims mínimos.** Por defecto `sub`. Correo y nombre solo con su alcance. Los roles van en el claim `roles`, con su alcance, y **solo los de la aplicación que pide el token** en la organización por la que entra; la introspección los da siempre ([roles.py](../applications/roles.py)). Los permisos que la aplicación define para sí misma, en la introspección y en `userinfo`, no en el ID Token, que no se puede retirar. Nunca `is_superuser`, otras organizaciones ni los permisos de KronIAM.
 
 **Autorización de aplicaciones.** Solo código con PKCE S256 y renovación. No hay `plain`, implícito ni contraseña. Las credenciales de cliente son solo para clientes sin inicio de sesión y sin `scope`: uno de tipo API, con la API de KronIAM como única audiencia ([ADR-23](06-decisiones.md#adr-23)); un servicio o un agente, con la de su aplicación ([ADR-27](06-decisiones.md#adr-27)). Los flujos que trae la biblioteca no están montados ([server.py](../oidc/server.py)). El cliente y el retorno se comprueban antes que nada; si fallan, no se redirige a ninguna parte. El retorno es exacto carácter a carácter, con `https`, y `http` solo en la propia máquina. El código dura 60 s y se guarda como SHA-256. Canjeado, se marca: si vuelve, por un segundo canje o por varios a la vez, se revoca lo que emitió (RFC 6749, 4.1.2) y queda en la auditoría. Al canjearlo, al renovar, en `userinfo` y en la introspección se vuelve a comprobar que la persona, la aplicación y la organización siguen activas.
 
-**Audiencia.** Un token solo puede pedir el recurso de su propia aplicación (RFC 8707); sin él no tiene audiencia y ninguna API lo acepta. Con ella vale para esa API y para `userinfo`, que no le dice nada que no supiera al entrar. La introspección solo responde a un cliente con secreto de la aplicación de la audiencia, y no incluye el correo.
+**Audiencia.** Un token solo puede pedir el recurso de su propia aplicación (RFC 8707); sin él no tiene audiencia y ninguna API lo acepta. Con ella vale para esa API y para `userinfo`, que no le dice nada que no supiera al entrar. La introspección solo responde a un cliente con secreto de la aplicación de la audiencia, y no incluye el correo. Dice cuándo y cómo entró la persona (`auth_time` y `acr`), por si la API exige más para una operación (RFC 9470). Si un token es de otra API, además queda en la auditoría.
 
 **Servicios y agentes.** Sin cuenta, sesión ni permisos en KronIAM. Cambiar su secreto o desactivarlos borra lo emitido, también frente a una emisión simultánea; un agente se desactiva solo si su responsable deja de estar activo ([machines.py](../applications/machines.py), [test_machines.py](../tests/test_machines.py)). Sus tokens siguen siendo al portador: quien copia uno lo usa hasta 10 minutos.
 
@@ -111,7 +122,7 @@ La clave maestra y la base suelen estar en el mismo servidor. El cifrado protege
 
 **Políticas por organización.** Se comprueban después de las de la instancia, así que no pueden relajarlas. Cada código y token guarda cuándo y cómo se entró, y se compara en cada uso con la política de ese momento; renovar no rejuvenece el acceso. Lo emitido antes de guardarlo no cumple ninguna. Los tokens de servicio no son de una persona y no les afectan. Una aplicación que valide por su cuenta solo la firma no se entera hasta que caduque el token: para saberlo, introspección ([test_policies.py](../tests/test_policies.py)).
 
-**Auditoría.** Solo inserción desde la aplicación, y la única salida es vencer su plazo; no protege frente al administrador de la base ni frente a SQL directo. Conservación por defecto de 365 días, configurable con un mínimo de 30, que aplica `kroniam maintenance run`. La leen el propietario y el auditor, también por la API. Al dar de baja a una persona, o si borra su cuenta, desaparecen su correo, su nombre y sus formas de entrar, se revocan sus sesiones, tokens y permisos a aplicaciones, y **los hechos se conservan con su identificador hasta que vence el plazo** (`KRONIAM_AUDIT_RETENTION_DAYS`): es un seudónimo, no un dato anónimo. Quien se lleva sus datos no recibe los de nadie más ([test_personal_data.py](../tests/test_personal_data.py)). Nunca contiene contraseñas, tokens, códigos ni secretos. Las denegaciones por falta de permiso no se auditan: solo queda su línea en los registros ([ADR-30](06-decisiones.md#adr-30)).
+**Auditoría.** Solo inserción desde la aplicación, y la única salida es vencer su plazo; no protege frente al administrador de la base ni frente a SQL directo. Conservación por defecto de 365 días, configurable con un mínimo de 30, que se aplica sola cada día. La leen el propietario y el auditor, también por la API. Al dar de baja a una persona, o si borra su cuenta, desaparecen su correo, su nombre y sus formas de entrar, se revocan sus sesiones, tokens y permisos a aplicaciones, y **los hechos se conservan con su identificador hasta que vence el plazo** (`KRONIAM_AUDIT_RETENTION_DAYS`): es un seudónimo, no un dato anónimo. Quien se lleva sus datos no recibe los de nadie más ([test_personal_data.py](../tests/test_personal_data.py)). Nunca contiene contraseñas, tokens, códigos ni secretos. Lo denegado por falta de permiso se anota una vez por hora para cada quien, permiso y organización, para que insistir no la llene ([denials.py](../authorization/denials.py), [test_denials.py](../tests/test_denials.py)); cada petición sigue en los registros.
 
 **Registros.** Se ocultan los valores con nombre sensible, las cabeceras de autorización, las contraseñas de una URL, los JWT y los correos, también dentro de un error de la base ([logs.py](../core/logs.py), [test_logs.py](../tests/test_logs.py)). Un token opaco suelto, sin nombre al lado, no se reconoce: no debe registrarse. Tampoco un nombre de persona. Sí queda la dirección IP de cada petición, que es un dato personal: quien opera decide cuánto conserva los registros.
 
@@ -127,7 +138,7 @@ Permitir vinculación automática con un proveedor concreto es una decisión exp
 
 ## Qué es público
 
-Sin sesión responden la portada, el acceso, el descubrimiento y las claves, `/health/*` sin detalle, y Swagger UI, ReDoc y el esquema de la API, iguales en todas las instalaciones ([ADR-25](06-decisiones.md#adr-25)). Los datos de la API, la consola, la auditoría y la versión instalada piden autorización. La lista exacta de rutas está en [test_contract.py](../tests/test_contract.py).
+Sin sesión responden la portada, el acceso, el descubrimiento y las claves, `/health/*` sin detalle, y Swagger UI, ReDoc y el esquema de la API, iguales en todas las instalaciones ([ADR-25](06-decisiones.md#adr-25)). También las operaciones de `/api/v1/auth/`, que sirven para entrar, crear la cuenta y recuperarla, con los mismos límites y respuestas que las páginas. Los datos de la API, la consola, la auditoría y la versión instalada piden autorización. La lista exacta de rutas está en [test_contract.py](../tests/test_contract.py).
 
 ## Clave comprometida de las referencias
 

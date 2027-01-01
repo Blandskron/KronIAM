@@ -45,6 +45,19 @@ KronIAM corre con el perfil de producción: no arranca con HTTP ni con SQLite. S
 
 Otras aplicaciones del mismo servidor alcanzan KronIAM por una red solo de servidores con `KRONIAM_INTERNAL_URL` ([dirección interna](../06-decisiones.md#adr-16)). Añádela a `compose.yaml` junto a esa red.
 
+## Quién llega a la consola
+
+Las personas necesitan las páginas de entrar y las de su cuenta, no la consola. Para administrar solo desde tu red:
+
+```bash
+export KRONIAM_ADMIN_FROM="10.0.0.0/8 192.168.0.0/16"
+docker compose up -d --wait
+```
+
+Desde cualquier otro sitio, la consola, Django Admin y la API responden 404. Sin definirla se administra desde todas partes, siempre con contraseña y permiso. Si delante de Caddy hay otro proxy o una CDN, no sirve: Caddy ve la dirección de ese.
+
+Para que tus usuarios no vean ninguna página de KronIAM, ponlo detrás de [tu propio front](front.md#en-producción).
+
 ## Actualizar
 
 ```bash

@@ -7,15 +7,17 @@
 | Quiero… | Guía |
 |---|---|
 | Que un agente de código lo añada a mi proyecto | [Agente](guias/agente.md) |
-| Integrar una aplicación | [Integrar, con cuatro ejemplos](guias/integrar.md) · [contrato](guias/contrato.md) |
+| Integrar una aplicación | [Integrar, con cinco ejemplos](guias/integrar.md) · [contrato](guias/contrato.md) |
+| Hacer yo las pantallas, con KronIAM en una red privada | [Tu propio front](guias/front.md) |
 | Dar identidad a un servicio, un agente o un servidor MCP | [Servicios y agentes](guias/servicios.md) |
-| Instalarlo | [En mi equipo](guias/instalar.md) · [desde el código](guias/codigo.md) · [en producción con TLS](guias/produccion.md) |
+| Instalarlo | [En mi equipo](guias/instalar.md) · [desde el código](guias/instalar.md#desde-el-código) · [en producción con TLS](guias/produccion.md) |
 | Consultar una variable, una orden o el manifiesto | [Referencia](guias/referencia.md) |
-| Copiar, restaurar y actualizar | [Copia](guias/copia.md) · [pasar a PostgreSQL](guias/postgresql.md) |
+| Copiar, restaurar, actualizar o pasar a PostgreSQL | [Copia](guias/copia.md) |
 | Volver a entrar como administrador | [Recuperar](guias/recuperar.md) |
 | Gestionar personas | [Personas, roles y datos propios](guias/personas.md) · [organizaciones y grupos](guias/organizaciones.md) · [importar](guias/importar.md) |
-| Configurar cómo se entra | [Correo](guias/correo.md) · [segundo factor, passkeys y proveedores](guias/acceso.md) |
-| Ver qué ha pasado | [Auditoría, mantenimiento y API](guias/auditoria.md) |
+| Configurar cómo se entra | [Correo, segundo factor, passkeys y proveedores](guias/acceso.md) |
+| Ver qué ha pasado | [Auditoría y mantenimiento](guias/auditoria.md) |
+| Ver cada operación de la API | `/api/docs/` y `/api/redoc/` en tu instancia · [OpenAPI](api/openapi-v1.json) |
 
 ## Para cambiarlo
 
@@ -32,3 +34,5 @@ Empieza por [CONTRIBUTING.md](../CONTRIBUTING.md), las ramas y los pull requests
 | [13 Roadmap](13-roadmap.md) | ¿Qué falta? Es la única lista de tareas |
 
 Todo lo que describen está hecho; lo que falta solo está en el roadmap.
+
+[test_guides.py](../tests/test_guides.py) ejecuta las órdenes de las guías tal como están escritas y [test_docs.py](../tests/test_docs.py) comprueba cada enlace: una guía cuya prueba falla no se publica. `AGENTS.md` es la única fuente de reglas para quien cambia KronIAM; para quien lo usa, [llms.txt](../llms.txt) es un índice sin reglas propias.

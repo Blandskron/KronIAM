@@ -224,7 +224,7 @@ Las órdenes, para SQLite y PostgreSQL, están en la guía [Copiar, restaurar y 
 
 ## Mantenimiento
 
-`kroniam maintenance run` borra sesiones, enlaces, códigos, tokens y contadores de intentos caducados y aplica la conservación de la auditoría, que queda anotada en ella ([maintenance.py](../installation/maintenance.py)). Lo programa el operador, como explica la [guía](guias/auditoria.md#programar-el-mantenimiento).
+Una vez al día se borran solos las sesiones, los enlaces, los códigos, los tokens y los contadores de intentos caducados y se aplica la conservación de la auditoría, que queda anotada en ella ([maintenance.py](../installation/maintenance.py)). Lo mira cada proceso del servidor, cada media hora, y lo hace el primero que ve que toca, también con varias réplicas. `kroniam maintenance run` lo hace al momento ([guía](guias/auditoria.md#mantenimiento)).
 
 ## Claves de firma
 
