@@ -43,6 +43,8 @@ class Administrator(Machine):
         )
 
     def may(self, permission: Permission, organization: Organization) -> bool:
+        if permission not in Code.values:
+            return False
         current = Client.objects.filter(pk=self.client.pk, manages_kroniam=True).first()
         return (
             current is not None

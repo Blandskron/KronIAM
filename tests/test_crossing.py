@@ -9,6 +9,7 @@ import re
 import time
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
+from datetime import timedelta
 from typing import Any
 
 import pytest
@@ -17,15 +18,17 @@ from allauth.socialaccount.models import SocialAccount
 from conftest import PASSWORD
 from django.apps import apps
 from django.test import Client as Http
+from django.utils import timezone
 from oauth2_provider.settings import oauth2_settings
 from pytest_django import Settings
-from relying import CALLBACK, ISSUER, App
+from relying import CALLBACK, ISSUER, App, ask_as
 from test_contract import ENDPOINTS, OPERATIONS, OWNER
 
 from accounts.models import User, UserSession
 from accounts.sessions import AUTHENTICATED_AT
 from applications import permissions as app_permissions
 from applications import roles as app_roles
+from applications.administration import set_permissions
 from applications.models import Application, ApplicationRoleAssignment, DefinedPermission
 from applications.models import Client as OAuthClient
 from applications.services import (
@@ -65,6 +68,9 @@ class Side:
     grant: ApplicationRoleAssignment
     group_grant: Any
     invitation: Invitation
+    # Un agente que administra su organización con todo lo que se le puede dar.
+    agent: OAuthClient
+    agent_secret: str
 
 
 @pytest.fixture(autouse=True)
@@ -101,6 +107,15 @@ def _side(owner: User, slug: str) -> Side:
     app_roles.grant_to_group(owner, editor, group)
     grant_permission(owner, organization, application, Permission.MEMBERS_READ)
     invitations.invite(owner, organization, f"luis@{slug}.org")
+    agent, agent_secret = add_client(
+        *(owner, application, "Altas", ClientKind.AGENT, []),
+        expires_at=timezone.now() + timedelta(days=1),
+        responsible=member,
+        manages_kroniam=True,
+    )
+    set_permissions(
+        owner, organization, agent, [Permission.MEMBERS_MANAGE, Permission.APPLICATIONS_MANAGE]
+    )
     return Side(
         organization,
         admin,
@@ -113,6 +128,8 @@ def _side(owner: User, slug: str) -> Side:
         grant,
         app_roles.group_grants(owner, application, organization)[0],
         Invitation.objects.in_organization(organization).get(),
+        agent,
+        agent_secret,
     )
 
 
@@ -148,12 +165,15 @@ def admin_of(side: Side) -> Http:
     return http
 
 
-def values(alfa: Side, organization: Organization, session: str, consent: str) -> dict[str, str]:
+def values(
+    alfa: Side, organization: Organization, route: str, session: str, consent: str
+) -> dict[str, str]:
+    client = alfa.agent if "/machines/" in route else alfa.client
     return {
         "uuid:organization_id": str(organization.pk),
         "uuid:other_id": str(alfa.organization.pk),
         "uuid:application_id": str(alfa.application.pk),
-        "int:client_id": str(alfa.client.pk),
+        "int:client_id": str(client.pk),
         "uuid:person_id": str(alfa.member.pk),
         "uuid:assignment_id": str(alfa.assignment.pk),
         "uuid:group_id": str(alfa.group.pk),
@@ -214,7 +234,7 @@ def tried_with(alfa: Side, beta: Side, route: str, session: str, consent: str) -
         if organization == beta.organization and names <= {"uuid:organization_id"}:
             continue  # Solo lo de Beta: es suya.
         url = route
-        for name, value in values(alfa, organization, session, consent).items():
+        for name, value in values(alfa, organization, route, session, consent).items():
             url = url.replace(f"<{name}>", value)
         assert "<" not in url, url
         yield url
@@ -274,6 +294,31 @@ def test_the_other_organization_reaches_nothing(sides: tuple[Side, Side]) -> Non
     assert login.get("/account/").status_code == 200
 
 
+def test_the_agent_of_the_other_organization_reaches_nothing(sides: tuple[Side, Side]) -> None:
+    """Lo mismo, con el token de un agente que en la suya lo puede todo (ADR-32)."""
+    alfa, beta = sides
+    nobody = "00000000-0000-0000-0000-000000000000"
+    Authenticator.objects.create(user=alfa.member, type="webauthn", data={"name": "Portátil"})
+    token = ask_as(beta.agent, beta.agent_secret).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    own = Http().get(f"/api/v1/organizations/{beta.organization.pk}/groups/", headers=headers)
+    assert own.status_code == 200
+    before, tried = snapshot(), 0
+    for route, method, rule in OPERATIONS:
+        if "<" not in route or rule.access == PUBLIC:
+            continue
+        for url in tried_with(alfa, beta, route, nobody, nobody):
+            sent = json.dumps(BODIES.get(url.rstrip("/").rsplit("/", 1)[1], {}))
+            data = {} if method == "get" else {"data": sent, "content_type": "application/json"}
+            response = getattr(Http(), method)(url, headers=headers, **data)
+            tried += 1
+            # Lo que nunca puede un agente se le dice sin mirar de quién es.
+            allowed = {404} if rule.machines else {403, 404}
+            assert response.status_code in allowed, (method, url, response.content)
+    assert tried > 100
+    assert snapshot() == before
+
+
 def test_what_is_yours_does_not_take_what_is_not(sides: tuple[Side, Side]) -> None:
     """Con la organización, la aplicación y el grupo propios, y una sola cosa de Alfa."""
     alfa, beta = sides
@@ -297,6 +342,7 @@ def test_what_is_yours_does_not_take_what_is_not(sides: tuple[Side, Side]) -> No
         ("post", f"{app}clients/{alfa.client.pk}/secret/", {}, 404),
         ("post", f"{app}clients/{alfa.client.pk}/disable/", {}, 404),
         ("put", f"{app}clients/{alfa.client.pk}/roles/editor/", {}, 404),
+        ("put", f"{base}machines/{alfa.agent.pk}/permissions/", {"permissions": []}, 404),
         # Quien no es miembro no responde de un agente, y no se dice que tiene cuenta.
         ("post", f"{app}clients/", {"name": "X", "kind": "agent"} | responsible, 400),
     ):

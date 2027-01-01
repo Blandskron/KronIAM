@@ -190,7 +190,7 @@ USE_TZ = True
 
 # Lo que no se diga aquí, se niega: sin permiso declarado no responde ninguna vista.
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": ["api.access.SessionAuthentication"],
+    "DEFAULT_AUTHENTICATION_CLASSES": ["api.access.CallerAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["api.access.HasDeclaredAccess"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["api.parsers.SmallJsonParser"],
@@ -213,5 +213,9 @@ SPECTACULAR_SETTINGS = {
         "OrganizationStatusEnum": "organizations.models.Organization.Status",
         "ApplicationStatusEnum": "applications.models.Application.Status",
         "AccessStatusEnum": "api.entering.STATUSES",
+        "KindEnum": "applications.models.Client.Kind",
+        "MachineKindEnum": "api.clients.MACHINE_KINDS",
+        "PermissionsEnum": "api.fields.PERMISSIONS",
+        "MachinePermissionEnum": "applications.models.ClientPermission.Code",
     },
 }

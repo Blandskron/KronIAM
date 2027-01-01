@@ -21,7 +21,9 @@ from accounts.forms import EmailField
 from accounts.models import User
 from accounts.services import TooManyLoginsError
 from accounts.views import form_view
+from applications import administration
 from applications import services as apps
+from applications.models import ClientPermission
 from authorization import denials, groups, people
 from authorization import organizations as registry
 from authorization.access import permission_required
@@ -120,6 +122,41 @@ class GroupForm(KronForm):
     name = forms.CharField(label="Nombre del grupo", max_length=150)
 
 
+class MachineForm(KronForm):
+    """Lo que puede un servicio o un agente en la organización."""
+
+    members = forms.ChoiceField(
+        label="Miembros y grupos",
+        choices=[
+            ("nothing", "Nada"),
+            (ClientPermission.Code.MEMBERS_READ, "Ver"),
+            (ClientPermission.Code.MEMBERS_MANAGE, "Gestionar"),
+        ],
+        help_text="Gestionar es añadir, invitar y suspender miembros, crear grupos y decidir "
+        "quién está en cada uno: también en los que dan roles de tus aplicaciones.",
+    )
+    applications = forms.ChoiceField(
+        label="Aplicaciones",
+        choices=[
+            ("nothing", "Nada"),
+            (ClientPermission.Code.APPLICATIONS_READ, "Ver"),
+            (ClientPermission.Code.APPLICATIONS_MANAGE, "Gestionar"),
+        ],
+        help_text="Gestionar es registrar aplicaciones, activarlas o desactivarlas y definir sus "
+        "permisos y sus roles. No crea credenciales ni concede roles.",
+    )
+
+    def __init__(self, *args: Any, codes: list[str], **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            # Gestionar va el último: quien gestiona también ve.
+            held = [code for code, _ in field.choices if code in codes]  # type: ignore[attr-defined]
+            field.initial = held[-1] if held else "nothing"
+
+    def codes(self) -> list[str]:
+        return [code for code in self.cleaned_data.values() if code != "nothing"]
+
+
 # Selector
 
 
@@ -198,6 +235,12 @@ def detail(request: HttpRequest, organization_id: UUID) -> HttpResponse:
         # Solo quien gestiona sus aplicaciones y ve sus miembros puede dar el directorio.
         "can_share": is_allowed(actor, Permission.APPLICATIONS_MANAGE, organization)
         and is_allowed(actor, Permission.MEMBERS_READ, organization),
+        "machines": [
+            {"client": client, "can": abilities(codes)}
+            for client, codes in administration.listing(actor, organization)
+        ]
+        if is_allowed(actor, Permission.APPLICATIONS_READ, organization)
+        else [],
     }
     return render(request, "console/organizations/detail.html", context)
 
@@ -227,6 +270,32 @@ def directory(request: HttpRequest, organization_id: UUID, application_id: UUID)
         change = lambda: apps.revoke_permission(_actor(request), organization, application, code)  # noqa: E731
         done = f"{application.name} ya no lee los miembros de {organization.name}."
     return _apply(request, organization, change, done)
+
+
+@permission_required(Permission.ROLES_ASSIGN, within=from_route)
+@recent_password_required
+@form_view
+def machine(request: HttpRequest, organization_id: UUID, client_id: int) -> HttpResponse:
+    """Qué puede aquí un servicio o un agente que administra KronIAM (ADR-32)."""
+    actor, organization = _actor(request), _organization(request)
+    rows = administration.listing(actor, organization)
+    found = next(((client, codes) for client, codes in rows if client.pk == client_id), None)
+    if found is None:
+        raise Http404
+    client, codes = found
+    form = MachineForm(request.POST or None, codes=codes)
+    if form.is_valid():
+        chosen = form.codes()
+        return _apply(
+            request,
+            organization,
+            lambda: administration.set_permissions(actor, organization, client, chosen),
+            f"Guardado. Vale desde la próxima petición de {client.name}."
+            if chosen
+            else f"{client.name} ya no puede nada en {organization.name}.",
+        )
+    context = {"organization": organization, "client": client, "form": form}
+    return render(request, "console/organizations/machine.html", context)
 
 
 @permission_required(Permission.ORGANIZATIONS_MANAGE)
@@ -592,6 +661,16 @@ def _local(code: str) -> bool:
     return role is not None and role.scope == Scope.ORGANIZATION
 
 
+def abilities(codes: list[str]) -> str:
+    """Lo que puede un servicio o un agente, sin repetir que quien gestiona también ve."""
+    found = [
+        code.label.lower()
+        for code in ClientPermission.Code
+        if code in codes and code.replace(":read", ":manage") not in {*codes} - {code}
+    ]
+    return ", ".join(found).capitalize() or "Nada todavía"
+
+
 def _role_form(members: list[Any], assignable: list[Any]) -> forms.Form:
     form = ChoiceForm(choices=[(r.code, r.name) for r in assignable])
     form.fields["person"] = forms.ChoiceField(
@@ -615,7 +694,7 @@ def _add_errors(form: forms.Form, error: ValidationError) -> None:
 def _apply(
     request: HttpRequest,
     where: Organization | Group,
-    change: Callable[[], None],
+    change: Callable[[], object],
     done: str,
 ) -> HttpResponse:
     try:

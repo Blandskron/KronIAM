@@ -12,9 +12,8 @@ from rest_framework.response import Response
 
 from accounts.models import User
 from accounts.services import TooManyLoginsError
-from api.access import ApplicationAuthentication, SessionAuthentication
 from api.base import ApiView, ListView, listed, require_capability
-from api.fields import Email, LinkSerializer, Query, Strict, link
+from api.fields import PERMISSIONS, Email, LinkSerializer, Query, Strict, link
 from api.operations import operation
 from api.people import system_role_or_404
 from api.rules import Effect, Recent, Risk
@@ -66,7 +65,7 @@ class OrganizationSerializer(serializers.Serializer[Any]):
 
 class OrganizationDetailSerializer(OrganizationSerializer):
     permissions = serializers.ListField(
-        child=serializers.ChoiceField(choices=[p.value for p in Permission]),
+        child=serializers.ChoiceField(choices=PERMISSIONS),
         help_text="Los tuyos en ella, ahora mismo: con ellos un front decide qué enseñar.",
     )
 
@@ -86,7 +85,7 @@ class PoliciesBody(Strict):
 class OrganizationBase(ApiView):
     def detail(self, organization: Organization, status: int = 200) -> Response:
         organization.refresh_from_db()
-        mine = [p for p in Permission if is_allowed(self.actor, p, organization)]
+        mine = [p for p in Permission if is_allowed(self.who, p, organization)]
         data = OrganizationSerializer(organization).data
         return Response({**data, "permissions": [p.value for p in mine]}, status=status)
 
@@ -262,7 +261,7 @@ class MemberBody(Strict):
 class MemberBase(ApiView):
     def member(self, person_id: UUID) -> User:
         """Un miembro de la organización de la ruta, también suspendido o invitado."""
-        rows = registry.members(self.actor, self.organization)
+        rows = registry.members(self.who, self.organization)
         found = rows.filter(user_id=person_id).first()
         if found is None:
             raise Http404
@@ -271,7 +270,7 @@ class MemberBase(ApiView):
     def shown(self, person: User) -> dict[str, Any]:
         organization = self.organization
         membership = members_for(organization).get(user=person)
-        granted = registry.roles(self.actor, organization).filter(user=person)
+        granted = registry.roles(self.who, organization).filter(user=person)
         mine = GroupMember.objects.in_organization(organization).filter(user=person)
         rows = mine.select_related("group").order_by("group__name")
         return {
@@ -282,12 +281,6 @@ class MemberBase(ApiView):
 
 
 class MembersView(MemberBase, ListView):
-    # A quien no trae ninguna se le responde como dice la primera: a una aplicación.
-    authentication_classes = [  # noqa: RUF012 - así lo declara DRF
-        ApplicationAuthentication,
-        SessionAuthentication,
-    ]
-
     @operation(
         "listOrganizationMembers",
         "Miembros de una organización",
@@ -332,7 +325,7 @@ class MembersView(MemberBase, ListView):
     def post(self, request: Request, organization_id: UUID) -> Response:
         data = self.sent()
         person, token, expires_at = registry.add_member(
-            self.actor, self.organization, data["email"], data.get("display_name", "")
+            self.who, self.organization, data["email"], data.get("display_name", "")
         )
         given = link("set-password", token, expires_at) if token and expires_at else None
         return Response({"member": self.shown(person), "link": given}, status=201)
@@ -383,7 +376,7 @@ class MemberSuspendView(MemberBase):
     )
     def post(self, request: Request, organization_id: UUID, person_id: UUID) -> Response:
         person = self.member(person_id)
-        registry.set_member_status(self.actor, self.organization, person, active=False)
+        registry.set_member_status(self.who, self.organization, person, active=False)
         return Response(self.shown(person))
 
 
@@ -402,7 +395,7 @@ class MemberReactivateView(MemberBase):
     )
     def post(self, request: Request, organization_id: UUID, person_id: UUID) -> Response:
         person = self.member(person_id)
-        registry.set_member_status(self.actor, self.organization, person, active=True)
+        registry.set_member_status(self.who, self.organization, person, active=True)
         return Response(self.shown(person))
 
 
@@ -482,7 +475,7 @@ class InvitationsView(ApiView):
     )
     def get(self, request: Request, organization_id: UUID) -> Response:
         require_capability(INVITATIONS)
-        return listed(invitations.pending(self.actor, self.organization), InvitationSerializer)
+        return listed(invitations.pending(self.who, self.organization), InvitationSerializer)
 
     @operation(
         "inviteMember",
@@ -505,7 +498,7 @@ class InvitationsView(ApiView):
     )
     def post(self, request: Request, organization_id: UUID) -> Response:
         require_capability(INVITATIONS)
-        sent = invitations.invite(self.actor, self.organization, self.sent()["email"])
+        sent = invitations.invite(self.who, self.organization, self.sent()["email"])
         given = link("invitation", sent.token, sent.expires_at) if sent.token else None
         data = {"expires_at": sent.expires_at, "link": given}
         return Response(SentInvitationSerializer(data).data, status=201)
@@ -522,6 +515,6 @@ class OneInvitationView(ApiView):
     )
     def delete(self, request: Request, organization_id: UUID, invitation_id: UUID) -> Response:
         require_capability(INVITATIONS)
-        if not invitations.cancel(self.actor, self.organization, invitation_id):
+        if not invitations.cancel(self.who, self.organization, invitation_id):
             raise Http404
         return Response(status=204)

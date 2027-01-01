@@ -31,6 +31,11 @@ KINDS = (
     "`web` (con servidor), `frontend` (solo navegador o móvil), `api` (comprueba tokens), "
     "`service` y `agent` (llaman a la API de la aplicación con su propia identidad)."
 )
+MACHINE_KINDS = [
+    (kind.value, kind.label)
+    for kind in ClientKind
+    if kind in (ClientKind.SERVICE, ClientKind.AGENT)
+]
 
 
 class ResponsibleSerializer(serializers.Serializer[Any]):
@@ -57,8 +62,14 @@ class ClientSerializer(serializers.Serializer[Any]):
     responsible = ResponsibleSerializer(
         allow_null=True, help_text="Quién responde de un agente. Si deja de estar, se desactiva."
     )
+    manages_kroniam = serializers.BooleanField(
+        help_text="Si es un servicio o un agente para esta API, y no para la de la aplicación."
+    )
     roles = serializers.SerializerMethodField(
-        help_text="Los de la aplicación que tiene un servicio o un agente."
+        help_text=(
+            "Los de la aplicación que tiene un servicio o un agente. Ninguno si administra "
+            "KronIAM: lo que puede entonces está en `listMachines`."
+        )
     )
     previous_secret_until = serializers.DateTimeField(
         allow_null=True, help_text="Hasta cuándo vale también el secreto anterior."
@@ -75,6 +86,10 @@ class ClientSerializer(serializers.Serializer[Any]):
         return machines.role_codes(client)
 
 
+NO_ROLES = {
+    False: "Solo un servicio o un agente tiene roles propios.",
+    True: "Administra KronIAM: no llama a la API de la aplicación, que es donde valen sus roles.",
+}
 SECRET_HELP = "Solo sale aquí: se guarda su hash. `null` en un frontend."  # noqa: S105
 
 
@@ -116,6 +131,13 @@ class ClientBody(Strict):
         allow_null=True,
         help_text="Obligatorio en un agente: un miembro activo de la organización.",
     )
+    manages_kroniam = serializers.BooleanField(
+        required=False,
+        help_text=(
+            "Solo en un servicio o un agente, y no cambia después: sus tokens son para esta API y "
+            "no para la de la aplicación. No puede nada hasta `setMachinePermissions`."
+        ),
+    )
 
 
 class ClientChanges(Strict):
@@ -139,7 +161,7 @@ class SecretBody(Strict):
 
 class ClientBase(ApplicationBase):
     def client(self, application: Application, client_id: int) -> Client:
-        found = registry.clients(self.actor, application).filter(pk=client_id).first()
+        found = registry.clients(self.who, application).filter(pk=client_id).first()
         if found is None:
             raise Http404
         return found
@@ -172,7 +194,7 @@ class ClientsView(ClientBase):
     )
     def get(self, request: Request, organization_id: UUID, application_id: UUID) -> Response:
         application = self.owned(application_id)
-        rows = registry.clients(self.actor, application).select_related("responsible")
+        rows = registry.clients(self.who, application).select_related("responsible")
         return listed(rows, ClientSerializer)
 
     @operation(
@@ -188,7 +210,9 @@ class ClientsView(ClientBase):
             "Devuelve su secreto, que no se vuelve a ver. Un servicio y un agente piden tokens "
             "en `/oauth/token` con `client_credentials` y el `resource` de la aplicación, que "
             "tiene que tener uno. Un agente no actúa en nombre de nadie: puede lo que digan los "
-            "roles que le des con `grantClientRole`."
+            "roles que le des con `grantClientRole`.\n\n"
+            "Con `manages_kroniam`, el `resource` es `<dirección pública>/api/v1/` y lo que puede "
+            "lo dice cada organización con `setMachinePermissions`."
         ),
         examples={
             "Web": {
@@ -201,6 +225,13 @@ class ClientsView(ClientBase):
                 "kind": "agent",
                 "expires_at": "2027-06-30T23:59:59Z",
                 "responsible_id": "5e2b6b39-0a53-4b52-a7a5-0d4b0b1f0a01",
+            },
+            "Agente que administra KronIAM": {
+                "name": "Altas y grupos",
+                "kind": "agent",
+                "expires_at": "2027-06-30T23:59:59Z",
+                "responsible_id": "5e2b6b39-0a53-4b52-a7a5-0d4b0b1f0a01",
+                "manages_kroniam": True,
             },
         },
         recent=Recent.PASSWORD,
@@ -219,6 +250,7 @@ class ClientsView(ClientBase):
             data.get("post_logout_redirect_uris", []),
             expires_at=data.get("expires_at"),
             responsible=self.responsible(data.get("responsible_id")),
+            manages_kroniam=data.get("manages_kroniam", False),
         )
         found = {"client": self.current(client), "client_secret": secret or None}
         return Response(found, status=201)
@@ -293,7 +325,7 @@ class ClientEnableView(ClientBase):
         self, request: Request, organization_id: UUID, application_id: UUID, client_id: int
     ) -> Response:
         client = self.client(self.owned(application_id), client_id)
-        registry.set_client_enabled(self.actor, client, enabled=True)
+        registry.set_client_enabled(self.who, client, enabled=True)
         return Response(self.current(client))
 
 
@@ -316,7 +348,7 @@ class ClientDisableView(ClientBase):
         self, request: Request, organization_id: UUID, application_id: UUID, client_id: int
     ) -> Response:
         client = self.client(self.owned(application_id), client_id)
-        registry.set_client_enabled(self.actor, client, enabled=False)
+        registry.set_client_enabled(self.who, client, enabled=False)
         return Response(self.current(client))
 
 
@@ -392,10 +424,8 @@ class ClientRoleView(ClientBase):
     ) -> Response:
         application = self.owned(application_id)
         client, found = self.client(application, client_id), self.role(application, role)
-        if not client.is_machine:
-            raise serializers.ValidationError(
-                {"kind": ["Solo un servicio o un agente tiene roles propios."]}
-            )
+        if not client.has_roles:
+            raise serializers.ValidationError({"kind": [NO_ROLES[client.manages_kroniam]]})
         with suppress(AlreadyAssignedError):  # Ya está como se pide.
             machines.grant_role(self.actor, client, found)
         return Response(status=204)

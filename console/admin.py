@@ -15,6 +15,7 @@ from applications.models import (
     ApplicationAccess,
     ApplicationRoleGroupAssignment,
     Client,
+    ClientPermission,
     ClientRole,
     DefinedPermission,
 )
@@ -129,9 +130,10 @@ show(ApplicationRoleGroupAssignment, "role", "group", "organization", "granted_b
 show(
     Client,
     *("client_id", "name", "application", "kind", "redirect_uris", "enabled", "created"),
-    *("expires_at", "responsible"),
+    *("expires_at", "responsible", "manages_kroniam"),
 )
 show(ClientRole, "client", "role", "granted_by", "created_at")
+show(ClientPermission, "client", "access", "permission", "granted_by", "created_at")
 show(DefinedPermission, "code", "name", "application", "created_at")
 show(Consent, "user", "client", "scope", "granted_at")
 show(SigningKey, "kid", "signs_from", "created_at")
@@ -142,8 +144,8 @@ show(
 )
 show(
     AuditEvent,
-    *("created_at", "action", "outcome", "actor_type", "actor_id", "subject_id"),
-    *("target_type", "target_id", "correlation_id"),
+    *("created_at", "action", "outcome", "actor_type", "actor_id", "actor_client"),
+    *("responsible_id", "subject_id", "target_type", "target_id", "correlation_id"),
     filters=("outcome", "actor_type"),
 )
 show(

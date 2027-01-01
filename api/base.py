@@ -15,8 +15,9 @@ from api.pagination import Cursor, Newest, Oldest
 from api.parsers import NoBody
 from api.rules import Rule
 from authorization import people
+from authorization.actors import Machine, Who
 from capabilities.services import in_use
-from core.access import PUBLIC, declare
+from core.access import PUBLIC, declare, internal
 from organizations.models import Organization
 
 METHODS = ("get", "post", "put", "patch", "delete")
@@ -48,6 +49,9 @@ class ApiView(APIView):
             raise TypeError(f"{cls.__name__} mezcla operaciones públicas con las que no lo son.")
         view = declare(super().as_view(**initkwargs), next(iter(rules.values())).access)
         view.rules = rules  # type: ignore[attr-defined]
+        if any(rule.by_token for rule in rules.values()):
+            # Lo que va entre servidores, también por la dirección interna (ADR-16).
+            view = internal(view)
         return allowed_without_second_factor(view) if cls.without_second_factor else view
 
     def initialize_request(self, request: HttpRequest, *args: Any, **kwargs: Any) -> Request:
@@ -67,10 +71,18 @@ class ApiView(APIView):
         """La de Django, que es la que reciben los servicios."""
         return self.request._request
 
+    # Quién llama ya lo garantiza ``HasDeclaredAccess``.
+
     @property
     def actor(self) -> User:
-        # ``HasDeclaredAccess`` ya lo garantiza.
         if not isinstance(self.request.user, User):
+            raise NotAuthenticated
+        return self.request.user
+
+    @property
+    def who(self) -> Who:
+        """Una persona, o un servicio o un agente si la operación vale con su token."""
+        if not isinstance(self.request.user, User | Machine):
             raise NotAuthenticated
         return self.request.user
 

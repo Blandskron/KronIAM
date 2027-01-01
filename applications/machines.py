@@ -46,7 +46,7 @@ def role_codes(client: Client) -> list[str]:
 def grant_role(actor: User, client: Client, role: ApplicationRole) -> None:
     current = _assignable(actor, client)
     if not current.has_roles or role.application_id != current.application_id:
-        raise ValueError("El rol y el servicio deben ser de la misma aplicación.")
+        raise ValueError("Ese cliente no recibe ese rol.")
     _, created = ClientRole.objects.get_or_create(
         client=current, role=role, defaults={"granted_by": actor}
     )

@@ -23,7 +23,7 @@ from api.schema import GROUPS, TAGS, openapi
 from applications import machines, permissions, roles
 from applications.services import ClientKind, add_client
 from authorization.people import PeopleError
-from core.access import PUBLIC
+from core.access import MACHINE, PUBLIC
 from organizations.models import Membership, Organization
 
 pytestmark = pytest.mark.django_db
@@ -48,7 +48,8 @@ def test_every_operation_is_documented_with_its_rule() -> None:
         assert found["x-kroniam"] == rule.described(), (method, path)
         # Sin sesión solo lo público, y todo envío con el token de CSRF.
         assert all("csrf" in one for one in found["security"][:1]) is (method != "get")
-        assert ("session" in found["security"][0]) is (rule.access != PUBLIC)
+        assert ("session" in found["security"][0]) is (rule.access not in {PUBLIC, MACHINE})
+        assert ({"machine": []} in found["security"]) is rule.machines
         assert ("401" in found["responses"]) or rule.access == PUBLIC
     assert sum(path.startswith("/api/v1/") for path, _, _ in documented()) == len(OPERATIONS)
 

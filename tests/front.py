@@ -45,22 +45,45 @@ class Front:
         """El código con el que responde a lo que no se puede."""
         return str(self.call(method, path, body, status=status)["code"])
 
+    def headers(self, *, reads: bool = False) -> dict[str, str]:
+        if reads:
+            return {}
+        if not self.token:
+            self.get("auth/")
+        return {"X-CSRFToken": self.token}
+
     def call(self, method: str, path: str, body: Any = None, *, status: int) -> Any:
         url = path if path.startswith("/") else API + path
         if method == "get":
-            response = self.http.get(url)
+            response = self.http.get(url, headers=self.headers(reads=True))
         else:
-            if not self.token:
-                self.get("auth/")
             data = {} if body is None else {"data": json.dumps(body)}
             response = getattr(self.http, method)(
-                url, content_type="application/json", headers={"X-CSRFToken": self.token}, **data
+                url, content_type="application/json", headers=self.headers(), **data
             )
         assert response.status_code == status, (method, url, response.status_code, response.content)
         found = conforms(method, url, response)
         if isinstance(found, dict) and "csrf_token" in found:
             self.token = found["csrf_token"]
         return found
+
+
+class Agent(Front):
+    """Un servicio o un agente: lo mismo con su token, sin cookies ni CSRF."""
+
+    def __init__(self, token: str, **extra: Any) -> None:
+        super().__init__(**extra)
+        self.bearer = {"Authorization": f"Bearer {token}"}
+        # Las operaciones que ha llamado, como están en ``test_contract.OPERATIONS``.
+        self.called: set[tuple[str, str]] = set()
+
+    def headers(self, *, reads: bool = False) -> dict[str, str]:
+        return self.bearer
+
+    def call(self, method: str, path: str, body: Any = None, *, status: int) -> Any:
+        route = resolve((path if path.startswith("/") else API + path).split("?")[0]).route
+        self.called.add(("/" + route, method))
+        return super().call(method, path, body, status=status)
 
 
 def conforms(method: str, url: str, response: Any) -> Any:

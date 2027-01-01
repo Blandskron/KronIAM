@@ -31,6 +31,12 @@ TAG = "Aplicaciones"
 ROLES = "Roles y permisos"
 
 
+class ApplicationNameSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    code = serializers.CharField()
+    name = serializers.CharField()
+
+
 class ApplicationSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     code = serializers.CharField(help_text="Único en la instancia.")
@@ -85,27 +91,27 @@ class ApplicationChanges(Strict):
 
 class ApplicationBase(GroupBase):
     def owned(self, application_id: UUID) -> Application:
-        found = registry.application(self.actor, self.organization, application_id)
+        found = registry.application(self.who, self.organization, application_id)
         if found is None:
             raise Http404
         return found
 
     def reachable(self, application_id: UUID) -> Application:
         """Suya o que usa: puede conceder sus roles aunque sea de otra."""
-        rows = registry.reachable(self.actor, self.organization)
+        rows = registry.reachable(self.who, self.organization)
         found = rows.select_related("organization").filter(pk=application_id).first()
         if found is None:
             raise Http404
         return found
 
     def role(self, application: Application, code: str) -> ApplicationRole:
-        found = roles.offered(self.actor, application, self.organization).filter(code=code).first()
+        found = roles.offered(self.who, application, self.organization).filter(code=code).first()
         if found is None:
             raise Http404
         return found
 
     def described(self, *found: Application) -> list[Any]:
-        used = registry.used_by(self.actor, self.organization)
+        used = registry.used_by(self.who, self.organization)
         context = {
             "organization": self.organization,
             "used": {access.application_id: reads for access, reads in used},
@@ -128,7 +134,7 @@ class ApplicationsView(ApplicationBase):
         description="Las suyas y las que usa, aunque sean de otra.",
     )
     def get(self, request: Request, organization_id: UUID) -> Response:
-        found = registry.reachable(self.actor, self.organization).order_by("name", "code")
+        found = registry.reachable(self.who, self.organization).order_by("name", "code")
         return Response({"results": self.described(*found)})
 
     @operation(
@@ -156,7 +162,7 @@ class ApplicationsView(ApplicationBase):
         idempotent=False,
     )
     def post(self, request: Request, organization_id: UUID) -> Response:
-        application = registry.register(self.actor, self.organization, **self.sent())
+        application = registry.register(self.who, self.organization, **self.sent())
         return self.shown_now(application, status=201)
 
 
@@ -189,9 +195,9 @@ class ApplicationView(ApplicationBase):
         application, data = self.owned(application_id), self.sent()
         with transaction.atomic():
             if "active" in data:
-                registry.set_active(self.actor, application, data["active"])
+                registry.set_active(self.who, application, data["active"])
             if "requires_resource" in data:
-                registry.set_requires_resource(self.actor, application, data["requires_resource"])
+                registry.set_requires_resource(self.who, application, data["requires_resource"])
         return self.shown_now(application)
 
 
@@ -288,7 +294,7 @@ class ApplicationOrganizationsView(ApplicationBase, ListView):
     def get(self, request: Request, organization_id: UUID, application_id: UUID) -> Response:
         self.criteria(Query)
         using = registry.organizations_using(self.owned(application_id))
-        rows = organizations.visible(self.actor).filter(pk__in=using.values("pk"))
+        rows = organizations.visible(self.who).filter(pk__in=using.values("pk"))
         return self.page(rows, OrganizationNameSerializer)
 
 
@@ -386,7 +392,7 @@ class DefinedPermissionsView(ApplicationBase):
     )
     def get(self, request: Request, organization_id: UUID, application_id: UUID) -> Response:
         application = self.reachable(application_id)
-        found = permissions.offered(self.actor, application, self.organization)
+        found = permissions.offered(self.who, application, self.organization)
         return listed(found, DefinedPermissionSerializer)
 
     @operation(
@@ -408,7 +414,7 @@ class DefinedPermissionsView(ApplicationBase):
         idempotent=False,
     )
     def post(self, request: Request, organization_id: UUID, application_id: UUID) -> Response:
-        found = permissions.define(self.actor, self.owned(application_id), **self.sent())
+        found = permissions.define(self.who, self.owned(application_id), **self.sent())
         return Response(DefinedPermissionSerializer(found).data, status=201)
 
 
@@ -443,7 +449,7 @@ class ApplicationRolesView(ApplicationBase):
     )
     def get(self, request: Request, organization_id: UUID, application_id: UUID) -> Response:
         application = self.reachable(application_id)
-        found = roles.offered(self.actor, application, self.organization)
+        found = roles.offered(self.who, application, self.organization)
         return listed(found.prefetch_related("permissions"), ApplicationRoleSerializer)
 
     @operation(
@@ -472,9 +478,9 @@ class ApplicationRolesView(ApplicationBase):
     def post(self, request: Request, organization_id: UUID, application_id: UUID) -> Response:
         application, data = self.owned(application_id), self.sent()
         with transaction.atomic():
-            role = roles.define(self.actor, application, data["code"], data["name"])
+            role = roles.define(self.who, application, data["code"], data["name"])
             if given := data.get("permissions"):
-                permissions.assign(self.actor, role, given)
+                permissions.assign(self.who, role, given)
         return Response(ApplicationRoleSerializer(role).data, status=201)
 
 
@@ -567,7 +573,7 @@ class HoldersView(ApplicationBase, ListView):
     def get(self, request: Request, organization_id: UUID, application_id: UUID) -> Response:
         self.criteria(Query)
         application = self.reachable(application_id)
-        rows = roles.assignments(self.actor, application, self.organization)
+        rows = roles.assignments(self.who, application, self.organization)
         return self.page(rows, HolderSerializer)
 
 
@@ -647,7 +653,7 @@ class HolderGroupsView(ApplicationBase):
     )
     def get(self, request: Request, organization_id: UUID, application_id: UUID) -> Response:
         application = self.reachable(application_id)
-        rows = roles.group_grants(self.actor, application, self.organization)
+        rows = roles.group_grants(self.who, application, self.organization)
         return listed(rows, HolderGroupSerializer)
 
 

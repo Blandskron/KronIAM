@@ -15,6 +15,7 @@ from accounts.models import User
 from accounts.second_factor import WrongCodeError
 from applications.roles import NotUsedError
 from authorization import denials, groups, organizations, people
+from authorization.actors import Machine
 from authorization.people import BeyondRoleError, PeopleError
 from email_access.services import InvalidCodeError
 from invitations.services import OtherAccountError
@@ -42,6 +43,7 @@ CODES: Mapping[type[Exception], tuple[int, str]] = {
     people.OwnAccountError: (409, "own_account"),
     people.StatusError: (409, "wrong_status"),
     people.BeyondRoleError: (403, "cannot_delegate"),
+    people.NeedsPersonError: (403, "approval_required"),
     people.NoSecondFactorError: (409, "no_second_factor"),
     people.AlreadyAssignedError: (409, "already_assigned"),
     people.NotAssignedError: (409, "not_assigned"),
@@ -81,7 +83,8 @@ def handle(error: Exception, context: dict[str, Any]) -> Response | None:
         # Lo rechazó el servicio: la operación sí podía pedirla.
         _note(context)
     if isinstance(error, AccessError | PeopleError):
-        return _rejected(error, signed_in=context["request"].user.is_authenticated)
+        user = context["request"].user
+        return _rejected(error, signed_in=user is not None and user.is_authenticated)
     if isinstance(error, InvalidError):
         return _invalid(
             error.message_dict
@@ -101,7 +104,7 @@ def handle(error: Exception, context: dict[str, Any]) -> Response | None:
 
 def _note(context: dict[str, Any]) -> None:
     view, user = context["view"], context["request"].user
-    if view.rule.permission and isinstance(user, User):
+    if view.rule.permission and isinstance(user, User | Machine):
         organization = getattr(view, "organization", None)
         denials.note(user, view.rule.permission, organization, beyond_role=True)
 

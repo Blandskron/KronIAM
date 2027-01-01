@@ -2,7 +2,7 @@
 
 El manifiesto declara la aplicación, sus permisos, sus roles y sus clientes, nunca un secreto.
 Aplicarlo de nuevo no cambia nada y dice qué cambió. Nada se retira sin ``prune``, salvo los
-permisos de un rol y los roles de un servicio o agente, que son los que dice el manifiesto.
+permisos de un rol y los roles o permisos de un servicio o agente, que son los que dice.
 Quien ejecuta órdenes ya controla el servidor, así que no se comprueban roles: se audita con
 ``actor=cli``.
 """
@@ -19,11 +19,13 @@ from django.db import transaction
 from oauth2_provider.generators import generate_client_secret
 
 from accounts.models import User
+from applications.administration import leave
 from applications.models import (
     Application,
     ApplicationAccess,
     ApplicationRole,
     Client,
+    ClientPermission,
     ClientRole,
     DefinedPermission,
 )
@@ -47,7 +49,7 @@ _TOP |= {"permissions", "roles", "clients"}
 _PERMISSION = {"code", "name"}
 _ROLE = {"code", "name", "permissions"}
 _CLIENT = {"name", "kind", "redirect_uris", "post_logout_redirect_uris", "secret_file"}
-_CLIENT |= {"expires", "responsible", "roles"}
+_CLIENT |= {"expires", "responsible", "roles", "kroniam_permissions"}
 _MACHINES = {Client.Kind.SERVICE, Client.Kind.AGENT}
 
 
@@ -80,6 +82,8 @@ class ClientSpec:
     expires_at: datetime | None = None
     responsible: str = ""
     roles: tuple[str, ...] = ()
+    # ``None`` si no administra KronIAM. Vacía si sí, y todavía no puede nada.
+    kroniam_permissions: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -326,6 +330,7 @@ def _clients(
             client = found
             _update_client(client, spec, spec.name in renew, keep, result)
         _client_roles(client, spec, result)
+        _client_permissions(client, spec, result)
         result.client_ids[spec.name] = client.client_id
     for name, client in sorted(current.items()):
         if not client.enabled:
@@ -354,6 +359,7 @@ def _new_client(application: Application, spec: ClientSpec) -> Client:
         post_logout_redirect_uris=" ".join(spec.logouts),
         expires_at=spec.expires_at,
         responsible=_responsible(spec),
+        manages_kroniam=spec.kroniam_permissions is not None,
     )
     check_machine(client)
     client.full_clean()
@@ -368,6 +374,11 @@ def _update_client(
     application = client.application
     if client.kind != spec.kind:
         raise ManifestError(f"El cliente {spec.name} es {client.kind}: no cambia de tipo.")
+    if client.manages_kroniam != (spec.kroniam_permissions is not None):
+        raise ManifestError(
+            f"El cliente {spec.name} {'ya' if client.manages_kroniam else 'no'} administra "
+            "KronIAM, y eso no cambia. Registra otro con otro nombre."
+        )
     redirects, logouts = " ".join(spec.redirects), " ".join(spec.logouts)
     if (client.redirect_uris, client.post_logout_redirect_uris) != (redirects, logouts):
         client.redirect_uris, client.post_logout_redirect_uris = redirects, logouts
@@ -401,7 +412,7 @@ def _responsible(spec: ClientSpec) -> User | None:
 
 
 def _client_roles(client: Client, spec: ClientSpec, result: Result) -> None:
-    if not client.is_machine:
+    if not client.has_roles:
         return
     application = client.application
     granted = ClientRole.objects.filter(client=client)
@@ -417,6 +428,25 @@ def _client_roles(client: Client, spec: ClientSpec, result: Result) -> None:
         granted.filter(role__code=code).delete()
         _record("client.role_revoked", application, client=client, role=code)
         result.changes.append(f"Cliente {spec.name}: rol {code} retirado.")
+
+
+def _client_permissions(client: Client, spec: ClientSpec, result: Result) -> None:
+    """Lo que puede en KronIAM, en la organización dueña. En las demás lo decide cada una."""
+    if spec.kroniam_permissions is None:
+        return
+    application, known = client.application, ClientPermission.Code.values
+    if unknown := sorted(set(spec.kroniam_permissions) - set(known)):
+        raise ManifestError(
+            f"A {spec.name} no se le puede dar {unknown[0]}. Solo {', '.join(known)}."
+        )
+    accesses = ApplicationAccess.objects.in_organization(application.organization)
+    access = accesses.select_for_update().filter(application=application).first()
+    if access is None:
+        raise ManifestError("Su propia organización ya no usa la aplicación: dásela antes.")
+    _, changes = leave(access, client, spec.kroniam_permissions, None)
+    if changes:
+        _record("client.permissions_changed", application, client=client, extra=changes)
+        result.changes.append(f"Cliente {spec.name}: permisos en KronIAM cambiados.")
 
 
 def _secret(spec: ClientSpec, existing: Client | None, renew: bool) -> str | None:
@@ -517,8 +547,14 @@ def _client(item: Any, base: Path) -> ClientSpec:
         raise ManifestError(f"{name} es un frontend: no tiene secreto.")
     if kind != Client.Kind.FRONTEND and not file:
         raise ManifestError(f"{name} necesita secret_file: dónde leer o escribir su secreto.")
-    if kind not in _MACHINES and {"expires", "roles"} & set(item):
-        raise ManifestError(f"{name}: solo un servicio o un agente lleva expires y roles.")
+    if kind not in _MACHINES and {"expires", "roles", "kroniam_permissions"} & set(item):
+        raise ManifestError(
+            f"{name}: solo un servicio o un agente lleva expires, roles y kroniam_permissions."
+        )
+    if {"roles", "kroniam_permissions"} <= set(item):
+        raise ManifestError(
+            f"{name} administra KronIAM: no llama a la API de la aplicación y no lleva roles."
+        )
     responsible = _text(item, "responsible", required=False)
     if (kind == Client.Kind.AGENT) != bool(responsible):
         raise ManifestError(f"{name}: un agente lleva responsible, y nadie más.")
@@ -531,6 +567,9 @@ def _client(item: Any, base: Path) -> ClientSpec:
         expires_at=_end_of(item, name),
         responsible=responsible,
         roles=_strings(item, "roles"),
+        kroniam_permissions=_strings(item, "kroniam_permissions")
+        if "kroniam_permissions" in item
+        else None,
     )
 
 

@@ -12,7 +12,12 @@ from pytest_django import Settings
 
 from accounts.models import User
 from api.rules import Rule
-from applications.models import Application, ApplicationRole, DefinedPermission
+from applications.models import (
+    Application,
+    ApplicationAccess,
+    ApplicationRole,
+    DefinedPermission,
+)
 from applications.models import Client as OAuthClient
 from audit.models import AuditEvent
 from audit.services import CLI
@@ -24,7 +29,7 @@ from capabilities.catalog import CATALOG, INVITATIONS
 from capabilities.email import EMAIL
 from console.admin import site
 from console.organizations import SESSION_KEY
-from core.access import PUBLIC, SESSION
+from core.access import MACHINE, PUBLIC, SESSION
 from organizations.models import Membership, Organization
 
 # Django Admin: solo propietarios. Sus vistas las protege ``DiagnosticSite``.
@@ -100,7 +105,9 @@ def test_every_endpoint_is_classified() -> None:
 
     assert [route for route, kind in ENDPOINTS if kind not in {OWNER, *known}] == []
     assert len(OWN) > 10
-    assert [route for route, _, rule in OPERATIONS if rule.access not in known] == []
+    # Con el token de un servicio o un agente y sin que nadie le dé nada, solo saber quién es.
+    others = {(route, rule.access) for route, _, rule in OPERATIONS if rule.access not in known}
+    assert others == {("/api/v1/machine/", MACHINE)}
     assert len(OPERATIONS) > 100
     # Todo lo de la API pasa por ahí, menos su documentación.
     documentation = {"/api/docs/", "/api/redoc/", "/api/v1/openapi.json"}
@@ -181,13 +188,15 @@ def test_endpoints_with_each_role(
     Membership.objects.create(organization=other, user_id=PERSON, status="active")
     Group.objects.create(id=PERSON, organization=other, name="Grupo")
     sample = Application.objects.create(id=PERSON, organization=other, code="c", name="C")
+    ApplicationAccess.objects.create(application=sample, organization=other)
     OAuthClient.objects.create(
         id=1,
         application=sample,
+        kind=OAuthClient.Kind.SERVICE,
         client_type=OAuthClient.CLIENT_CONFIDENTIAL,
         authorization_grant_type=OAuthClient.GRANT_AUTHORIZATION_CODE,
         algorithm=OAuthClient.RS256_ALGORITHM,
-        redirect_uris="https://c.example.org/",
+        manages_kroniam=True,
     )
     ApplicationRole.objects.create(id=PERSON, application=sample, code="r", name="R")
     DefinedPermission.objects.create(id=PERSON, application=sample, code="c:leer", name="Leer")

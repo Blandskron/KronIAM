@@ -20,6 +20,8 @@ ONLY_HERE = {
     "external-callback": "Vuelta del proveedor. El servidor del front la pasa a KronIAM.",
     "organization-select": "La API lleva la organización en la ruta.",
 }
+# Operaciones sin página, y por qué.
+ONLY_IN_THE_API = {"getMachine": "Un servicio o un agente se pregunta quién es y qué puede."}
 PAGES = {
     # Entrar
     "login": "logIn",
@@ -83,6 +85,7 @@ PAGES = {
     "organization-roles": "grantMemberRole",
     "organization-role-revoke": "revokeMemberRole",
     "organization-directory": "allowDirectory denyDirectory",
+    "organization-machine": "listMachines setMachinePermissions",
     "groups-new": "createGroup",
     "group": "getGroup listGroupMembers",
     "group-members": "addGroupMember",
@@ -161,5 +164,5 @@ def test_the_pages_and_the_api_do_the_same() -> None:
     used = {name for names in PAGES.values() for name in names.split()}
     assert used <= known
     # Y al revés: la consola tampoco se queda atrás.
-    assert known - used == set()
+    assert known - used == set(ONLY_IN_THE_API)
     assert len(known) > len(OPERATIONS)

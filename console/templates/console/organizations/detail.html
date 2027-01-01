@@ -78,6 +78,18 @@
 {% endui %}
 {% endif %}
 
+{% if machines %}
+{% ui "card" title="Servicios y agentes que la administran" id="machines-title" %}
+  <p class="app-muted">Programas que hacen cambios aquí con su propio token, sin la sesión de nadie.</p>
+  {% for machine in machines %}{% with client=machine.client %}
+  {% ui "row" item=True %}
+    <span>{{ client.name }} · {{ client.get_kind_display }} de {{ client.application.name }}{% if not client.enabled %} · desactivado{% elif client.expired %} · caducado{% endif %}<br><span class="app-muted">{{ machine.can }}</span></span>
+    {% if can_assign %}{% url 'organization-machine' organization.pk client.pk as change %}{% ui "button" label="Cambiar" href=change variant="secondary" aria="Cambiar lo que puede "|add:client.name %}{% endif %}
+  {% endui %}
+  {% endwith %}{% endfor %}
+{% endui %}
+{% endif %}
+
 {% ui "card" title="Políticas de acceso" id="policies-title" %}
   <p class="app-muted">Se suman a las de KronIAM para administrar esta organización y para entrar por ella en una aplicación.</p>
   <ul>

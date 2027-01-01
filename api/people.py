@@ -13,7 +13,7 @@ from accounts import second_factor
 from accounts.models import User
 from accounts.reach import passkeys
 from api.base import ApiView, ListView, listed
-from api.fields import Email, LinkSerializer, Query, Strict, link
+from api.fields import PERMISSIONS, Email, LinkSerializer, Query, Strict, link
 from api.operations import operation
 from api.rules import Effect, Recent, Risk
 from authorization import people
@@ -78,9 +78,7 @@ class SystemRoleSerializer(serializers.Serializer[Any]):
     code = serializers.CharField()
     name = serializers.CharField()
     scope = serializers.ChoiceField(choices=Scope.choices)
-    permissions = serializers.ListField(
-        child=serializers.ChoiceField(choices=[p.value for p in Permission])
-    )
+    permissions = serializers.ListField(child=serializers.ChoiceField(choices=PERMISSIONS))
 
 
 class SystemRolesView(ApiView):

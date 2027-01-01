@@ -14,7 +14,7 @@
     {% if client.is_machine %}
     <tr><th scope="row">Caduca</th><td>{% if client.expires_at %}{% if client.expired %}{% ui "status" label="Caducado" state="disabled" %} {% endif %}{{ client.expires_at|date:"Y-m-d H:i" }} UTC{% else %}Sin fecha{% endif %}</td></tr>
     {% if client.kind == "agent" %}<tr><th scope="row">Responsable</th><td>{% if client.responsible %}{{ client.responsible.email }}{% else %}Nadie{% endif %}</td></tr>{% endif %}
-    <tr><th scope="row">Vale para</th><td><code>{{ application.resource }}</code></td></tr>
+    <tr><th scope="row">Vale para</th><td>{% if client.manages_kroniam %}Administrar KronIAM{% if resource %}: <code>{{ resource }}</code>{% endif %}{% else %}<code>{{ resource }}</code>{% endif %}</td></tr>
     {% endif %}
   </tbody>
 {% endui %}
@@ -31,7 +31,18 @@
   {% endif %}
 {% endui %}
 {% endif %}
-{% if client.is_machine %}
+{% if client.manages_kroniam %}
+{% ui "card" title="Permisos en KronIAM" id="machine-permissions-title" %}
+  <p class="app-muted">Cada organización que usa la aplicación decide, en su ficha, qué puede en ella. No recibe roles de la aplicación.</p>
+  {% if here is not None %}
+  {% ui "row" item=True %}
+    <span>{{ application.organization.name }}<br><span class="app-muted">{{ here }}</span></span>
+    {% if can_assign %}{% url 'organization-machine' application.organization_id client.pk as change %}{% ui "button" label="Cambiar" href=change variant="secondary" aria="Cambiar lo que puede en "|add:application.organization.name %}{% endif %}
+  {% endui %}
+  {% endif %}
+{% endui %}
+{% endif %}
+{% if client.has_roles %}
 {% url 'application-client-role' application.pk client.pk as role_url %}
 {% ui "card" title="Roles" id="machine-roles-title" %}
   <p class="app-muted">Los recibe la API al consultar sus tokens. No dan permisos en KronIAM.</p>
@@ -50,7 +61,8 @@
   {% endui %}
   {% endfor %}{% endif %}
 {% endui %}
-{% if can_manage %}
+{% endif %}
+{% if client.is_machine and can_manage %}
 {% url 'application-client-terms' application.pk client.pk as terms %}
 {% ui "card" title="Vigencia" id="terms-title" %}
   {% ui "post" action=terms layout="stack" %}
@@ -58,7 +70,6 @@
     <div>{% ui "button" label="Guardar vigencia" variant="secondary" %}</div>
   {% endui %}
 {% endui %}
-{% endif %}
 {% endif %}
 {% if can_manage %}
 {% url 'application-client-secret' application.pk client.pk as renew %}{% url 'application-client-previous-secret' application.pk client.pk as end_previous %}{% url 'application-client-enabled' application.pk client.pk as enable %}

@@ -16,9 +16,9 @@ from allauth.mfa.models import Authenticator
 from django.core.exceptions import ValidationError
 from django.db import connection
 from django.test import Client
-from front import Front, conforms
+from front import Agent, Front, conforms
 from pytest_django import Settings
-from relying import App
+from relying import App, ask_as
 from smtp_box import Mailbox
 from test_contract import OPERATIONS
 from test_crossing import Side, issuer, sides, values
@@ -113,18 +113,29 @@ def test_oauth_does_not_fail_either(path: str, owner: User) -> None:
             assert answer.status_code < 500
 
 
+@pytest.mark.parametrize("by_token", [False, True], ids=["con sesión", "con token"])
 def test_no_operation_fails_with_what_nobody_should_send(
-    owner: User, box: Mailbox, active: Google, sides: tuple[Side, Side], settings: Settings
+    owner: User,
+    box: Mailbox,
+    active: Google,
+    sides: tuple[Side, Side],
+    settings: Settings,
+    by_token: bool,
 ) -> None:
     # Es una sola transacción: guardar la sesión mil veces en ella la haría muy lenta.
     settings.SESSION_SAVE_EVERY_REQUEST = False
     turn_on(PASSKEYS)
     alfa, _ = sides
     Authenticator.objects.create(user=alfa.member, type="webauthn", data={})
-    found = values(alfa, alfa.organization, NOBODY, NOBODY)
     guest, inside = Front(**BROWSER), Front(owner, **BROWSER)
+    if by_token:
+        token = ask_as(alfa.agent, alfa.agent_secret).json()["access_token"]
+        inside = Agent(token, **BROWSER)
     seen: Counter[int] = Counter()
     for route, method, rule in OPERATIONS:
+        if by_token and not rule.machines:
+            continue
+        found = values(alfa, alfa.organization, route, NOBODY, NOBODY)
         front = guest if rule.access == PUBLIC else inside
         front.get("auth/")
         cookies, url = deepcopy(front.http.cookies), route
@@ -137,11 +148,11 @@ def test_no_operation_fails_with_what_nobody_should_send(
             response = front.http.generic(
                 *(method.upper(), url + query, body),
                 content_type="application/json",
-                headers={"X-CSRFToken": front.token},
+                headers=front.headers(),
             )
             connection.savepoint_rollback(before)
             front.http.cookies = deepcopy(cookies)
             conforms(method, url + query, response)
             seen[response.status_code] += 1
     # Casi todo se rechaza por lo que lleva, no antes de mirarlo.
-    assert seen[400] > 500, seen
+    assert seen[400] > (100 if by_token else 500), seen

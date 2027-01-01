@@ -10,6 +10,7 @@ from django.shortcuts import render
 from django.views.decorators.http import require_safe
 
 from accounts.models import User
+from applications.models import Client
 from audit.catalog import ACTIONS
 from audit.models import AuditEvent
 from authorization import people
@@ -39,6 +40,13 @@ class PersonField(forms.CharField):
 class AuditForm(KronForm):
     actor_id = PersonField(label="Quién", max_length=254, required=False)
     subject_id = PersonField(label="A quién", max_length=254, required=False)
+    actor_client = forms.CharField(
+        label="Qué servicio o agente",
+        max_length=100,
+        required=False,
+        help_text="Su identificador de cliente.",
+    )
+    responsible_id = PersonField(label="Responsable del agente", max_length=254, required=False)
     action = forms.ChoiceField(
         label="Hecho",
         choices=[("", "Todos"), *sorted(ACTIONS.items(), key=lambda item: item[1])],
@@ -96,17 +104,28 @@ def detail(request: HttpRequest, event_id: UUID) -> HttpResponse:
 
 def _described(request: HttpRequest, found: list[AuditEvent]) -> list[dict[str, Any]]:
     """Cada hecho con su nombre y el correo actual de las personas, si aún lo tienen."""
-    ids = {i for event in found for i in (event.actor_id, event.subject_id) if i}
+    ids = {i for e in found for i in (e.actor_id, e.subject_id, e.responsible_id) if i}
     known = people.people(_actor(request)).filter(pk__in=ids)
     emails = dict(known.values_list("pk", "email"))
+    clients = Client.objects.filter(client_id__in={e.actor_client for e in found} - {""})
+    names = dict(clients.values_list("client_id", "name"))
+
+    def person(identifier: UUID | None) -> str:
+        return emails.get(identifier, str(identifier)) if identifier else ""
+
+    def who(event: AuditEvent) -> str:
+        kind = event.get_actor_type_display()
+        if not event.actor_client:
+            return person(event.actor_id) or kind
+        text = f"{names.get(event.actor_client, event.actor_client)} · {kind.lower()}"
+        return f"{text} de {person(event.responsible_id)}" if event.responsible_id else text
+
     return [
         {
             "event": event,
             "action": ACTIONS.get(event.action, event.action),
-            "actor": emails.get(event.actor_id, event.actor_id)
-            if event.actor_id
-            else event.get_actor_type_display(),
-            "subject": emails.get(event.subject_id, event.subject_id) if event.subject_id else "",
+            "actor": who(event),
+            "subject": person(event.subject_id),
         }
         for event in found
     ]

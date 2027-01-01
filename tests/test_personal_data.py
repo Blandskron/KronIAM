@@ -97,6 +97,7 @@ def test_what_i_did_to_others_does_not_say_to_whom(owner: User, person: User) ->
         "action": "user.suspended",
         "outcome": "success",
         "by_me": True,
+        "by_my_agent": False,
         "about_me": False,
     }
     assert str(person.pk) not in json.dumps(data)

@@ -8,7 +8,7 @@ from django.test import Client
 from relying import App
 
 from accounts.models import User
-from applications import machines, permissions, roles
+from applications import administration, machines, permissions, roles
 from applications import services as registry
 from audit.models import AuditEvent
 from audit.services import CLI
@@ -101,6 +101,11 @@ def test_django_admin_is_read_only(owner_client: Client, owner: User) -> None:
         owner, application.application, "Servicio", registry.ClientKind.SERVICE, []
     )
     machines.grant_role(owner, service, editor)
+    agent, _ = registry.add_client(
+        *(owner, application.application, "Altas", registry.ClientKind.SERVICE, []),
+        manages_kroniam=True,
+    )
+    administration.set_permissions(owner, home, agent, ["kroniam:members:read"])
     capabilities.add(EMAIL, CLI)
     events = AuditEvent.objects.count()
     for model in site._registry:

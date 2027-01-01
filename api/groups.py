@@ -62,7 +62,7 @@ class GroupMemberSerializer(serializers.Serializer[Any]):
 
 class GroupBase(MemberBase):
     def group(self, group_id: UUID) -> Group:
-        found = groups.find(self.actor, self.organization, group_id)
+        found = groups.find(self.who, self.organization, group_id)
         if found is None:
             raise Http404
         return found
@@ -70,9 +70,9 @@ class GroupBase(MemberBase):
     def detail(self, group: Group, status: int = 200) -> Response:
         data = {
             **GroupSerializer(group).data,
-            "roles": [row.role.code for row in groups.roles(self.actor, group)],
+            "roles": [row.role.code for row in groups.roles(self.who, group)],
             "application_roles": GroupApplicationRoleSerializer(
-                roles.of_group(self.actor, group), many=True
+                roles.of_group(self.who, group), many=True
             ).data,
         }
         return Response(data, status=status)
@@ -88,7 +88,7 @@ class GroupsView(GroupBase):
         answer=GroupSerializer(many=True),
     )
     def get(self, request: Request, organization_id: UUID) -> Response:
-        return listed(groups.listing(self.actor, self.organization), GroupSerializer)
+        return listed(groups.listing(self.who, self.organization), GroupSerializer)
 
     @operation(
         "createGroup",
@@ -109,7 +109,7 @@ class GroupsView(GroupBase):
     )
     def post(self, request: Request, organization_id: UUID) -> Response:
         name = self.sent()["name"]
-        return self.detail(groups.create(self.actor, self.organization, name), status=201)
+        return self.detail(groups.create(self.who, self.organization, name), status=201)
 
 
 class GroupView(GroupBase):
@@ -153,7 +153,7 @@ class GroupMembersView(GroupBase, ListView):
     )
     def get(self, request: Request, organization_id: UUID, group_id: UUID) -> Response:
         self.criteria(Query)
-        rows = groups.members(self.actor, self.group(group_id))
+        rows = groups.members(self.who, self.group(group_id))
         return self.page(rows, GroupMemberSerializer)
 
 
@@ -177,7 +177,7 @@ class GroupMemberView(GroupBase):
     ) -> Response:
         group, person = self.group(group_id), self.member(person_id)
         with suppress(AlreadyInGroupError):  # Ya está como se pide.
-            groups.add_member(self.actor, group, person)
+            groups.add_member(self.who, group, person)
         return Response(status=204)
 
     @operation(
@@ -196,7 +196,7 @@ class GroupMemberView(GroupBase):
     ) -> Response:
         group, person = self.group(group_id), self.member(person_id)
         with suppress(NotMemberError):  # Ya está como se pide.
-            groups.remove_member(self.actor, group, person)
+            groups.remove_member(self.who, group, person)
         return Response(status=204)
 
 

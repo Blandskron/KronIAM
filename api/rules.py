@@ -8,7 +8,9 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
+from applications.models import ClientPermission
 from authorization.catalog import Permission
+from core.access import MACHINE
 
 
 class Effect(StrEnum):
@@ -40,11 +42,11 @@ class Recent(StrEnum):
 
 @dataclass(frozen=True)
 class Rule:
-    # ``PUBLIC``, ``SESSION`` o un permiso.
+    # ``PUBLIC``, ``SESSION``, ``MACHINE`` o un permiso.
     access: str
     # El permiso se pide en la organización de la ruta, no en toda la plataforma.
     within: bool = False
-    # Sirve también a una aplicación con su token, si esa organización le dio el permiso.
+    # Sirve también a un cliente API con su token, si esa organización le dio el permiso.
     applications: bool = False
     recent: Recent = Recent.NOTHING
     effect: Effect = Effect.READ
@@ -63,6 +65,26 @@ class Rule:
         if self.recent or self.effect == Effect.DESTRUCTIVE:
             return "required"
         return "policy"
+
+    @property
+    def grantable(self) -> Permission | None:
+        """El permiso, si una organización se lo puede dar a un servicio o a un agente."""
+        known = self.within and self.access in ClientPermission.Code.values
+        return self.permission if known else None
+
+    @property
+    def machines(self) -> bool:
+        """Si vale con el token de un servicio o un agente (ADR-32).
+
+        No lo que confirma una persona: no hay aún cómo pedírselo.
+        """
+        if self.access == MACHINE:
+            return True
+        return self.grantable is not None and self.confirmation != "required"
+
+    @property
+    def by_token(self) -> bool:
+        return self.applications or self.machines
 
     def described(self) -> dict[str, Any]:
         """``x-kroniam`` en el esquema."""

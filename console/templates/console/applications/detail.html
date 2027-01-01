@@ -36,7 +36,7 @@
       {% for client in clients %}
       <tr>
         <td><a href="{% url 'application-client' application.pk client.pk %}">{{ client.name }}</a></td>
-        <td>{{ client.get_kind_display }}</td>
+        <td>{{ client.get_kind_display }}{% if client.manages_kroniam %} · administra KronIAM{% endif %}</td>
         <td>{% if client.enabled %}{% ui "status" label="Activo" state="active" %}{% else %}{% ui "status" label="Desactivado" state="disabled" %}{% endif %}</td>
       </tr>
       {% endfor %}

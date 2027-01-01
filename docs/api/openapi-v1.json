@@ -3,7 +3,7 @@
   "info": {
     "title": "API de KronIAM",
     "version": "1.2.0",
-    "description": "KronIAM guarda las cuentas, comprueba quién entra y dice qué puede cada quien. Todo lo que hacen sus páginas se puede hacer con esta API, desde tu propio front.\n\n# Tres formas de usarlo\n\n| Forma | Qué ve la persona | Qué usas |\n|---|---|---|\n| Con sus páginas | La de acceso de KronIAM | `/oauth/authorize` y `/oauth/token` |\n| Con tu front | Solo lo tuyo | `/api/v1/`, servido en tu mismo origen |\n| Servicios y agentes | Nada | `/oauth/token` con `client_credentials` |\n\nSe pueden combinar. En la segunda, KronIAM puede estar en una red privada: el servidor web de tu front le pasa `/api/v1/` y, si entras con Google u otro proveedor, `/login/with/`.\n\n# Entrar desde tu front\n\n1. `GET /api/v1/auth/` dice si hay sesión, qué formas de entrar hay y da el `csrf_token`.\n2. `POST /api/v1/auth/login/` con el correo y la contraseña. Mira `status` en la respuesta: puede faltar el segundo factor.\n3. Desde ahí, el navegador lleva la sesión en una cookie que tu código no ve. `GET /api/v1/me/` dice quién es y qué puede.\n4. `POST /api/v1/auth/logout/` sale.\n\n# Sesión y CSRF\n\nToda petición que no sea `GET` lleva la cabecera `X-CSRFToken`. El token viene en `csrf_token` y cambia al entrar, al salir y al confirmar la contraseña: usa siempre el último. No hay CORS: el front y la API comparten origen.\n\n# Confirmar la contraseña\n\nLo sensible pide haberla escrito hace poco, y administrar, no llevar mucho rato sin hacerlo. La respuesta es 403 `confirmation_required`: llama a `POST /api/v1/auth/confirm/` y repite.\n\n# Errores\n\nSiempre `{\"code\", \"detail\"}`, y `fields` si `code` es `invalid`. Programa con `code`, que no cambia; `detail` es para la persona. Un 404 puede querer decir que no tienes permiso para saber que existe. OAuth 2.0 usa los suyos: `error` y `error_description`.\n\nUna operación con cuerpo puede dar además `unsupported_media_type` (415) si no es `application/json` y `too_large` (413) si pasa de 64 KB. Si falla KronIAM, `error` (500), y queda en sus registros con el `X-Request-ID` de la respuesta. Todas las rutas terminan en `/`.\n\n# Listas\n\nLas largas van por páginas: `next` trae la dirección de la siguiente, o `null`. Se pide otro tamaño con `page_size`, hasta 200. Las cortas llegan enteras, también en `results`.\n\n# Para agentes y herramientas\n\nCada operación dice en `x-kroniam` qué hace, para decidir antes de llamarla:\n\n- `effect`: `read`, `database-write`, `external-write` (sale un correo) o `destructive`.\n- `risk`: `low`, `medium`, `high` o `critical`.\n- `confirmation`: `never`, `policy` (decide quien opera el agente) o `required` (lo aprueba una persona).\n- `idempotent`: si repetirla deja lo mismo.\n- `access`, `permission` y `scope`: qué hace falta para llamarla.\n\nEs información: el permiso lo comprueba siempre KronIAM.\n"
+    "description": "KronIAM guarda las cuentas, comprueba quién entra y dice qué puede cada quien. Todo lo que hacen sus páginas se puede hacer con esta API, desde tu propio front.\n\n# Tres formas de usarlo\n\n| Forma | Qué ve la persona | Qué usas |\n|---|---|---|\n| Con sus páginas | La de acceso de KronIAM | `/oauth/authorize` y `/oauth/token` |\n| Con tu front | Solo lo tuyo | `/api/v1/`, servido en tu mismo origen |\n| Servicios y agentes | Nada | `/oauth/token` con `client_credentials` |\n\nSe pueden combinar. En la segunda, KronIAM puede estar en una red privada: el servidor web de tu front le pasa `/api/v1/` y, si entras con Google u otro proveedor, `/login/with/`. En la tercera, el token sirve para la API de tu aplicación o para administrar KronIAM con esta.\n\n# Entrar desde tu front\n\n1. `GET /api/v1/auth/` dice si hay sesión, qué formas de entrar hay y da el `csrf_token`.\n2. `POST /api/v1/auth/login/` con el correo y la contraseña. Mira `status` en la respuesta: puede faltar el segundo factor.\n3. Desde ahí, el navegador lleva la sesión en una cookie que tu código no ve. `GET /api/v1/me/` dice quién es y qué puede.\n4. `POST /api/v1/auth/logout/` sale.\n\n# Sesión y CSRF\n\nToda petición que no sea `GET` lleva la cabecera `X-CSRFToken`. El token viene en `csrf_token` y cambia al entrar, al salir y al confirmar la contraseña: usa siempre el último. No hay CORS: el front y la API comparten origen.\n\n# Confirmar la contraseña\n\nLo sensible pide haberla escrito hace poco, y administrar, no llevar mucho rato sin hacerlo. La respuesta es 403 `confirmation_required`: llama a `POST /api/v1/auth/confirm/` y repite.\n\n# Errores\n\nSiempre `{\"code\", \"detail\"}`, y `fields` si `code` es `invalid`. Programa con `code`, que no cambia; `detail` es para la persona. Un 404 puede querer decir que no tienes permiso para saber que existe. OAuth 2.0 usa los suyos: `error` y `error_description`.\n\nUna operación con cuerpo puede dar además `unsupported_media_type` (415) si no es `application/json` y `too_large` (413) si pasa de 64 KB. Si falla KronIAM, `error` (500), y queda en sus registros con el `X-Request-ID` de la respuesta. Todas las rutas terminan en `/`.\n\n# Listas\n\nLas largas van por páginas: `next` trae la dirección de la siguiente, o `null`. Se pide otro tamaño con `page_size`, hasta 200. Las cortas llegan enteras, también en `results`.\n\n# Administrar con un servicio o un agente\n\nHace lo mismo que tu front en las operaciones que admiten `machine`, con su propia identidad:\n\n1. Regístralo con `addClient` y `manages_kroniam`. Empieza sin permisos: se los da cada organización con `setMachinePermissions`.\n2. Pide su token en `/oauth/token` con `client_credentials` y el `resource` de esta API, que es la dirección pública con `/api/v1/` detrás.\n3. Mándalo en `Authorization: Bearer …`. `GET /api/v1/machine/` dice en qué organizaciones puede hacer algo, y qué.\n\nNo lleva cookies ni `X-CSRFToken`. Un 403 `approval_required` es algo que le está permitido y tiene que confirmar una persona; `person_required`, algo que nunca se hace con un token. La auditoría guarda que fue él y quién respondía de él.\n\n# Para agentes y herramientas\n\nCada operación dice en `x-kroniam` qué hace, para decidir antes de llamarla:\n\n- `effect`: `read`, `database-write`, `external-write` (sale un correo) o `destructive`.\n- `risk`: `low`, `medium`, `high` o `critical`.\n- `confirmation`: `never`, `policy` (decide quien opera el agente) o `required` (lo aprueba una persona).\n- `idempotent`: si repetirla deja lo mismo.\n- `access`, `permission` y `scope`: qué hace falta para llamarla.\n\nEs información: el permiso lo comprueba siempre KronIAM.\n"
   },
   "paths": {
     "/api/v1/auth/": {
@@ -3241,6 +3241,60 @@
         }
       }
     },
+    "/api/v1/machine/": {
+      "get": {
+        "operationId": "getMachine",
+        "description": "Lo primero que llama un servicio o un agente que administra KronIAM: de aquí salen los identificadores de las organizaciones. Lo demás lo hace con las operaciones que admiten `machine`, que son las mismas que usa un front.",
+        "summary": "Quién eres y qué puedes, con tu token",
+        "tags": [
+          "Clientes, servicios y agentes"
+        ],
+        "security": [
+          {
+            "machine": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnMachine"
+                }
+              }
+            },
+            "description": "Correcto."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: falta el token."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "- `permission_denied`: es para un servicio o un agente, no para una persona."
+          }
+        },
+        "x-kroniam": {
+          "access": "machine",
+          "effect": "read",
+          "risk": "low",
+          "confirmation": "never",
+          "idempotent": true
+        }
+      }
+    },
     "/api/v1/system/": {
       "get": {
         "operationId": "getSystem",
@@ -4947,12 +5001,22 @@
           },
           {
             "in": "query",
+            "name": "actor_client",
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "minLength": 1
+            },
+            "description": "El servicio o el agente que lo hizo."
+          },
+          {
+            "in": "query",
             "name": "actor_id",
             "schema": {
               "type": "string",
               "format": "uuid"
             },
-            "description": "Quién lo hizo."
+            "description": "La persona que lo hizo."
           },
           {
             "in": "query",
@@ -4967,6 +5031,15 @@
               "minLength": 1
             },
             "description": "* `success` - Correcto\n* `failure` - Fallido\n* `denied` - Denegado"
+          },
+          {
+            "in": "query",
+            "name": "responsible_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Lo que hicieron los agentes de los que responde una persona."
           },
           {
             "in": "query",
@@ -5323,6 +5396,9 @@
         "security": [
           {
             "session": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -5344,7 +5420,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -5689,6 +5765,9 @@
           },
           {
             "application": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -5720,7 +5799,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -5793,6 +5872,9 @@
           {
             "session": [],
             "csrf": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -5824,7 +5906,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -5899,6 +5981,9 @@
         "security": [
           {
             "session": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -5920,7 +6005,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -6008,7 +6093,7 @@
                 }
               }
             },
-            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:members:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`.\n- `cannot_delegate`: Daría o quitaría un rol que tú no puedes conceder. Pídeselo a un propietario."
+            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:members:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `approval_required`: con un token no basta; lo tiene que confirmar una persona.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`.\n- `cannot_delegate`: Daría o quitaría un rol que tú no puedes conceder. Pídeselo a un propietario."
           },
           "404": {
             "content": {
@@ -6075,6 +6160,9 @@
           {
             "session": [],
             "csrf": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -6096,7 +6184,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -6172,6 +6260,9 @@
           {
             "session": [],
             "csrf": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -6193,7 +6284,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -6455,6 +6546,9 @@
         "security": [
           {
             "session": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -6476,7 +6570,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -6548,6 +6642,9 @@
           {
             "session": [],
             "csrf": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -6579,7 +6676,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -6665,6 +6762,9 @@
           {
             "session": [],
             "csrf": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -6679,7 +6779,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -6735,6 +6835,9 @@
         "security": [
           {
             "session": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -6756,7 +6859,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -6828,6 +6931,9 @@
           {
             "session": [],
             "csrf": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -6859,7 +6965,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -6924,6 +7030,9 @@
         "security": [
           {
             "session": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -6945,7 +7054,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -7033,7 +7142,7 @@
                 }
               }
             },
-            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:members:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`.\n- `cannot_delegate`: Daría o quitaría un rol que tú no puedes conceder. Pídeselo a un propietario."
+            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:members:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `approval_required`: con un token no basta; lo tiene que confirmar una persona.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`.\n- `cannot_delegate`: Daría o quitaría un rol que tú no puedes conceder. Pídeselo a un propietario."
           },
           "404": {
             "content": {
@@ -7099,6 +7208,9 @@
         "security": [
           {
             "session": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -7130,7 +7242,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -7205,6 +7317,9 @@
           {
             "session": [],
             "csrf": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -7219,7 +7334,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -7302,6 +7417,9 @@
           {
             "session": [],
             "csrf": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -7316,7 +7434,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -7568,6 +7686,9 @@
         "security": [
           {
             "session": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -7589,7 +7710,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -7664,6 +7785,9 @@
           {
             "session": [],
             "csrf": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -7695,7 +7819,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -7760,6 +7884,9 @@
         "security": [
           {
             "session": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -7781,7 +7908,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -7861,6 +7988,9 @@
           {
             "session": [],
             "csrf": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -7892,7 +8022,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -8142,7 +8272,7 @@
                 }
               }
             },
-            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:applications:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`."
+            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:applications:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `approval_required`: con un token no basta; lo tiene que confirmar una persona.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`."
           },
           "404": {
             "content": {
@@ -8221,7 +8351,7 @@
                 }
               }
             },
-            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:applications:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`."
+            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:applications:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `approval_required`: con un token no basta; lo tiene que confirmar una persona.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`."
           },
           "404": {
             "content": {
@@ -8277,6 +8407,9 @@
         "security": [
           {
             "session": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -8308,7 +8441,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -8407,7 +8540,7 @@
                 }
               }
             },
-            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:applications:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`."
+            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:applications:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `approval_required`: con un token no basta; lo tiene que confirmar una persona.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`."
           },
           "404": {
             "content": {
@@ -8495,7 +8628,7 @@
                 }
               }
             },
-            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:applications:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`."
+            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:applications:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `approval_required`: con un token no basta; lo tiene que confirmar una persona.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`."
           },
           "404": {
             "content": {
@@ -8551,6 +8684,9 @@
         "security": [
           {
             "session": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -8572,7 +8708,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -8654,6 +8790,9 @@
           {
             "session": [],
             "csrf": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -8685,7 +8824,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -8783,7 +8922,7 @@
                 }
               }
             },
-            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:applications:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`."
+            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:applications:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `approval_required`: con un token no basta; lo tiene que confirmar una persona.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`."
           },
           "404": {
             "content": {
@@ -8839,6 +8978,9 @@
         "security": [
           {
             "session": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -8860,7 +9002,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -8946,6 +9088,9 @@
           {
             "session": [],
             "csrf": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -8977,7 +9122,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -9075,7 +9220,7 @@
                 }
               }
             },
-            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:applications:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`."
+            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:applications:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `approval_required`: con un token no basta; lo tiene que confirmar una persona.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`."
           },
           "404": {
             "content": {
@@ -9201,7 +9346,7 @@
                 }
               }
             },
-            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:applications:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`."
+            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:applications:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `approval_required`: con un token no basta; lo tiene que confirmar una persona.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`."
           },
           "404": {
             "content": {
@@ -9257,6 +9402,9 @@
         "security": [
           {
             "session": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -9288,7 +9436,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -9584,6 +9732,9 @@
         "security": [
           {
             "session": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -9605,7 +9756,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -9874,6 +10025,9 @@
         "security": [
           {
             "session": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -9895,7 +10049,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -9930,7 +10084,7 @@
       },
       "post": {
         "operationId": "addClient",
-        "description": "Devuelve su secreto, que no se vuelve a ver. Un servicio y un agente piden tokens en `/oauth/token` con `client_credentials` y el `resource` de la aplicación, que tiene que tener uno. Un agente no actúa en nombre de nadie: puede lo que digan los roles que le des con `grantClientRole`.",
+        "description": "Devuelve su secreto, que no se vuelve a ver. Un servicio y un agente piden tokens en `/oauth/token` con `client_credentials` y el `resource` de la aplicación, que tiene que tener uno. Un agente no actúa en nombre de nadie: puede lo que digan los roles que le des con `grantClientRole`.\n\nCon `manages_kroniam`, el `resource` es `<dirección pública>/api/v1/` y lo que puede lo dice cada organización con `setMachinePermissions`.",
         "summary": "Crear un cliente, un servicio o un agente",
         "parameters": [
           {
@@ -9978,6 +10132,16 @@
                     "expires_at": "2027-06-30T23:59:59Z",
                     "responsible_id": "5e2b6b39-0a53-4b52-a7a5-0d4b0b1f0a01"
                   }
+                },
+                "AgenteQueAdministraKronIAM": {
+                  "value": {
+                    "name": "Altas y grupos",
+                    "kind": "agent",
+                    "expires_at": "2027-06-30T23:59:59Z",
+                    "responsible_id": "5e2b6b39-0a53-4b52-a7a5-0d4b0b1f0a01",
+                    "manages_kroniam": true
+                  },
+                  "summary": "Agente que administra KronIAM"
                 }
               }
             }
@@ -10029,7 +10193,7 @@
                 }
               }
             },
-            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:applications:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`."
+            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:applications:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `approval_required`: con un token no basta; lo tiene que confirmar una persona.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`."
           },
           "404": {
             "content": {
@@ -10093,6 +10257,9 @@
         "security": [
           {
             "session": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -10114,7 +10281,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -10244,7 +10411,7 @@
                 }
               }
             },
-            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:applications:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`."
+            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:applications:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `approval_required`: con un token no basta; lo tiene que confirmar una persona.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`."
           },
           "404": {
             "content": {
@@ -10309,6 +10476,9 @@
           {
             "session": [],
             "csrf": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -10340,7 +10510,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -10414,6 +10584,9 @@
           {
             "session": [],
             "csrf": []
+          },
+          {
+            "machine": []
           }
         ],
         "responses": {
@@ -10435,7 +10608,7 @@
                 }
               }
             },
-            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
           },
           "403": {
             "content": {
@@ -10567,7 +10740,7 @@
                 }
               }
             },
-            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:applications:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`."
+            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:applications:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `approval_required`: con un token no basta; lo tiene que confirmar una persona.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`."
           },
           "404": {
             "content": {
@@ -10656,7 +10829,7 @@
                 }
               }
             },
-            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:applications:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`."
+            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:applications:manage` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `approval_required`: con un token no basta; lo tiene que confirmar una persona.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`."
           },
           "404": {
             "content": {
@@ -10875,6 +11048,208 @@
           "access": "permission",
           "effect": "database-write",
           "risk": "medium",
+          "confirmation": "required",
+          "idempotent": true,
+          "permission": "kroniam:roles:assign",
+          "scope": "organization",
+          "recent": "password"
+        }
+      }
+    },
+    "/api/v1/organizations/{organization_id}/machines/": {
+      "get": {
+        "operationId": "listMachines",
+        "description": "Los que se crearon para administrar KronIAM, de las aplicaciones que usa esta organización. También los que todavía no pueden nada en ella.",
+        "summary": "Servicios y agentes que administran la organización",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Clientes, servicios y agentes"
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "machine": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineList"
+                }
+              }
+            },
+            "description": "Correcto."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "- `invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro.\n- `not_authenticated`: no hay sesión, o ha caducado."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:applications:read` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "- `not_found`: no existe, o no lo puedes ver."
+          }
+        },
+        "x-kroniam": {
+          "access": "permission",
+          "effect": "read",
+          "risk": "low",
+          "confirmation": "never",
+          "idempotent": true,
+          "permission": "kroniam:applications:read",
+          "scope": "organization"
+        }
+      }
+    },
+    "/api/v1/organizations/{organization_id}/machines/{client_id}/permissions/": {
+      "put": {
+        "operationId": "setMachinePermissions",
+        "description": "Vale desde su siguiente petición, y solo en esta organización. Nunca puede conceder roles, cambiar políticas ni lo que pide tu contraseña. Nadie da lo que no tiene. Si la aplicación es de otra organización, es ella quien guarda su secreto: dárselos es confiar en ella.",
+        "summary": "Decidir qué puede un servicio o un agente en la organización",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Clientes, servicios y agentes"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MachinePermissionsBody"
+              },
+              "examples": {
+                "QueLleveLosGrupos": {
+                  "value": {
+                    "permissions": [
+                      "kroniam:members:manage"
+                    ]
+                  },
+                  "summary": "Que lleve los grupos"
+                },
+                "Nada": {
+                  "value": {
+                    "permissions": []
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "session": [],
+            "csrf": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Machine"
+                }
+              }
+            },
+            "description": "Correcto."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "- `invalid`: el problema de cada campo está en `fields`.\n- `parse_error`: el cuerpo no es JSON."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "- `not_authenticated`: no hay sesión, o ha caducado."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "- `second_factor_required`: hace falta un segundo factor en esta sesión.\n- `permission_denied`: hace falta `kroniam:roles:assign` en la organización.\n- `confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite.\n- `password_required`: la cuenta no tiene contraseña que confirmar; hay que fijarla.\n- `csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "- `not_found`: no existe, o no lo puedes ver."
+          }
+        },
+        "x-kroniam": {
+          "access": "permission",
+          "effect": "database-write",
+          "risk": "high",
           "confirmation": "required",
           "idempotent": true,
           "permission": "kroniam:roles:assign",
@@ -11119,7 +11494,7 @@
       "post": {
         "operationId": "getToken",
         "summary": "Pedir un token",
-        "description": "Tres formas, según `grant_type`:\n\n- `authorization_code`: canjea el código que volvió a la aplicación.\n- `refresh_token`: renueva. Cada una sirve una vez y la respuesta trae otra.\n- `client_credentials`: un servicio, un agente o una API, sin ninguna persona.\n\nEl token es opaco y vale diez minutos. Lo que puede quien lo trae se pregunta en `introspectToken`.",
+        "description": "Tres formas, según `grant_type`:\n\n- `authorization_code`: canjea el código que volvió a la aplicación.\n- `refresh_token`: renueva. Cada una sirve una vez y la respuesta trae otra.\n- `client_credentials`: un servicio, un agente o una API, sin ninguna persona.\n\nEl token es opaco y vale diez minutos. Lo que puede quien lo trae se pregunta en `introspectToken` o, si administra KronIAM, en `getMachine`.",
         "tags": [
           "OAuth 2.0 y OpenID Connect"
         ],
@@ -11156,6 +11531,12 @@
                     "grant_type": "client_credentials",
                     "resource": "https://api.tienda.example.org/"
                   }
+                },
+                "Servicio o agente que administra KronIAM": {
+                  "value": {
+                    "grant_type": "client_credentials",
+                    "resource": "https://id.example.org/api/v1/"
+                  }
                 }
               }
             }
@@ -11173,7 +11554,7 @@
             }
           },
           "400": {
-            "description": "`invalid_grant` si el código o la renovación ya no valen; `invalid_target` si `resource` no es el de la aplicación.",
+            "description": "`invalid_grant` si el código o la renovación ya no valen; `invalid_target` si falta `resource` o no es el que le toca al cliente.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11476,12 +11857,14 @@
       "ActorTypeEnum": {
         "enum": [
           "user",
+          "service",
+          "agent",
           "cli",
           "system",
           "anonymous"
         ],
         "type": "string",
-        "description": "* `user` - Usuario\n* `cli` - Línea de comandos\n* `system` - Sistema\n* `anonymous` - Anónimo"
+        "description": "* `user` - Usuario\n* `service` - Servicio\n* `agent` - Agente\n* `cli` - Línea de comandos\n* `system` - Sistema\n* `anonymous` - Anónimo"
       },
       "Application": {
         "type": "object",
@@ -11585,6 +11968,26 @@
         },
         "required": [
           "results"
+        ]
+      },
+      "ApplicationName": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "id",
+          "name"
         ]
       },
       "ApplicationRole": {
@@ -11739,7 +12142,24 @@
             ],
             "format": "uuid",
             "readOnly": true,
-            "title": "Actor"
+            "title": "Actor",
+            "description": "La persona que lo hizo."
+          },
+          "actor_client": {
+            "type": "string",
+            "readOnly": true,
+            "title": "Servicio o agente",
+            "description": "El `client_id` del servicio o del agente que lo hizo, o vacío."
+          },
+          "responsible_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "readOnly": true,
+            "title": "Responsable",
+            "description": "La persona que respondía de ese agente."
           },
           "subject_id": {
             "type": [
@@ -11782,6 +12202,7 @@
         },
         "required": [
           "action",
+          "actor_client",
           "actor_id",
           "actor_type",
           "correlation_id",
@@ -11790,6 +12211,7 @@
           "metadata",
           "organization_id",
           "outcome",
+          "responsible_id",
           "subject_id",
           "target_id",
           "target_type"
@@ -12141,13 +12563,17 @@
             ],
             "description": "Quién responde de un agente. Si deja de estar, se desactiva."
           },
+          "manages_kroniam": {
+            "type": "boolean",
+            "description": "Si es un servicio o un agente para esta API, y no para la de la aplicación."
+          },
           "roles": {
             "type": "array",
             "items": {
               "type": "string"
             },
             "readOnly": true,
-            "description": "Los de la aplicación que tiene un servicio o un agente."
+            "description": "Los de la aplicación que tiene un servicio o un agente. Ninguno si administra KronIAM: lo que puede entonces está en `listMachines`."
           },
           "previous_secret_until": {
             "type": [
@@ -12169,6 +12595,7 @@
           "expires_at",
           "id",
           "kind",
+          "manages_kroniam",
           "name",
           "post_logout_redirect_uris",
           "previous_secret_until",
@@ -12226,6 +12653,10 @@
             ],
             "format": "uuid",
             "description": "Obligatorio en un agente: un miembro activo de la organización."
+          },
+          "manages_kroniam": {
+            "type": "boolean",
+            "description": "Solo en un servicio o un agente, y no cambia después: sus tokens son para esta API y no para la de la aplicación. No puede nada hasta `setMachinePermissions`."
           }
         },
         "required": [
@@ -12892,6 +13323,139 @@
           "password"
         ]
       },
+      "Machine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "El de estas rutas."
+          },
+          "client_id": {
+            "type": "string",
+            "description": "El de sus tokens y el que aparece en la auditoría como `actor_client`."
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/MachineKindEnum"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "application": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ApplicationName"
+              }
+            ],
+            "description": "La que lo registró y guarda su secreto."
+          },
+          "responsible": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Responsible"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quién responde de un agente. Solo si la aplicación es de esta organización."
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachinePermissionEnum"
+            },
+            "description": "Lo que puede en esta organización. Vacía: nada."
+          }
+        },
+        "required": [
+          "application",
+          "client_id",
+          "enabled",
+          "expires_at",
+          "id",
+          "kind",
+          "name",
+          "permissions",
+          "responsible"
+        ]
+      },
+      "MachineKindEnum": {
+        "enum": [
+          "service",
+          "agent"
+        ],
+        "type": "string",
+        "description": "* `service` - Cuenta de servicio\n* `agent` - Agente"
+      },
+      "MachineList": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Machine"
+            }
+          }
+        },
+        "required": [
+          "results"
+        ]
+      },
+      "MachineOrganization": {
+        "type": "object",
+        "properties": {
+          "organization": {
+            "$ref": "#/components/schemas/OrganizationName"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachinePermissionEnum"
+            }
+          }
+        },
+        "required": [
+          "organization",
+          "permissions"
+        ]
+      },
+      "MachinePermissionEnum": {
+        "enum": [
+          "kroniam:members:read",
+          "kroniam:members:manage",
+          "kroniam:applications:read",
+          "kroniam:applications:manage"
+        ],
+        "type": "string",
+        "description": "* `kroniam:members:read` - Ver los miembros y los grupos\n* `kroniam:members:manage` - Gestionar los miembros y los grupos\n* `kroniam:applications:read` - Ver las aplicaciones y quién tiene sus roles\n* `kroniam:applications:manage` - Gestionar las aplicaciones"
+      },
+      "MachinePermissionsBody": {
+        "type": "object",
+        "description": "Lo que se envía. Un nombre mal escrito se rechaza: ignorarlo haría otra cosa sin avisar.",
+        "properties": {
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachinePermissionEnum"
+            },
+            "description": "La lista entera: lo que no esté, se retira. Gestionar incluye ver.",
+            "maxItems": 4
+          }
+        },
+        "required": [
+          "permissions"
+        ]
+      },
       "MaxLoginAgeEnum": {
         "enum": [
           8,
@@ -13452,6 +14016,42 @@
         ],
         "type": "string",
         "description": "* `success` - Correcto\n* `failure` - Fallido\n* `denied` - Denegado"
+      },
+      "OwnMachine": {
+        "type": "object",
+        "properties": {
+          "client_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/MachineKindEnum"
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Cuándo dejas de poder pedir tokens, si caducas."
+          },
+          "organizations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineOrganization"
+            },
+            "description": "Las que te dejan hacer algo, y qué. Vacía al empezar."
+          }
+        },
+        "required": [
+          "client_id",
+          "expires_at",
+          "kind",
+          "name",
+          "organizations"
+        ]
       },
       "PaginatedAuditEventList": {
         "type": "object",
@@ -14716,7 +15316,7 @@
           },
           "resource": {
             "type": "string",
-            "description": "La API para la que es el token. Obligatorio para un servicio o un agente."
+            "description": "La API para la que es el token. Obligatorio para un servicio o un agente: la de su aplicación o, si administra KronIAM, esta."
           },
           "client_id": {
             "type": "string",
@@ -14955,6 +15555,16 @@
       "application": {
         "type": "oauth2",
         "description": "Token de credenciales de cliente de un cliente API registrado, con la audiencia de KronIAM. Lo que puede leer lo da cada organización.",
+        "flows": {
+          "clientCredentials": {
+            "tokenUrl": "/oauth/token",
+            "scopes": {}
+          }
+        }
+      },
+      "machine": {
+        "type": "oauth2",
+        "description": "Token de credenciales de cliente de un servicio o un agente registrado con `manages_kroniam`, pedido con el `resource` de esta API. Lo que puede lo da cada organización.",
         "flows": {
           "clientCredentials": {
             "tokenUrl": "/oauth/token",

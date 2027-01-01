@@ -340,10 +340,10 @@ def test_roles_of_another_application_do_not_fit(
     owner: User, notes: App, service: tuple[Client, str], home: Organization
 ) -> None:
     foreign = roles.define(owner, register(owner, home, "otra", "Otra"), "admin", "Admin")
-    with pytest.raises(ValueError, match="misma aplicación"):
+    with pytest.raises(ValueError, match="no recibe"):
         machines.grant_role(owner, service[0], foreign)
     own = roles.define(owner, notes.client.application, "admin", "Admin")
-    with pytest.raises(ValueError, match="misma aplicación"):
+    with pytest.raises(ValueError, match="no recibe"):
         machines.grant_role(owner, notes.client, own)
 
 
@@ -576,7 +576,7 @@ def test_the_manifest_declares_them(
         ((f'responsible = "{person.email}"', ""), "responsible"),
         ((person.email, "nadie@x.org"), "miembro activo"),
         (('roles = ["lector"]', 'roles = ["nada"]'), "no tiene: nada"),
-        (('kind = "service"', 'kind = "api"'), "expires y roles"),
+        (('kind = "service"', 'kind = "api"'), "lleva expires, roles"),
     ]:
         with pytest.raises(CommandError, match=message):
             run(text.replace(*change))

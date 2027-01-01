@@ -185,6 +185,27 @@ def test_only_users_have_an_identifier(actor: Actor) -> None:
 
 
 @pytest.mark.django_db
+def test_a_service_and_an_agent_are_named_by_their_client() -> None:
+    """Y de un agente se sabe quién responde. Lo impide la base, no solo el código."""
+    someone = uuid.uuid4()
+    record("test.done", actor=Actor(ActorType.SERVICE, client="c1"))
+    record("test.done", actor=Actor(ActorType.AGENT, client="c2", responsible=someone))
+    found = AuditEvent.objects.order_by("id").values_list("actor_client", "responsible_id")
+    assert list(found) == [("c1", None), ("c2", someone)]
+    for wrong in (
+        Actor(ActorType.SERVICE),
+        Actor(ActorType.SERVICE, client="c1", responsible=someone),
+        Actor(ActorType.SERVICE, someone, client="c1"),
+        Actor(ActorType.AGENT, client="c2"),
+        Actor(ActorType.AGENT, responsible=someone),
+        Actor(ActorType.USER, someone, client="c1"),
+        Actor(ActorType.CLI, responsible=someone),
+    ):
+        with pytest.raises(IntegrityError), transaction.atomic():
+            record("test.done", actor=wrong)
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize("action", ["", "created", "User.created", "user.", "user created.x"])
 def test_malformed_action_is_rejected(action: str) -> None:
     with pytest.raises(ValueError, match="no válida"):

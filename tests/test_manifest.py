@@ -11,7 +11,7 @@ from django.core.management import CommandError, call_command
 
 from accounts.models import User
 from applications import roles
-from applications.models import Application, ApplicationRole, Client
+from applications.models import Application, ApplicationRole, Client, ClientPermission
 from audit.models import AuditEvent
 from organizations.models import Membership, Organization
 
@@ -191,6 +191,15 @@ def test_a_secret_can_be_supplied_and_renewed(manifest: Path) -> None:
         (('kind = "api"', 'kind = "api"\nredirect_uris = ["https://x.org/"]'), "retornos"),
         (('name = "Notas"', 'name = "Notas"\norganization = "nada"'), "No existe"),
         (('code = "notas"', "code = "), "TOML"),
+        (('kind = "api"', 'kind = "api"\nkroniam_permissions = []'), "solo un servicio o un"),
+        (
+            ('kind = "api"', 'kind = "service"\nroles = []\nkroniam_permissions = []'),
+            "no lleva roles",
+        ),
+        (
+            ('kind = "api"', 'kind = "service"\nkroniam_permissions = ["kroniam:roles:assign"]'),
+            "no se le puede dar kroniam:roles:assign",
+        ),
     ],
 )
 def test_a_wrong_manifest_changes_nothing(
@@ -210,6 +219,37 @@ def test_a_client_keeps_its_kind(manifest: Path) -> None:
         encoding="utf-8",
     )
     with pytest.raises(CommandError, match="no cambia de tipo"):
+        register(manifest)
+
+
+def test_it_declares_a_service_that_administers_kroniam(manifest: Path) -> None:
+    """Lo que dice es lo que puede en la organización dueña, y nada más (ADR-32)."""
+    service = """
+[[clients]]
+name = "altas"
+kind = "service"
+secret_file = "altas.secret"
+kroniam_permissions = ["kroniam:members:manage"]
+"""
+    manifest.write_text(MANIFEST + service, encoding="utf-8")
+    assert "Cliente altas: permisos en KronIAM cambiados." in register(manifest)
+    client = Client.objects.get(name="altas")
+    given = ClientPermission.objects.filter(client=client)
+    assert client.manages_kroniam
+    both = ["kroniam:members:manage", "kroniam:members:read"]
+    assert sorted(given.values_list("permission", flat=True)) == both
+    event = AuditEvent.objects.get(action="client.permissions_changed")
+    assert (event.actor_type, event.metadata["added"]) == ("cli", " ".join(both))
+    assert register(manifest)[0] == "Sin cambios."
+
+    less = service.replace("members:manage", "applications:read")
+    manifest.write_text(MANIFEST + less, encoding="utf-8")
+    register(manifest)
+    assert list(given.values_list("permission", flat=True)) == ["kroniam:applications:read"]
+    # Con quién habla no cambia: un secreto repartido no gana otro destino.
+    other = service.replace('kroniam_permissions = ["kroniam:members:manage"]', "roles = []")
+    manifest.write_text(MANIFEST + other, encoding="utf-8")
+    with pytest.raises(CommandError, match="ya administra KronIAM, y eso no cambia"):
         register(manifest)
 
 

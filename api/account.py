@@ -29,7 +29,7 @@ from api.entering import (
 )
 from api.errors import AlreadyEnabled, NoSecondFactor
 from api.external import RETURN, DestinationSerializer, ProviderUnavailable, ReturnBody, begin
-from api.fields import Email, Password, Query, Strict
+from api.fields import PERMISSIONS, Email, Password, Query, Strict
 from api.operations import operation
 from api.organizations import OrganizationNameSerializer
 from api.rules import Effect, Recent, Risk
@@ -58,7 +58,7 @@ class MeSerializer(serializers.Serializer[Any]):
     email = serializers.EmailField()
     display_name = serializers.CharField(help_text="Vacío si no se ha indicado.")
     permissions = serializers.ListField(
-        child=serializers.ChoiceField(choices=[p.value for p in Permission]),
+        child=serializers.ChoiceField(choices=PERMISSIONS),
         help_text=(
             "Permisos sobre toda la instancia. Los de cada organización, en "
             "`getOrganization`; los de una aplicación, en `getMyAccess`."

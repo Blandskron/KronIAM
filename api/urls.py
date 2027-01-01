@@ -9,11 +9,11 @@ from api import (
     entering,
     groups,
     instance,
+    machines,
     organizations,
     people,
 )
 from api.base import ApiView
-from core.access import internal
 
 PERSON = "v1/people/<uuid:person_id>/"
 ORGANIZATION = "v1/organizations/<uuid:organization_id>/"
@@ -73,6 +73,8 @@ urlpatterns = [
     route("v1/me/providers/", account.ProvidersView),
     route("v1/me/providers/<slug:provider>/", account.ProviderView),
     route("v1/me/data/", account.DataView),
+    # Un servicio o un agente, con su token
+    route("v1/machine/", machines.OwnMachineView),
     # Instancia
     route("v1/system/", instance.SystemView),
     route("v1/system-roles/", people.SystemRolesView),
@@ -98,8 +100,7 @@ urlpatterns = [
     route(f"{ORGANIZATION}policies/", organizations.PoliciesView),
     route(f"{ORGANIZATION}suspend/", organizations.OrganizationSuspendView),
     route(f"{ORGANIZATION}reactivate/", organizations.OrganizationReactivateView),
-    # Entre servidores: también por la dirección interna (ADR-16).
-    path(f"{ORGANIZATION}members/", internal(organizations.MembersView.as_view())),
+    route(f"{ORGANIZATION}members/", organizations.MembersView),
     route(MEMBER, organizations.MemberView),
     route(f"{MEMBER}suspend/", organizations.MemberSuspendView),
     route(f"{MEMBER}reactivate/", organizations.MemberReactivateView),
@@ -138,4 +139,7 @@ urlpatterns = [
     route(f"{CLIENT}secret/", clients.ClientSecretView),
     route(f"{CLIENT}previous-secret/", clients.PreviousSecretView),
     route(f"{CLIENT}roles/<str:role>/", clients.ClientRoleView),
+    # Servicios y agentes que administran la organización
+    route(f"{ORGANIZATION}machines/", machines.MachinesView),
+    route(f"{ORGANIZATION}machines/<int:client_id>/permissions/", machines.MachinePermissionsView),
 ]

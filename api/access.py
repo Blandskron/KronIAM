@@ -1,4 +1,8 @@
-"""Quién puede llamar a cada operación: la misma sesión y la misma decisión que en la consola."""
+"""Quién puede llamar a cada operación: la misma decisión que en la consola.
+
+Llama una persona con su sesión o, donde la operación lo admite, un programa con su token: una
+API, que solo lee, o un servicio o un agente que administra KronIAM (ADR-32).
+"""
 
 from typing import TYPE_CHECKING
 
@@ -16,11 +20,13 @@ from rest_framework.request import Request
 from accounts.confirmation import Missing, console_is_idle, missing, missing_password
 from accounts.models import User
 from api.rules import Recent, Rule
+from applications.administration import Administrator
 from applications.models import Application, Client
 from applications.services import application_may, organizations_using
 from authorization import denials, organizations, policies
+from authorization.actors import Machine
 from authorization.services import is_allowed
-from core.access import PUBLIC, SESSION, via_internal
+from core.access import MACHINE, PUBLIC, SESSION, via_internal
 from installation.services import public_url
 from oidc.services import service_caller
 from oidc.validator import api_metadata_url
@@ -60,27 +66,53 @@ class SessionAuthentication(authentication.SessionAuthentication):
                 code="csrf_failed",
             ) from None
 
+
+class CallerAuthentication(authentication.BaseAuthentication):
+    """La sesión de una persona o el token de un programa.
+
+    Un token que aquí vale dice quién llama, haya o no una sesión. Uno que no vale no estorba a
+    una sesión abierta: lo pudo añadir un intermediario.
+    """
+
+    def authenticate(self, request: Request) -> tuple[User | Machine | None, Client | None] | None:
+        rule = _rule(request)
+        # Lo público no mira quién llama: un token viejo no impide entrar.
+        value = "" if rule.access == PUBLIC else _bearer(request)
+        client = service_caller(value) if value else None
+        if client and client.manages_kroniam:
+            return Administrator(client), client
+        if client and rule.applications:
+            return None, client
+        found = SessionAuthentication().authenticate(request)
+        if value and rule.by_token and client is None and found is None:
+            raise AuthenticationFailed(
+                "El token no vale para KronIAM, o ha caducado. Pide otro.", code="invalid_token"
+            )
+        return found
+
     def authenticate_header(self, request: Request) -> str:
-        # Con ella DRF responde 401 y no 403 a quien no ha entrado.
-        return "Session"
+        """Con ella DRF responde 401 y no 403 a quien no se ha identificado.
+
+        Donde vale un token dice a quién pedirlo (RFC 9728) y, si trajo uno, que no sirve.
+        """
+        if not _rule(request).by_token:
+            return "Session"
+        found = ['realm="kroniam"']
+        if _bearer(request):
+            found.append('error="invalid_token"')
+        if public_url():
+            found.append(f'resource_metadata="{api_metadata_url()}"')
+        return f"Bearer {', '.join(found)}"
 
 
-class ApplicationAuthentication(authentication.BaseAuthentication):
-    """Un token de credenciales de cliente de una API, para KronIAM. Nunca una sesión."""
+def _rule(request: Request) -> Rule:
+    rule: Rule = request.parser_context["view"].rule
+    return rule
 
-    def authenticate(self, request: Request) -> tuple[None, Client] | None:
-        scheme, _, value = request.META.get("HTTP_AUTHORIZATION", "").partition(" ")
-        if scheme.lower() != "bearer" or not value.strip():
-            return None
-        client = service_caller(value.strip())
-        if client is None:
-            raise AuthenticationFailed("El token no es válido.", code="invalid_token")
-        return None, client
 
-    def authenticate_header(self, request: Request) -> str:
-        """Con la dirección de los metadatos, un cliente sabe a quién pedir el token."""
-        found = f', resource_metadata="{api_metadata_url()}"' if public_url() else ""
-        return f'Bearer realm="kroniam"{found}'
+def _bearer(request: Request) -> str:
+    scheme, _, value = request.META.get("HTTP_AUTHORIZATION", "").partition(" ")
+    return value.strip() if scheme.lower() == "bearer" else ""
 
 
 class HasDeclaredAccess(BasePermission):
@@ -95,6 +127,8 @@ class HasDeclaredAccess(BasePermission):
                 SessionAuthentication().enforce_csrf(request)
             return True
         organization = _organization(view) if rule.within else None
+        if isinstance(request.user, Machine):
+            return _machine_can(request.user, rule, organization)
         if isinstance(request.auth, Client) and rule.applications:
             return _application_can(request.auth.application, rule, organization)
         if not isinstance(request.user, User):
@@ -112,6 +146,28 @@ def _organization(view: APIView) -> Organization | None:
     found = Organization.objects.filter(pk=view.kwargs["organization_id"]).first()
     view.organization = found  # type: ignore[attr-defined]
     return found
+
+
+def _machine_can(machine: Machine, rule: Rule, organization: Organization | None) -> bool:
+    """Lo que le dio esa organización, y nada que tenga que confirmar una persona."""
+    if rule.access == MACHINE:
+        return True
+    if rule.grantable is None:
+        raise PermissionDenied(
+            "Solo lo puede hacer una persona, con su sesión.", code="person_required"
+        )
+    if organization is None or not machine.knows(organization):
+        if organization:
+            denials.note(machine, rule.grantable, organization)
+        raise NotFound
+    if not is_allowed(machine, rule.grantable, organization):
+        denials.note(machine, rule.grantable, organization)
+        raise PermissionDenied("La organización no le ha dado este permiso.")
+    if not rule.machines:
+        raise PermissionDenied(
+            "Lo tiene que confirmar una persona. Pídeselo.", code="approval_required"
+        )
+    return True
 
 
 def _application_can(

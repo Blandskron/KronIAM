@@ -1,6 +1,6 @@
 """La auditoría: qué pasó, quién lo hizo y a quién afecta."""
 
-from typing import Any
+from typing import Any, ClassVar
 from uuid import UUID
 
 from django.http import Http404
@@ -24,14 +24,28 @@ class AuditEventSerializer(serializers.ModelSerializer[AuditEvent]):
     class Meta:
         model = AuditEvent
         fields = (
-            *("id", "created_at", "action", "outcome", "actor_type", "actor_id", "subject_id"),
+            *("id", "created_at", "action", "outcome", "actor_type", "actor_id"),
+            *("actor_client", "responsible_id", "subject_id"),
             *("target_type", "target_id", "organization_id", "correlation_id", "metadata"),
         )
         read_only_fields = fields
+        extra_kwargs: ClassVar[dict[str, Any]] = {
+            "actor_id": {"help_text": "La persona que lo hizo."},
+            "actor_client": {
+                "help_text": "El `client_id` del servicio o del agente que lo hizo, o vacío."
+            },
+            "responsible_id": {"help_text": "La persona que respondía de ese agente."},
+        }
 
 
 class AuditQuery(Query):
-    actor_id = serializers.UUIDField(required=False, help_text="Quién lo hizo.")
+    actor_id = serializers.UUIDField(required=False, help_text="La persona que lo hizo.")
+    actor_client = serializers.CharField(
+        required=False, max_length=100, help_text="El servicio o el agente que lo hizo."
+    )
+    responsible_id = serializers.UUIDField(
+        required=False, help_text="Lo que hicieron los agentes de los que responde una persona."
+    )
     subject_id = serializers.UUIDField(required=False, help_text="A quién afecta.")
     action = serializers.CharField(
         required=False, max_length=100, help_text="Acción exacta, como `role.granted`."

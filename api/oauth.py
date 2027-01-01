@@ -156,7 +156,7 @@ PATHS: dict[str, Any] = {
             "- `refresh_token`: renueva. Cada una sirve una vez y la respuesta trae otra.\n"
             "- `client_credentials`: un servicio, un agente o una API, sin ninguna persona.\n\n"
             "El token es opaco y vale diez minutos. Lo que puede quien lo trae se pregunta en "
-            "`introspectToken`.",
+            "`introspectToken` o, si administra KronIAM, en `getMachine`.",
             security=ANY_CLIENT,
             requestBody=_form(
                 "TokenRequest",
@@ -175,13 +175,17 @@ PATHS: dict[str, Any] = {
                         "grant_type": "client_credentials",
                         "resource": "https://api.tienda.example.org/",
                     },
+                    "Servicio o agente que administra KronIAM": {
+                        "grant_type": "client_credentials",
+                        "resource": "https://id.example.org/api/v1/",
+                    },
                 },
             ),
             responses={
                 "200": _json("El token.", "TokenResponse"),
                 "400": _json(
                     "`invalid_grant` si el código o la renovación ya no valen; "
-                    "`invalid_target` si `resource` no es el de la aplicación.",
+                    "`invalid_target` si falta `resource` o no es el que le toca al cliente.",
                     "OAuthError",
                 ),
                 "401": _json("`invalid_client`: no se identificó bien.", "OAuthError"),
@@ -327,7 +331,8 @@ SCHEMAS: dict[str, Any] = {
             "code_verifier": _text("Con `authorization_code`. El verificador de PKCE."),
             "refresh_token": _text("Con `refresh_token`. La última recibida."),
             "resource": _text(
-                "La API para la que es el token. Obligatorio para un servicio o un agente."
+                "La API para la que es el token. Obligatorio para un servicio o un agente: la de "
+                "su aplicación o, si administra KronIAM, esta."
             ),
             "client_id": _text("Solo si el cliente no va en `Authorization`, como un frontend."),
             "client_secret": _text("Mejor en `Authorization`, con HTTP Basic.", format="password"),

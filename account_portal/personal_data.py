@@ -38,7 +38,9 @@ def export(user: User) -> dict[str, Any]:
     app_roles = ApplicationRoleAssignment.objects.across_organizations().filter(user=user)
     invitations = Invitation.objects.across_organizations().filter(email=user.email)
     groups = GroupMember.objects.across_organizations().filter(user=user)
-    events = AuditEvent.objects.filter(Q(subject_id=user.pk) | Q(actor_id=user.pk))
+    events = AuditEvent.objects.filter(
+        Q(subject_id=user.pk) | Q(actor_id=user.pk) | Q(responsible_id=user.pk)
+    )
     return {
         "format": 1,
         "exported_at": timezone.now(),
@@ -139,6 +141,7 @@ def _event(event: AuditEvent, user: User) -> dict[str, Any]:
         "action": event.action,
         "outcome": event.outcome,
         "by_me": event.actor_id == user.pk,
+        "by_my_agent": event.responsible_id == user.pk,
         "about_me": event.subject_id == user.pk,
     }
     if event.subject_id == user.pk:

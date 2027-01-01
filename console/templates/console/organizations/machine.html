@@ -1,0 +1,15 @@
+{% extends "console/base.html" %}
+{% block title %}{{ client.name }}{% endblock %}
+{% block content %}
+<div class="app-narrow app-stack">
+  {% ui "header" title="Qué puede "|add:client.name lead="Solo en "|add:organization.name|add:". Nunca concede roles, cambia políticas ni hace lo que pide tu contraseña." %}{% endui %}
+  {% if client.application.organization_id != organization.pk %}
+  {% ui "alert" tone="warning" %}<p>Es de {{ client.application.name }}, una aplicación de {{ client.application.organization.name }}: allí guardan su secreto. Lo que le des se lo das a quien la administra.</p>{% endui %}
+  {% endif %}
+  {% ui "post" layout="card" %}
+    {{ form }}
+    {% ui "button" label="Guardar" %}
+  {% endui %}
+  <p><a href="{% url 'organization' organization.pk %}">Volver a {{ organization.name }}</a></p>
+</div>
+{% endblock %}

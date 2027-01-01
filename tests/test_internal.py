@@ -10,6 +10,8 @@ from pytest_django import Settings
 from relying import ISSUER, App, claims_of
 
 from accounts.models import User
+from applications.administration import set_permissions
+from applications.services import ClientKind, add_client
 from organizations.models import Membership, Organization
 
 pytestmark = pytest.mark.django_db
@@ -93,6 +95,32 @@ def test_a_server_uses_the_whole_cycle_inside(app: App) -> None:
     assert inside().post("/oauth/token", {**renewed, **app.credentials()}).status_code == 200
     revoked = {"token": data["refresh_token"], **app.credentials()}
     assert inside().post("/oauth/revoke", revoked).status_code == 200
+
+
+def test_an_agent_administers_from_inside(owner: User, app: App) -> None:
+    """Con el recurso público, que es el mismo por las dos direcciones (ADR-32)."""
+    home = Organization.objects.get(is_default=True)
+    service, secret = add_client(
+        *(owner, app.client.application, "Altas", ClientKind.SERVICE, []),
+        manages_kroniam=True,
+    )
+    set_permissions(owner, home, service, ["kroniam:members:manage"])
+    values = {
+        **{"grant_type": "client_credentials", "resource": f"{ISSUER}/api/v1/"},
+        **{"client_id": service.client_id, "client_secret": secret},
+    }
+    token = inside().post("/oauth/token", values).json()["access_token"]
+    bearer = {"Authorization": f"Bearer {token}"}
+    path, kind = f"/api/v1/organizations/{home.pk}/groups/", "application/json"
+    assert inside().get("/api/v1/machine/", headers=bearer).json()["name"] == "Altas"
+    made = inside().post(path, {"name": "Ventas"}, content_type=kind, headers=bearer)
+    assert made.status_code == 201
+    # Una sesión no vale por ahí, tampoco donde vale un token.
+    browser = inside()
+    browser.force_login(owner)
+    assert browser.get(path).json()["code"] == "not_authenticated"
+    # Lo que no es para un token sigue sin responder.
+    assert inside().get("/api/v1/me/", headers=bearer).json()["code"] == "internal_address"
 
 
 def test_an_unknown_host_is_still_rejected() -> None:

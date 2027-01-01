@@ -21,7 +21,8 @@ sus páginas se puede hacer con esta API, desde tu propio front.
 | Servicios y agentes | Nada | `/oauth/token` con `client_credentials` |
 
 Se pueden combinar. En la segunda, KronIAM puede estar en una red privada: el servidor web de tu \
-front le pasa `/api/v1/` y, si entras con Google u otro proveedor, `/login/with/`.
+front le pasa `/api/v1/` y, si entras con Google u otro proveedor, `/login/with/`. En la tercera, \
+el token sirve para la API de tu aplicación o para administrar KronIAM con esta.
 
 # Entrar desde tu front
 
@@ -57,6 +58,21 @@ en sus registros con el `X-Request-ID` de la respuesta. Todas las rutas terminan
 
 Las largas van por páginas: `next` trae la dirección de la siguiente, o `null`. Se pide otro \
 tamaño con `page_size`, hasta 200. Las cortas llegan enteras, también en `results`.
+
+# Administrar con un servicio o un agente
+
+Hace lo mismo que tu front en las operaciones que admiten `machine`, con su propia identidad:
+
+1. Regístralo con `addClient` y `manages_kroniam`. Empieza sin permisos: se los da cada \
+organización con `setMachinePermissions`.
+2. Pide su token en `/oauth/token` con `client_credentials` y el `resource` de esta API, que es la \
+dirección pública con `/api/v1/` detrás.
+3. Mándalo en `Authorization: Bearer …`. `GET /api/v1/machine/` dice en qué organizaciones puede \
+hacer algo, y qué.
+
+No lleva cookies ni `X-CSRFToken`. Un 403 `approval_required` es algo que le está permitido y \
+tiene que confirmar una persona; `person_required`, algo que nunca se hace con un token. La \
+auditoría guarda que fue él y quién respondía de él.
 
 # Para agentes y herramientas
 
@@ -140,6 +156,15 @@ def _security() -> dict[str, Any]:
             "description": (
                 "Token de credenciales de cliente de un cliente API registrado, con la "
                 "audiencia de KronIAM. Lo que puede leer lo da cada organización."
+            ),
+            "flows": {"clientCredentials": {"tokenUrl": "/oauth/token", "scopes": {}}},
+        },
+        "machine": {
+            "type": "oauth2",
+            "description": (
+                "Token de credenciales de cliente de un servicio o un agente registrado con "
+                "`manages_kroniam`, pedido con el `resource` de esta API. Lo que puede lo da "
+                "cada organización."
             ),
             "flows": {"clientCredentials": {"tokenUrl": "/oauth/token", "scopes": {}}},
         },

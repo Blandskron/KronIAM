@@ -42,6 +42,13 @@ def params_of(response: Any) -> dict[str, str]:
     return {key: values[0] for key, values in parse_qs(urlsplit(url).query).items()}
 
 
+def ask_as(client: Client, secret: str, resource: str | None = f"{ISSUER}/api/v1/") -> Any:
+    """Un servicio o un agente pide su token: por defecto, para administrar KronIAM."""
+    values = {"grant_type": "client_credentials", "client_id": client.client_id}
+    values |= {"client_secret": secret} | ({"resource": resource} if resource else {})
+    return Http().post("/oauth/token", values)
+
+
 class App:
     def __init__(self, client: Client, secret: str, user: User) -> None:
         self.client, self.secret, self.user = client, secret, user

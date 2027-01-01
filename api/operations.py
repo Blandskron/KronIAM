@@ -17,10 +17,14 @@ from accounts.attempts import TooManyLoginsError
 from api.errors import CODES
 from api.fields import ErrorSerializer, Query, Strict
 from api.rules import Effect, Recent, Risk, Rule
-from core.access import PUBLIC
+from core.access import MACHINE, PUBLIC
 
 # Códigos que no salen de un error del dominio.
 NOT_AUTHENTICATED = "`not_authenticated`: no hay sesión, o ha caducado."
+NO_TOKEN = "`not_authenticated`: falta el token."  # noqa: S105
+INVALID_TOKEN = "`invalid_token`: el token no vale para KronIAM, o ha caducado; pide otro."  # noqa: S105
+NOT_MACHINE = "`permission_denied`: es para un servicio o un agente, no para una persona."
+APPROVAL = "`approval_required`: con un token no basta; lo tiene que confirmar una persona."
 CSRF = "`csrf_failed`: falta `X-CSRFToken` o no es el actual; pide otro en `/api/v1/auth/`."
 DENIED = "`permission_denied`: hace falta `{}` en {}."
 IDLE = "`confirmation_required`: confirma la contraseña en `/api/v1/auth/confirm/` y repite."
@@ -112,10 +116,17 @@ def _whole_list(serializer: Any) -> Any:
 
 def _security(rule: Rule, *, csrf: bool) -> list[dict[str, list[str]]]:
     """Lo que hace falta a la vez en cada uno; basta con uno."""
+    if rule.access == MACHINE:
+        return [{"machine": []}]
     needed: dict[str, list[str]] = {} if rule.access == PUBLIC else {"session": []}
     if csrf:
         needed["csrf"] = []
-    return [needed, {"application": []}] if rule.applications else [needed]
+    found = [needed]
+    if rule.applications:
+        found.append({"application": []})
+    if rule.machines:
+        found.append({"machine": []})
+    return found
 
 
 def _problems(
@@ -136,7 +147,12 @@ def _problems(
         add(400, INVALID)
     if body:
         add(400, UNREADABLE)
-    if rule.access != PUBLIC:
+    if rule.by_token:
+        add(401, INVALID_TOKEN)
+    if rule.access == MACHINE:
+        add(401, NO_TOKEN)
+        add(403, NOT_MACHINE)
+    elif rule.access != PUBLIC:
         add(401, NOT_AUTHENTICATED)
         add(403, SECOND_FACTOR)
         if rule.permission:
@@ -145,6 +161,8 @@ def _problems(
         if rule.permission or rule.recent:
             add(403, IDLE)
             add(403, LOGIN if rule.recent == Recent.LOGIN else NO_PASSWORD)
+        if rule.grantable and not rule.machines:
+            add(403, APPROVAL)
     if csrf:
         add(403, CSRF)
     if may_be_missing:

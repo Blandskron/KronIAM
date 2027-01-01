@@ -19,7 +19,7 @@ from accounts.confirmation import recent_password_required
 from accounts.forms import EmailField
 from accounts.models import User
 from accounts.views import form_view
-from applications import machines, permissions, roles
+from applications import administration, machines, permissions, roles
 from applications import services as registry
 from applications.models import Application, ApplicationRole, ApplicationRoleAssignment, Client
 from authorization import groups, organizations
@@ -28,9 +28,10 @@ from authorization.catalog import Permission
 from authorization.people import NotMemberError, PeopleError
 from authorization.services import is_allowed
 from console.confirm import ask
-from console.organizations import current
+from console.organizations import abilities, current
 from core.forms import KronForm
 from installation.services import public_url
+from oidc.validator import api_audience
 from organizations.models import Organization
 
 KINDS = [
@@ -114,6 +115,13 @@ class ClientForm(KronForm):
     logouts = _uris("Retornos tras salir", "Uno por línea. Opcional.")
     until = _until("Incluido, en UTC. Obligatorio en un agente; opcional en un servicio.")
     responsible = _responsible()
+    manages_kroniam = forms.BooleanField(
+        label="Administra KronIAM",
+        required=False,
+        help_text="Solo un servicio o un agente, y no cambia después: sus tokens son para la API "
+        "de KronIAM y no para la de la aplicación. No puede nada hasta que una organización se lo "
+        "permita.",
+    )
 
 
 class TermsForm(KronForm):
@@ -387,6 +395,7 @@ def add_client(request: HttpRequest, application_id: UUID) -> HttpResponse:
                 _lines(data["logouts"]),
                 expires_at=_end_of(data["until"]),
                 responsible=_person(data["responsible"]),
+                manages_kroniam=data["manages_kroniam"],
             )
         except ValidationError as error:
             _add_errors(form, error)
@@ -498,19 +507,27 @@ def _client_page(
         "can_manage": _can_manage(request),
     }
     if current.is_machine:
-        given = machines.assigned(current)
         last = current.expires_at - timedelta(days=1) if current.expires_at else None
         initial = {
             "until": last.date() if last else None,
             "responsible": current.responsible.email if current.responsible else "",
         }
         context |= {
-            "machine_roles": given,
-            "free_roles": [
-                r for r in roles.listing(_actor(request), application) if r not in given
-            ],
+            "resource": _resource(current),
             "can_assign": is_allowed(request.user, Permission.ROLES_ASSIGN, _organization(request)),
             "terms_form": terms_form or TermsForm(initial=initial, client=current),
+        }
+    if current.manages_kroniam:
+        here = administration.listing(_actor(request), _organization(request))
+        codes = next((codes for client, codes in here if client == current), None)
+        # Sin ella no usa la aplicación, y no hay dónde darle nada.
+        context["here"] = None if codes is None else abilities(codes)
+    elif current.has_roles:
+        given = machines.assigned(current)
+        every = roles.listing(_actor(request), application)
+        context |= {
+            "machine_roles": given,
+            "free_roles": [role for role in every if role not in given],
         }
     return render(request, "console/applications/client.html", context)
 
@@ -807,6 +824,13 @@ def _client(request: HttpRequest, application: Application, client_id: int) -> C
     return found
 
 
+def _resource(current: Client) -> str:
+    """Para qué pide sus tokens un servicio o un agente. Vacío si aún no hay dirección pública."""
+    if not current.manages_kroniam:
+        return current.application.resource
+    return api_audience() if public_url() else ""
+
+
 def _end_of(day: date | None) -> datetime | None:
     """El final de ese día en UTC: el día elegido todavía vale."""
     return datetime.combine(day + timedelta(days=1), time(), UTC) if day else None
@@ -855,5 +879,8 @@ def _apply(
 
 def _show_secret(request: HttpRequest, current: Client, secret: str) -> HttpResponse:
     """El secreto solo se ve en esta respuesta: se guarda su hash."""
-    context = {"application": current.application, "client": current, "secret": secret}
+    context = {
+        **{"application": current.application, "client": current, "secret": secret},
+        "resource": _resource(current) if current.is_machine else "",
+    }
     return render(request, "console/applications/secret.html", context)

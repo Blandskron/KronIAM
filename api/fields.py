@@ -8,7 +8,10 @@ from django.urls import reverse
 from rest_framework import serializers
 
 from accounts.emails import normalize_email
+from authorization.catalog import Permission
 from installation.services import public_url
+
+PERMISSIONS = [p.value for p in Permission]
 
 
 class Email(serializers.EmailField):

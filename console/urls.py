@@ -35,6 +35,7 @@ organization_routes = [
         organizations.directory,
         name="organization-directory",
     ),
+    path("machines/<int:client_id>/", organizations.machine, name="organization-machine"),
     path("groups/", organizations.new_group, name="groups-new"),
     path("groups/<uuid:group_id>/", organizations.group, name="group"),
     path("groups/<uuid:group_id>/members/", organizations.group_add, name="group-members"),
